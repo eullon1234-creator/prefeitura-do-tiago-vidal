@@ -470,12 +470,24 @@
       box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
       outline: none;
     }
+    /* iOS Safe Area (Dynamic Island / Notch no iPhone Pro Max em modo PWA e Safari) */
+    html, body {
+      height: 100vh;
+      height: 100dvh;
+    }
+    .ios-safe-top {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .ios-safe-overlay {
+      padding-top: max(1rem, env(safe-area-inset-top, 0px));
+      padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+    }
   </style>
 </head>
-<body class="auth-locked bg-slate-100 text-slate-800 h-screen flex flex-col antialiased overflow-hidden w-full select-none-safe">
+<body class="auth-locked bg-slate-100 text-slate-800 h-[100dvh] flex flex-col antialiased overflow-hidden w-full select-none-safe">
 
   <!-- ================= TELA DE AUTENTICAÇÃO GLASSMORPHISM (BLOQUEIA ACESSO NÃO AUTORIZADO) ================= -->
-  <div id="authGateOverlay" class="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto bg-slate-950 no-print">
+  <div id="authGateOverlay" class="ios-safe-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto bg-slate-950 no-print">
     <!-- Fundo Cinematográfico com Foto do Pavilhão Desfocada + Gradiente Escuro + Auras -->
     <div class="fixed inset-0 overflow-hidden pointer-events-none">
       <img src="banner_pavilhao.jpg" alt="" class="w-full h-full object-cover scale-105 blur-md opacity-40">
@@ -806,12 +818,12 @@
   </div>
 
   <!-- Top Navbar -->
-  <header class="app-protected bg-slate-900 text-white border-b border-slate-800 flex-shrink-0 z-30 shadow-md no-print w-full">
+  <header class="app-protected ios-safe-top bg-slate-900 text-white border-b border-slate-800 flex-shrink-0 z-30 shadow-md no-print w-full">
     <div class="px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 max-w-full">
       <!-- Left: Brand & Mobile Toggle -->
       <div class="flex items-center gap-2 sm:gap-3 min-w-0">
         <!-- Botão Universal para Ocultar / Mostrar Barra Lateral (Mais Espaço na Tela) -->
-        <button id="sidebarToggleBtn" onclick="toggleSidebar()" class="text-slate-300 hover:text-white p-1.5 sm:p-2 -ml-1 rounded-xl hover:bg-slate-800 transition flex items-center justify-center flex-shrink-0 active:scale-95 border border-transparent hover:border-slate-700" title="Ocultar / Expandir Menu Lateral (Mais Espaço na Tela) [Ctrl+B]" aria-label="Alternar Menu Lateral">
+        <button id="sidebarToggleBtn" onclick="toggleSidebar()" class="text-slate-300 hover:text-white min-w-[40px] min-h-[40px] p-2 -ml-1 rounded-xl hover:bg-slate-800 transition flex items-center justify-center flex-shrink-0 active:scale-95 border border-transparent hover:border-slate-700" title="Ocultar / Expandir Menu Lateral (Mais Espaço na Tela) [Ctrl+B]" aria-label="Alternar Menu Lateral">
           <i id="sidebarToggleIcon" class="fa-solid fa-bars text-base sm:text-lg"></i>
         </button>
         <div class="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0" onclick="switchTab('dashboard')">
@@ -935,7 +947,7 @@
     <aside id="sidebar" class="w-72 sm:w-80 md:w-64 bg-slate-900 border-r border-slate-800 flex-shrink-0 flex flex-col justify-between z-50 md:z-20 fixed md:static inset-y-0 left-0 -translate-x-full md:translate-x-0 shadow-2xl md:shadow-none h-full no-print">
       
       <!-- Topo da Sidebar no Mobile (com Logo Oficial & Botão Fechar X) -->
-      <div class="md:hidden flex items-center justify-between p-4 border-b border-slate-800 bg-slate-950/90 flex-shrink-0">
+      <div class="md:hidden flex items-center justify-between p-4 border-b border-slate-800 bg-slate-950/90 flex-shrink-0" style="padding-top: calc(1rem + env(safe-area-inset-top, 0px));">
         <div class="flex items-center gap-2.5">
           <div class="h-9 px-2 py-0.5 rounded-xl bg-white flex items-center justify-center shadow-xs border border-slate-700/50 flex-shrink-0">
             <img src="logo_gel_cropped.png" alt="Logo" class="app-logo-img h-7 w-auto object-contain">
