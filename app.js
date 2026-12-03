@@ -4454,6 +4454,9 @@ function renderQuartosCards(quartos) {
               <button onclick="abrirModalPlaquinhaManutencao('ar', ${q.id})" class="px-2.5 py-1 rounded bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 font-bold text-[10px] flex items-center gap-1 transition" title="Ver Plaquinha Oficial do Ar-Condicionado deste Quarto">
                 <i class="fa-solid fa-snowflake text-sky-600"></i> Plaquinha Ar
               </button>
+              <button onclick="abrirModalPlacaQRQuarto(${q.id})" class="px-2.5 py-1 rounded bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 font-bold text-[10px] flex items-center gap-1 transition" title="Gerar e Imprimir Placa QR Code Oficial deste Quarto">
+                <i class="fa-solid fa-qrcode text-teal-600"></i> QR Quarto
+              </button>
             ` : ''}
           </div>
           <div class="flex items-center gap-1">
@@ -15437,6 +15440,7 @@ function getQRCodeUrlQuarto(q) {
 // Helper universal para fechar todos os modais de visualização de QR e Placas
 function fecharTodosModaisQR() {
   fecharModal('modalPlacaQRCasa');
+  fecharModal('modalPlacasQRQuartosA4');
   fecharModal('modalPlacaQRRonda');
   fecharModal('modalPlaquinhaManutencaoA4');
   fecharModal('modalPlaquinhaQR');
@@ -15538,41 +15542,454 @@ function renderizarConteudoPlacaQRBloco(blocoNome) {
   renderizarQRCodeEmImagem(imgEl, qrUrl, 400);
 }
 
-// Abrir modal com placa QR Code do Quarto do Alojamento (Impressão A4)
+// Abrir modal com placa QR Code do Quarto do Alojamento (Novo Modelo Executivo A4)
 function abrirModalPlacaQRQuarto(quartoId) {
+  abrirModalPlacasQRQuartos(quartoId);
+}
+
+// ============================================================================
+// CENTRAL DE PLACAS QR CODE OFICIAIS DOS QUARTOS (INDIVIDUAL & LOTE A4)
+// ============================================================================
+let quartosSelecionadosPlacaQR = new Set();
+let layoutPlacaQRQuarto = '1up';
+const cacheQrDataUrlQuartos = new Map();
+
+function obterQrDataUrlQuartoCached(qrUrl) {
+  if (!qrUrl) return '';
+  if (cacheQrDataUrlQuartos.has(qrUrl)) {
+    return cacheQrDataUrlQuartos.get(qrUrl);
+  }
+  const urlImg = gerarQRCodeDataUrl(qrUrl, 8, 4);
+  cacheQrDataUrlQuartos.set(qrUrl, urlImg);
+  return urlImg;
+}
+
+function escapeHtmlSeguroPlaca(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function obterQuartosFiltradosPlacaQR() {
+  const selBloco = document.getElementById('selectBlocoFiltroPlacasQuartos');
+  const inpBusca = document.getElementById('inputBuscaQuartoPlacaQR');
+  const blocoFiltro = selBloco ? String(selBloco.value || '').trim() : '';
+  const buscaNorm = inpBusca ? String(inpBusca.value || '').trim().toLowerCase() : '';
+
+  const todos = obterTodosQuartos().filter(q => !q.desativado && q.status !== 'desativado');
+  return todos
+    .filter(q => {
+      if (blocoFiltro && String(q.bloco_nome || '') !== blocoFiltro) return false;
+      if (buscaNorm) {
+        const alvo = `${q.numero || ''} ${q.bloco_nome || ''}`.toLowerCase();
+        if (!alvo.includes(buscaNorm)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const cmpBloco = String(a.bloco_nome || '').localeCompare(String(b.bloco_nome || ''), 'pt-BR', { numeric: true });
+      if (cmpBloco !== 0) return cmpBloco;
+      return String(a.numero || '').localeCompare(String(b.numero || ''), 'pt-BR', { numeric: true });
+    });
+}
+
+function abrirModalPlacasQRQuartos(quartoIdInicial = null) {
   fecharTodosModaisQR();
-  const q = obterTodosQuartos().find(x => String(x.id) === String(quartoId));
-  if (!q) {
-    showToast('Quarto não encontrado para gerar placa QR.', 'warning');
+
+  const todosQuartos = obterTodosQuartos().filter(q => !q.desativado && q.status !== 'desativado');
+  if (!todosQuartos || todosQuartos.length === 0) {
+    showToast('Nenhum quarto ativo encontrado no alojamento.', 'warning');
     return;
   }
 
-  const selBloco = document.getElementById('selectBlocoPlacaQR');
-  if (selBloco) selBloco.classList.add('hidden');
+  // Popular seletor de blocos
+  const selBloco = document.getElementById('selectBlocoFiltroPlacasQuartos');
+  const inpBusca = document.getElementById('inputBuscaQuartoPlacaQR');
+  if (inpBusca) inpBusca.value = '';
 
-  // Ajustar cabeçalho e rodapé do modal para Quarto de Alojamento
-  const headTit = document.getElementById('modalPlacaQRCasaHeaderTitulo');
-  const headSub = document.getElementById('modalPlacaQRCasaHeaderSubtitulo');
-  const footAvi = document.getElementById('modalPlacaQRCasaFooterAviso');
-  if (headTit) headTit.textContent = 'Placa de Identificação & QR Code do Quarto (Alojamento)';
-  if (headSub) headSub.textContent = 'Pronta para imprimir em A4 e fixar na porta do quarto';
-  if (footAvi) footAvi.textContent = 'Fixar na porta do quarto do alojamento.';
+  const nomesBlocos = [];
+  (globalBlocos || []).forEach(b => {
+    if (b && b.nome && !nomesBlocos.includes(b.nome)) nomesBlocos.push(b.nome);
+  });
+  todosQuartos.forEach(q => {
+    if (q.bloco_nome && !nomesBlocos.includes(q.bloco_nome)) nomesBlocos.push(q.bloco_nome);
+  });
 
+  if (selBloco) {
+    selBloco.innerHTML = '<option value="">Todos os Blocos</option>' +
+      nomesBlocos.map(n => `<option value="${escapeHtmlSeguroPlaca(n)}">🏢 ${escapeHtmlSeguroPlaca(n)}</option>`).join('');
+  }
+
+  quartosSelecionadosPlacaQR.clear();
+
+  if (quartoIdInicial != null) {
+    const alvoQ = todosQuartos.find(q => String(q.id) === String(quartoIdInicial));
+    if (alvoQ) {
+      if (selBloco && alvoQ.bloco_nome) selBloco.value = alvoQ.bloco_nome;
+      quartosSelecionadosPlacaQR.add(String(alvoQ.id));
+    }
+  } else {
+    let blocoPreferido = '';
+    if (typeof filtroBlocoAtivo !== 'undefined' && filtroBlocoAtivo) {
+      const bObj = (globalBlocos || []).find(b => String(b.id) === String(filtroBlocoAtivo));
+      if (bObj && bObj.nome) blocoPreferido = bObj.nome;
+    }
+    if (!blocoPreferido && nomesBlocos.length > 0 && todosQuartos.length > 24) {
+      blocoPreferido = nomesBlocos[0];
+    }
+    if (selBloco) selBloco.value = blocoPreferido;
+
+    const filtradosIniciais = obterQuartosFiltradosPlacaQR();
+    filtradosIniciais.slice(0, 24).forEach(q => quartosSelecionadosPlacaQR.add(String(q.id)));
+  }
+
+  const selLayout = document.getElementById('selectLayoutPlacaQRQuarto');
+  if (selLayout) selLayout.value = layoutPlacaQRQuarto;
+
+  atualizarVisualizacaoPlacasQRQuartos();
+  abrirModal('modalPlacasQRQuartosA4');
+}
+
+function aoMudarFiltroPlacasQRQuartos() {
+  atualizarVisualizacaoPlacasQRQuartos();
+}
+
+function mudarLayoutPlacasQRQuartos(novoLayout) {
+  layoutPlacaQRQuarto = (novoLayout === '2up') ? '2up' : '1up';
+  atualizarVisualizacaoPlacasQRQuartos();
+}
+
+function alternarSelecaoQuartoPlacaQR(qId) {
+  const key = String(qId);
+  if (quartosSelecionadosPlacaQR.has(key)) {
+    quartosSelecionadosPlacaQR.delete(key);
+  } else {
+    quartosSelecionadosPlacaQR.add(key);
+  }
+  atualizarVisualizacaoPlacasQRQuartos();
+}
+
+function selecionarTodosQuartosPlacaQR(marcar) {
+  const filtrados = obterQuartosFiltradosPlacaQR();
+  if (marcar) {
+    filtrados.forEach(q => quartosSelecionadosPlacaQR.add(String(q.id)));
+  } else {
+    quartosSelecionadosPlacaQR.clear();
+  }
+  atualizarVisualizacaoPlacasQRQuartos();
+}
+
+function copiarLinkPlacaQRQuartoSelecionado() {
+  if (quartosSelecionadosPlacaQR.size !== 1) return;
+  const qId = Array.from(quartosSelecionadosPlacaQR)[0];
+  const q = obterTodosQuartos().find(x => String(x.id) === String(qId));
+  if (!q) return;
+  const link = getQRCodeUrlQuarto(q);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(() => {
+      showToast(`🔗 Link QR do Quarto ${q.numero} copiado!`, 'success');
+    }).catch(() => {
+      showToast(`Link: ${link}`, 'info');
+    });
+  } else {
+    showToast(`Link: ${link}`, 'info');
+  }
+}
+
+function gerarHtmlPlacaQRQuartoA4(q, modo = '1up') {
   const qrUrl = getQRCodeUrlQuarto(q);
-  const imgEl = document.getElementById('imgPlacaQRCasa');
-  const txtUrlEl = document.getElementById('textoPlacaQRCasaUrl');
-  const titEl = document.getElementById('placaCasaTitulo');
-  const endEl = document.getElementById('placaCasaEndereco');
-  const catEl = document.getElementById('placaCasaCategoriaLabel');
+  const qrImgSrc = obterQrDataUrlQuartoCached(qrUrl);
+  const blocoNome = q.bloco_nome || 'Alojamento';
+  const numQuarto = q.numero || q.id;
+  const capText = q.capacidade ? `${q.capacidade} vagas` : 'Alojamento Oficial';
 
-  if (catEl) catEl.textContent = 'Prefeitura de Canteiro • Alojamento da Obra';
-  if (titEl) titEl.textContent = `QUARTO ${q.numero} — ${(q.bloco_nome || 'BLOCO').toUpperCase()}`;
-  if (endEl) endEl.textContent = `Setor: Alojamento do Canteiro • Capacidade: ${q.capacidade || 4} vagas`;
-  if (txtUrlEl) txtUrlEl.textContent = qrUrl;
+  if (modo === '2up') {
+    return `
+      <div class="placa-qr-quarto-card-2up bg-white border-[3px] border-slate-900 rounded-2xl overflow-hidden shadow-md flex flex-col justify-between text-slate-900 w-full max-w-3xl mx-auto">
+        <div class="h-2 w-full bg-gradient-to-r from-slate-900 via-amber-500 to-teal-600"></div>
 
-  renderizarQRCodeEmImagem(imgEl, qrUrl, 400);
+        <div class="px-5 py-3 flex-1 flex flex-col justify-between gap-2">
+          <!-- Topo: Logo + Identificação do Quarto -->
+          <div class="flex items-center justify-between gap-3 border-b-2 border-slate-200 pb-2">
+            <div class="flex items-center gap-2.5">
+              <div class="h-10 px-2 py-1 rounded-lg bg-white border border-slate-300 flex items-center justify-center flex-shrink-0">
+                <img src="logo_gel_oficial.png" alt="Logo GEL" class="h-7 w-auto object-contain" onerror="this.src='logo_gel_cropped.png'">
+              </div>
+              <div>
+                <span class="text-[9px] font-black uppercase tracking-widest text-teal-700 block">Prefeitura de Canteiro • Taboca 2</span>
+                <span class="text-xs font-black text-slate-900 uppercase">GEL Engenharia S.A. • NR-18 &amp; NR-24</span>
+              </div>
+            </div>
+            <div class="bg-slate-900 text-white px-4 py-1.5 rounded-xl flex items-center gap-2.5 shadow-sm">
+              <div>
+                <span class="text-[8px] font-bold uppercase tracking-widest text-amber-300 block leading-none">Unidade</span>
+                <span class="text-xl font-black tracking-tight leading-none">QUARTO ${escapeHtmlSeguroPlaca(numQuarto)}</span>
+              </div>
+              <span class="px-2 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-[10px] uppercase">${escapeHtmlSeguroPlaca(blocoNome)}</span>
+            </div>
+          </div>
 
-  abrirModal('modalPlacaQRCasa');
+          <!-- Meio: QR Grande + 3 Perfis -->
+          <div class="flex items-center gap-4">
+            <div class="relative p-2.5 rounded-2xl bg-white border-2 border-slate-900 flex-shrink-0 shadow-sm">
+              <span class="absolute -top-1 -left-1 w-3.5 h-3.5 border-t-4 border-l-4 border-teal-600 rounded-tl-md"></span>
+              <span class="absolute -top-1 -right-1 w-3.5 h-3.5 border-t-4 border-r-4 border-teal-600 rounded-tr-md"></span>
+              <span class="absolute -bottom-1 -left-1 w-3.5 h-3.5 border-b-4 border-l-4 border-amber-500 rounded-bl-md"></span>
+              <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 border-b-4 border-r-4 border-amber-500 rounded-br-md"></span>
+              <img src="${qrImgSrc}" alt="QR Code Quarto ${escapeHtmlSeguroPlaca(numQuarto)}" class="w-[162px] h-[162px] object-contain mx-auto">
+              <p class="text-[8px] font-black text-center uppercase tracking-wider text-slate-700 mt-1">📱 Aponte a câmera</p>
+            </div>
+
+            <div class="flex-1 grid grid-cols-1 gap-1.5 text-left">
+              <div class="p-2 rounded-xl bg-teal-50 border border-teal-300 flex items-start gap-2">
+                <span class="w-5 h-5 rounded-lg bg-teal-600 text-white font-black text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                <div>
+                  <div class="text-[10px] font-black text-teal-950 uppercase flex items-center gap-1.5">
+                    <span>🔧 Manutenção / Limpeza</span>
+                    <span class="px-1.5 py-0.2 rounded bg-teal-600 text-white text-[8px]">COM SENHA</span>
+                  </div>
+                  <p class="text-[9.5px] text-slate-700 font-medium leading-tight">Entre com sua senha para registrar limpeza do quarto, ar-condicionado (30d), enxoval e trocas.</p>
+                </div>
+              </div>
+
+              <div class="p-2 rounded-xl bg-amber-50 border border-amber-300 flex items-start gap-2">
+                <span class="w-5 h-5 rounded-lg bg-amber-500 text-slate-950 font-black text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+                <div>
+                  <div class="text-[10px] font-black text-amber-950 uppercase flex items-center gap-1.5">
+                    <span>📢 Alojado / Morador</span>
+                    <span class="px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 text-[8px]">SEM SENHA</span>
+                  </div>
+                  <p class="text-[9.5px] text-slate-700 font-medium leading-tight">Precisa de reparo ou limpeza no quarto? Toque em Alojado/Reclamar e envie direto ao Prefeito.</p>
+                </div>
+              </div>
+
+              <div class="p-2 rounded-xl bg-blue-50 border border-blue-300 flex items-start gap-2">
+                <span class="w-5 h-5 rounded-lg bg-blue-700 text-white font-black text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+                <div>
+                  <div class="text-[10px] font-black text-blue-950 uppercase flex items-center gap-1.5">
+                    <span>📋 Auditoria / Plaquinha</span>
+                    <span class="px-1.5 py-0.2 rounded bg-blue-700 text-white text-[8px]">SEM SENHA</span>
+                  </div>
+                  <p class="text-[9.5px] text-slate-700 font-medium leading-tight">Consulte em tempo real todo o histórico de ar-condicionado, faxinas, enxoval e peças trocadas.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rodapé -->
+          <div class="pt-1.5 border-t border-slate-200 flex items-center justify-between text-[9px] text-slate-500 font-bold">
+            <span>Q-${escapeHtmlSeguroPlaca(numQuarto)} • ${escapeHtmlSeguroPlaca(blocoNome)} • ${escapeHtmlSeguroPlaca(capText)}</span>
+            <span class="font-mono text-[8px] truncate max-w-[260px]">${escapeHtmlSeguroPlaca(qrUrl)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Modo 1 Placa Grande por Folha A4 (QR Gigante e Visual Executivo)
+  return `
+    <div class="placa-qr-quarto-pagina-1up bg-white w-full max-w-2xl mx-auto rounded-3xl border-[4px] border-slate-900 shadow-xl overflow-hidden flex flex-col justify-between text-slate-900">
+      <!-- Faixa Decorativa Superior -->
+      <div class="h-3 w-full bg-gradient-to-r from-slate-900 via-amber-500 to-teal-600"></div>
+
+      <div class="p-6 sm:p-8 flex-1 flex flex-col justify-between gap-5">
+        <!-- Cabeçalho Institucional -->
+        <div class="flex items-center justify-between gap-4 border-b-2 border-slate-900 pb-4">
+          <div class="flex items-center gap-3">
+            <div class="h-14 px-3 py-1.5 rounded-xl bg-white border-2 border-slate-300 flex items-center justify-center shadow-xs">
+              <img src="logo_gel_oficial.png" alt="Logo GEL" class="h-10 w-auto object-contain" onerror="this.src='logo_gel_cropped.png'">
+            </div>
+            <div>
+              <span class="text-[11px] font-black uppercase tracking-widest text-teal-700 block">Prefeitura de Canteiro • Obra Taboca 2</span>
+              <span class="text-sm font-black text-slate-900 uppercase">GEL Engenharia S.A.</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="inline-block px-3 py-1 rounded-xl bg-slate-900 text-amber-300 text-[10px] font-black uppercase tracking-wider">NR-18 &amp; NR-24</span>
+            <span class="block text-[10px] font-bold text-slate-500 mt-1">Controle Digital de Quarto</span>
+          </div>
+        </div>
+
+        <!-- Faixa Hero do Quarto -->
+        <div class="bg-slate-900 text-white rounded-2xl px-5 py-4 shadow-md border border-slate-800 text-center space-y-1.5">
+          <span class="text-[10px] font-bold uppercase tracking-[0.22em] text-teal-300 block">Identificação Oficial do Alojamento</span>
+          <div class="flex items-center justify-center gap-3 flex-wrap">
+            <h2 class="text-4xl sm:text-5xl font-black tracking-tight text-white uppercase leading-none">QUARTO ${escapeHtmlSeguroPlaca(numQuarto)}</h2>
+            <span class="px-4 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-base uppercase tracking-wide shadow">${escapeHtmlSeguroPlaca(blocoNome)}</span>
+          </div>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-slate-300 pt-0.5">
+            QR Code Único • Manutenção • Ouvidoria do Alojado • Plaquinha de Auditoria
+          </p>
+        </div>
+
+        <!-- QR Code Gigante Central com Cantoneiras de Mira -->
+        <div class="flex flex-col items-center justify-center py-1">
+          <div class="relative p-4 sm:p-5 rounded-3xl bg-white border-2 border-slate-300 shadow-lg inline-flex flex-col items-center">
+            <span class="absolute -top-1.5 -left-1.5 w-6 h-6 border-t-[5px] border-l-[5px] border-teal-600 rounded-tl-xl"></span>
+            <span class="absolute -top-1.5 -right-1.5 w-6 h-6 border-t-[5px] border-r-[5px] border-teal-600 rounded-tr-xl"></span>
+            <span class="absolute -bottom-1.5 -left-1.5 w-6 h-6 border-b-[5px] border-l-[5px] border-amber-500 rounded-bl-xl"></span>
+            <span class="absolute -bottom-1.5 -right-1.5 w-6 h-6 border-b-[5px] border-r-[5px] border-amber-500 rounded-br-xl"></span>
+            <img src="${qrImgSrc}" alt="QR Code Quarto ${escapeHtmlSeguroPlaca(numQuarto)}" class="w-[260px] h-[260px] sm:w-[275px] sm:h-[275px] object-contain mx-auto">
+            <div class="mt-2.5 px-4 py-1 rounded-full bg-slate-900 text-white text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5">
+              <span>📱 Aponte a câmera do celular para escanear</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Cartões de Instrução (3 Perfis no Mesmo QR) -->
+        <div class="grid grid-cols-3 gap-2.5 text-left">
+          <div class="p-3 rounded-2xl bg-teal-50/90 border-2 border-teal-500/40 flex flex-col justify-between gap-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-lg">🔧</span>
+              <span class="px-2 py-0.5 rounded-full bg-teal-600 text-white text-[9px] font-black uppercase">Com Senha</span>
+            </div>
+            <div>
+              <h4 class="text-xs font-black text-teal-950 uppercase leading-tight">Equipe / Manutenção</h4>
+              <p class="text-[10.5px] text-slate-700 font-medium leading-snug mt-1">
+                Funcionário entra com login e senha para registrar limpeza do quarto, ar-condicionado, enxoval e trocas.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-amber-50/90 border-2 border-amber-500/50 flex flex-col justify-between gap-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-lg">📢</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black uppercase">Sem Senha</span>
+            </div>
+            <div>
+              <h4 class="text-xs font-black text-amber-950 uppercase leading-tight">Alojado / Morador</h4>
+              <p class="text-[10.5px] text-slate-700 font-medium leading-snug mt-1">
+                Precisa de reparo ou limpeza no quarto? Toque em <strong>Alojado / Reclamar</strong> e envie direto ao Prefeito.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-blue-50/90 border-2 border-blue-600/40 flex flex-col justify-between gap-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-lg">📋</span>
+              <span class="px-2 py-0.5 rounded-full bg-blue-700 text-white text-[9px] font-black uppercase">Sem Senha</span>
+            </div>
+            <div>
+              <h4 class="text-xs font-black text-blue-950 uppercase leading-tight">Auditoria / Plaquinha</h4>
+              <p class="text-[10.5px] text-slate-700 font-medium leading-snug mt-1">
+                Toque em <strong>Ver Plaquinha</strong> para conferir todo histórico de ar-condicionado, faxinas e trocas feitas.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rodapé Institucional -->
+        <div class="pt-3 border-t-2 border-slate-200 flex items-center justify-between gap-2 text-[10px] text-slate-600">
+          <div>
+            <span class="font-black text-slate-800 block">Prefeitura de Canteiro • GEL Engenharia Taboca 2</span>
+            <span class="font-semibold text-slate-500">Código: Q-${escapeHtmlSeguroPlaca(numQuarto)} • ${escapeHtmlSeguroPlaca(blocoNome)} • ${escapeHtmlSeguroPlaca(capText)}</span>
+          </div>
+          <span class="font-mono text-[8.5px] text-slate-400 break-all max-w-[260px] text-right">${escapeHtmlSeguroPlaca(qrUrl)}</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function atualizarVisualizacaoPlacasQRQuartos() {
+  const badge = document.getElementById('badgeQtdPlacasQuartos');
+  const btnTxt = document.getElementById('txtBtnImprimirPlacasQuartos');
+  const btnCopiar = document.getElementById('btnCopiarLinkPlacaQRQuartoUnico');
+  const avisoFolhas = document.getElementById('avisoFolhasPlacasQuartos');
+  const chipsContainer = document.getElementById('containerChipsQuartosPlacaQR');
+  const previewContainer = document.getElementById('containerPlacasQRQuartosA4');
+
+  const todosQuartos = obterTodosQuartos().filter(q => !q.desativado && q.status !== 'desativado');
+  const filtrados = obterQuartosFiltradosPlacaQR();
+  const qtdSel = quartosSelecionadosPlacaQR.size;
+
+  if (badge) badge.textContent = `${qtdSel} ${qtdSel === 1 ? 'selecionado' : 'selecionados'}`;
+  if (btnTxt) btnTxt.textContent = qtdSel > 0 ? `Imprimir (${qtdSel})` : 'Imprimir Placas';
+  if (btnCopiar) btnCopiar.classList.toggle('hidden', qtdSel !== 1);
+
+  if (avisoFolhas) {
+    if (qtdSel === 0) {
+      avisoFolhas.textContent = 'Selecione os quartos abaixo para visualizar e imprimir em A4.';
+    } else {
+      const folhas = layoutPlacaQRQuarto === '2up' ? Math.ceil(qtdSel / 2) : qtdSel;
+      avisoFolhas.textContent = `${qtdSel} quarto${qtdSel === 1 ? '' : 's'} = ${folhas} folha${folhas === 1 ? '' : 's'} A4 (${layoutPlacaQRQuarto === '2up' ? '2 por folha' : '1 grande por folha'}).`;
+    }
+  }
+
+  if (chipsContainer) {
+    if (filtrados.length === 0) {
+      chipsContainer.innerHTML = '<span class="text-slate-400 italic">Nenhum quarto encontrado neste filtro.</span>';
+    } else {
+      chipsContainer.innerHTML = filtrados.map(q => {
+        const ativo = quartosSelecionadosPlacaQR.has(String(q.id));
+        const cls = ativo
+          ? 'px-2.5 py-1 rounded-lg bg-teal-600 text-white font-black border border-teal-700 shadow-xs transition cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold border border-slate-300 transition cursor-pointer';
+        return `<button type="button" onclick="alternarSelecaoQuartoPlacaQR('${escapeHtmlSeguroPlaca(q.id)}')" class="${cls}">Q-${escapeHtmlSeguroPlaca(q.numero)} <span class="opacity-75 text-[10px]">(${escapeHtmlSeguroPlaca(q.bloco_nome || 'Bloco')})</span></button>`;
+      }).join('');
+    }
+  }
+
+  if (!previewContainer) return;
+
+  const selecionadosLista = todosQuartos
+    .filter(q => quartosSelecionadosPlacaQR.has(String(q.id)))
+    .sort((a, b) => {
+      const cmpB = String(a.bloco_nome || '').localeCompare(String(b.bloco_nome || ''), 'pt-BR', { numeric: true });
+      if (cmpB !== 0) return cmpB;
+      return String(a.numero || '').localeCompare(String(b.numero || ''), 'pt-BR', { numeric: true });
+    });
+
+  if (selecionadosLista.length === 0) {
+    previewContainer.innerHTML = `
+      <div class="bg-white rounded-2xl border border-slate-300 p-8 text-center max-w-md mx-auto space-y-3">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-2xl border border-teal-200">
+          <i class="fa-solid fa-qrcode"></i>
+        </div>
+        <h4 class="text-sm font-black text-slate-800">Nenhum quarto selecionado</h4>
+        <p class="text-xs text-slate-500">Clique nos quartos acima ou use "Marcar Todos do Filtro" para gerar as placas A4 com QR Code único.</p>
+      </div>
+    `;
+    return;
+  }
+
+  if (layoutPlacaQRQuarto === '2up') {
+    let htmlPaginas = '';
+    for (let i = 0; i < selecionadosLista.length; i += 2) {
+      const p1 = gerarHtmlPlacaQRQuartoA4(selecionadosLista[i], '2up');
+      const p2 = selecionadosLista[i + 1] ? gerarHtmlPlacaQRQuartoA4(selecionadosLista[i + 1], '2up') : '';
+      const divisor = p2
+        ? `<div class="border-t-2 border-dashed border-slate-400/70 my-1 flex items-center justify-center no-print"><span class="px-2 bg-slate-200/80 text-[9px] font-bold text-slate-500 uppercase -mt-2">✂ Linha de corte</span></div>`
+        : '';
+      htmlPaginas += `<div class="placa-qr-quarto-pagina-2up">${p1}${divisor}${p2}</div>`;
+    }
+    previewContainer.innerHTML = htmlPaginas;
+  } else {
+    previewContainer.innerHTML = selecionadosLista.map(q => gerarHtmlPlacaQRQuartoA4(q, '1up')).join('');
+  }
+}
+
+function executarImpressaoPlacasQuartos() {
+  if (quartosSelecionadosPlacaQR.size === 0) {
+    showToast('Selecione pelo menos 1 quarto para imprimir.', 'warning');
+    return;
+  }
+
+  document.body.classList.add('imprimindo-placas-quartos');
+  const onPrintEnd = () => {
+    document.body.classList.remove('imprimindo-placas-quartos');
+    window.removeEventListener('afterprint', onPrintEnd);
+  };
+  window.addEventListener('afterprint', onPrintEnd);
+
+  setTimeout(() => {
+    document.body.classList.remove('imprimindo-placas-quartos');
+  }, 2500);
+
+  window.print();
 }
 
 function imprimirPlacaQRCasa() {
@@ -16537,6 +16954,13 @@ window.abrirModalPlacaQRBloco = abrirModalPlacaQRBloco;
 window.aoMudarBlocoPlacaQR = aoMudarBlocoPlacaQR;
 window.getQRCodeUrlBloco = getQRCodeUrlBloco;
 window.abrirModalPlacaQRQuarto = abrirModalPlacaQRQuarto;
+window.abrirModalPlacasQRQuartos = abrirModalPlacasQRQuartos;
+window.aoMudarFiltroPlacasQRQuartos = aoMudarFiltroPlacasQRQuartos;
+window.mudarLayoutPlacasQRQuartos = mudarLayoutPlacasQRQuartos;
+window.alternarSelecaoQuartoPlacaQR = alternarSelecaoQuartoPlacaQR;
+window.selecionarTodosQuartosPlacaQR = selecionarTodosQuartosPlacaQR;
+window.copiarLinkPlacaQRQuartoSelecionado = copiarLinkPlacaQRQuartoSelecionado;
+window.executarImpressaoPlacasQuartos = executarImpressaoPlacasQuartos;
 window.imprimirPlacaQRCasa = imprimirPlacaQRCasa;
 window.renderizarHistoricoLimpezasCasa = renderizarHistoricoLimpezasCasa;
 window.calcularStatusLimpezasCasa = calcularStatusLimpezasCasa;
@@ -20341,15 +20765,22 @@ function renderizarConteudoModalPlaquinha() {
   try {
     if (tipo.includes('ar') || tipo === 'quarto') {
       const cached = localStorage.getItem('casas_limpezas_cache');
-      if (cached) {
-        historico = JSON.parse(cached);
-        if (id) {
-          historico = historico.filter(r => 
-            String(r.casa_id) === String(id) || 
-            String(r.quarto_id) === String(id) ||
-            String(r.id) === String(id)
-          );
-        }
+      const fonteRegistros = (typeof listaLimpezasCasas !== 'undefined' && Array.isArray(listaLimpezasCasas) && listaLimpezasCasas.length > 0)
+        ? listaLimpezasCasas
+        : (cached ? JSON.parse(cached) : []);
+      historico = fonteRegistros || [];
+      if (id) {
+        const idStr = String(id).replace(/^quarto_/i, '').trim();
+        const qObj = obterTodosQuartos().find(x => String(x.id) === idStr || String(x.numero) === idStr);
+        historico = historico.filter(r => {
+          if (String(r.casa_id) === String(id) || String(r.casa_id) === `quarto_${idStr}` || String(r.quarto_id) === idStr || String(r.id) === String(id)) {
+            return true;
+          }
+          if (qObj && r.tipo_local === 'alojamento' && String(r.quarto_numero || '').replace(/^quarto_/i, '') === String(qObj.numero)) {
+            return !r.bloco_nome || !qObj.bloco_nome || String(r.bloco_nome).toLowerCase() === String(qObj.bloco_nome).toLowerCase();
+          }
+          return false;
+        });
       }
     } else {
       const cached = localStorage.getItem('ronda_registros_cache');
@@ -20367,9 +20798,11 @@ function renderizarConteudoModalPlaquinha() {
     }
   } catch (e) {}
 
+  historico.sort((a, b) => new Date(b.data_hora || b.criado_em || b.data || 0) - new Date(a.data_hora || a.criado_em || a.data || 0));
+
   // Renderizar linhas pautadas
   let html = '';
-  const totalLinhas = 8;
+  const totalLinhas = Math.max(historico.length, 8);
   for (let i = 0; i < totalLinhas; i++) {
     const reg = historico[i];
     const numSeq = String(i + 1).padStart(2, '0');
@@ -20377,9 +20810,22 @@ function renderizarConteudoModalPlaquinha() {
     if (reg) {
       const dataBr = reg.data ? reg.data.split('-').reverse().join('/') : '--/--/----';
       const horaStr = reg.hora || '08:00';
-      const descServico = reg.tipo === 'ar_condicionado' 
-        ? (reg.subtipo === 'total' ? 'Higienização Total' : 'Limpeza de Filtro')
-        : (reg.tipo === 'bebedouro' ? 'Higienização de Bicas' : 'Higienização Geral');
+      let descServico = '';
+      const obsMatch = String(reg.observacoes || '').match(/^\[Serviços:\s*([^\]]+)\]\s*(.*)$/i);
+      if (obsMatch) {
+        const obsExtra = String(obsMatch[2] || '').trim();
+        descServico = obsExtra ? `${obsMatch[1]} — ${obsExtra}` : obsMatch[1];
+      } else if (reg.tipo === 'ar_condicionado') {
+        descServico = reg.subtipo === 'total'
+          ? 'Higienização Total (Ar)'
+          : (reg.subtipo === 'corretiva' ? 'Corretiva / Reparo (Ar)' : 'Limpeza de Filtro (Ar)');
+      } else if (reg.tipo === 'bebedouro') {
+        descServico = 'Higienização de Bicas';
+      } else if (reg.tipo === 'rotina') {
+        descServico = reg.observacoes ? `Limpeza / Faxina — ${reg.observacoes}` : 'Limpeza / Faxina Geral';
+      } else {
+        descServico = 'Higienização Geral';
+      }
       const mesStr = reg.data ? 'Mês ' + reg.data.split('-')[1] : '--';
       const assinatura = reg.responsavel || 'Fiscal GEL';
 

@@ -67,6 +67,43 @@
       font-weight: 700;
       box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
     }
+    .chip-troca-item.active {
+      border-color: #f59e0b !important;
+      background-color: rgba(245, 158, 11, 0.2) !important;
+      color: #fde68a !important;
+      font-weight: 800;
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.18);
+    }
+    @media print {
+      body.imprimindo-plaquinha-digital > *:not(main) {
+        display: none !important;
+      }
+      body.imprimindo-plaquinha-digital main > *:not(#painelPlaquinhaAuditoria) {
+        display: none !important;
+      }
+      body.imprimindo-plaquinha-digital .no-print {
+        display: none !important;
+      }
+      body.imprimindo-plaquinha-digital,
+      body.imprimindo-plaquinha-digital main {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      body.imprimindo-plaquinha-digital #cardPlaquinhaDigitalOficial {
+        box-shadow: none !important;
+        border-width: 2px !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-teal-500 selection:text-slate-950 pb-8">
@@ -242,26 +279,39 @@
       </div>
     </div>
 
-    <!-- SELETOR DE MODO: EQUIPE DE LIMPEZA (COM SENHA) vs MORADOR / ALOJADO (SEM SENHA) -->
-    <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-950/90 border border-slate-800 rounded-2xl shadow-md">
+    <!-- SELETOR DE MODO 3-EM-1: MANUTENÇÃO (COM SENHA) | ALOJADO (RECLAMAR) | PLAQUINHA (AUDITORIA) -->
+    <div class="grid grid-cols-3 gap-1.5 p-1.5 bg-slate-950/90 border border-slate-800 rounded-2xl shadow-md">
       <button 
         type="button" 
         id="btnModoLimpeza" 
         onclick="trocarModoLimpeza('limpeza')" 
-        class="py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition bg-teal-600 text-white shadow-sm"
+        class="py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition bg-teal-600 text-white shadow-sm leading-tight"
       >
-        <i class="fa-solid fa-broom text-xs"></i>
-        <span>Equipe de Limpeza</span>
+        <i class="fa-solid fa-screwdriver-wrench text-xs"></i>
+        <span>Manutenção</span>
+        <span class="text-[9px] font-semibold opacity-85">Com Senha</span>
       </button>
 
       <button 
         type="button" 
         id="btnModoProblema" 
         onclick="trocarModoLimpeza('problema')" 
-        class="py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white hover:bg-slate-900"
+        class="py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition text-slate-300 hover:text-white hover:bg-slate-900 leading-tight"
       >
         <i class="fa-solid fa-bullhorn text-amber-400 text-xs"></i>
-        <span>Relatar Problema</span>
+        <span>Alojado</span>
+        <span class="text-[9px] font-semibold opacity-80">Reclamar</span>
+      </button>
+
+      <button 
+        type="button" 
+        id="btnModoPlaquinha" 
+        onclick="trocarModoLimpeza('plaquinha')" 
+        class="py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition text-slate-300 hover:text-white hover:bg-slate-900 leading-tight"
+      >
+        <i class="fa-solid fa-clipboard-list text-sky-400 text-xs"></i>
+        <span>Plaquinha</span>
+        <span class="text-[9px] font-semibold opacity-80">Auditoria</span>
       </button>
     </div>
 
@@ -298,12 +348,12 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-between pt-2.5 border-t border-slate-700/60 text-xs gap-2">
-        <span class="text-[11px] text-slate-400 flex items-center gap-1.5">
-          <i class="fa-solid fa-house-user text-teal-400"></i> Morador ou Alojado?
-        </span>
-        <button type="button" onclick="trocarModoLimpeza('problema')" class="text-amber-400 hover:text-amber-300 font-bold underline text-[11px]">
-          Sou morador (Sem login)
+      <div class="flex flex-wrap items-center justify-between pt-2.5 border-t border-slate-700/60 text-xs gap-2">
+        <button type="button" onclick="trocarModoLimpeza('problema')" class="text-amber-400 hover:text-amber-300 font-bold underline text-[11px] flex items-center gap-1">
+          <i class="fa-solid fa-bullhorn text-[10px]"></i> Sou Alojado (Reclamar)
+        </button>
+        <button type="button" onclick="trocarModoLimpeza('plaquinha')" class="text-sky-400 hover:text-sky-300 font-bold underline text-[11px] flex items-center gap-1">
+          <i class="fa-solid fa-clipboard-list text-[10px]"></i> Auditoria (Ver Plaquinha)
         </button>
       </div>
     </div>
@@ -421,8 +471,8 @@
             <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/25 flex items-center justify-center text-base mb-1.5">
               <span>🔧</span>
             </div>
-            <span class="text-[11px] font-extrabold text-white leading-tight">Pequeno Reparo</span>
-            <span class="text-[10px] text-slate-400 mt-0.5 leading-snug">Lâmpada, torneira, elétrica, fechadura</span>
+            <span class="text-[11px] font-extrabold text-white leading-tight">Troca / Reparo</span>
+            <span class="text-[10px] text-slate-400 mt-0.5 leading-snug">Lâmpada, torneira, peça trocada, elétrica</span>
           </button>
         </div>
 
@@ -461,6 +511,48 @@
             </div>
           </label>
         </div>
+      </div>
+
+      <!-- Detalhes Opcionais de Troca / Reparo (Visível quando "Troca / Reparo" estiver marcado) -->
+      <div id="boxDetalheTrocaReparo" class="hidden p-3 rounded-xl bg-slate-900 border border-amber-500/40 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <label class="block text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-wrench text-amber-400"></i> O que foi trocado ou reparado? <span class="text-[10px] font-normal text-slate-400 normal-case">(Opcional)</span>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Troca de Lâmpada')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>💡</span><span class="truncate">Troca de Lâmpada</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Chuveiro / Torneira')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>🚿</span><span class="truncate">Chuveiro / Torneira</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Tomada / Disjuntor')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>⚡</span><span class="truncate">Tomada / Disjuntor</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Fechadura / Porta')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>🔑</span><span class="truncate">Fechadura / Porta</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Cama / Colchão')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>🛏️</span><span class="truncate">Cama / Colchão</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Peça / Controle Ar')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>❄️</span><span class="truncate">Peça / Controle Ar</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Janela / Tela')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>🪟</span><span class="truncate">Janela / Tela</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Outro Item')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>🔧</span><span class="truncate">Outro Item</span>
+          </button>
+        </div>
+        <input
+          type="text"
+          id="inputItemTrocadoExtra"
+          maxlength="240"
+          placeholder="Ex: Trocada lâmpada LED 15W e reparada fechadura..."
+          class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-white text-xs outline-none transition placeholder-slate-500"
+        >
       </div>
 
       <!-- Se for Alojamento / Bloco: Seleção do Quarto -->
@@ -709,6 +801,175 @@
       </div>
     </form>
 
+    <!-- MODO 3: PLAQUINHA DIGITAL DE AUDITORIA DO QUARTO / LOCAL (SEM SENHA) -->
+    <section id="painelPlaquinhaAuditoria" class="hidden space-y-3.5">
+      <!-- Barra de Sincronização & Ações da Auditoria -->
+      <div class="no-print flex items-center justify-between gap-2 bg-slate-900/95 border border-slate-800 rounded-2xl px-3.5 py-2.5 shadow-md">
+        <div id="statusSyncPlaquinhaAuditoria" class="text-[11px] text-slate-300 font-semibold flex items-center gap-1.5 min-w-0 truncate">
+          <i class="fa-solid fa-cloud-check text-sky-400"></i>
+          <span>Histórico salvo na plaquinha</span>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" id="btnAtualizarPlaquinhaAuditoria" onclick="recarregarPlaquinhaAuditoria()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-[11px] font-bold flex items-center gap-1 transition active:scale-95" title="Atualizar dados da nuvem">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>Atualizar</span>
+          </button>
+          <button type="button" onclick="imprimirPlaquinhaDigital()" class="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm transition active:scale-95" title="Imprimir ou Salvar PDF da Plaquinha">
+            <i class="fa-solid fa-print"></i>
+            <span>Imprimir / PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- CARD OFICIAL DA PLAQUINHA (ESTILO ETIQUETA INSTITUCIONAL GEL / NR-18 & NR-24) -->
+      <div id="cardPlaquinhaDigitalOficial" class="bg-white text-slate-900 border-2 border-blue-900 rounded-2xl overflow-hidden shadow-2xl">
+        <!-- Faixa Decorativa Topo -->
+        <div class="h-1.5 w-full bg-gradient-to-r from-blue-950 via-amber-500 to-teal-600"></div>
+
+        <!-- Cabeçalho Oficial -->
+        <div class="p-3.5 sm:p-4 border-b-2 border-blue-900 bg-slate-50/70 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="h-10 px-2 py-1 rounded-xl bg-white border border-slate-300 flex items-center justify-center shadow-xs flex-shrink-0">
+              <img src="logo_gel_oficial.png" alt="Logo GEL" class="h-7 w-auto object-contain" onerror="this.src='logo_gel_cropped.png'">
+            </div>
+            <div class="min-w-0">
+              <h3 id="plaquinhaTituloEquipamento" class="text-xs sm:text-sm font-black uppercase tracking-wide text-blue-950 leading-tight">
+                PLAQUINHA OFICIAL DE CONTROLE &amp; AUDITORIA
+              </h3>
+              <p id="plaquinhaSubtituloLocal" class="text-[10px] font-bold text-slate-600 uppercase truncate mt-0.5">
+                GEL ENGENHARIA • CANTEIRO TABOCA 2 • NR-18 &amp; NR-24
+              </p>
+            </div>
+          </div>
+          <span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 text-[9px] font-black uppercase tracking-wider flex-shrink-0">
+            NR-18 &amp; NR-24
+          </span>
+        </div>
+
+        <!-- Faixa de Identificação do Quarto / Local -->
+        <div class="bg-blue-950 text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[9px] font-bold uppercase tracking-widest text-amber-300 block">Unidade Auditada</span>
+            <h4 id="plaquinhaAuditoriaLocalNome" class="text-sm sm:text-base font-black uppercase tracking-wide truncate">
+              SELECIONE UM QUARTO OU LOCAL
+            </h4>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[9px] font-black uppercase tracking-wider flex items-center gap-1 flex-shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Tempo Real
+          </span>
+        </div>
+
+        <!-- 3 Mini-Cards KPI do Quarto -->
+        <div class="p-3 bg-slate-100/80 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <!-- KPI 1: Ar-Condicionado -->
+          <div class="bg-white rounded-xl p-2.5 border border-sky-200 shadow-xs space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-black uppercase text-sky-900 flex items-center gap-1">
+                <span>❄️</span> Ar-Condicionado
+              </span>
+              <span id="plaqKpiArStatus" class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200">
+                --
+              </span>
+            </div>
+            <p id="plaqKpiArDetalhe" class="text-[10px] text-slate-600 font-medium leading-snug">
+              Consultando histórico (30d)...
+            </p>
+          </div>
+
+          <!-- KPI 2: Limpeza / Faxina -->
+          <div class="bg-white rounded-xl p-2.5 border border-teal-200 shadow-xs space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-black uppercase text-teal-900 flex items-center gap-1">
+                <span>🧹</span> Limpeza / Faxina
+              </span>
+              <span id="plaqKpiLimpezaStatus" class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200">
+                --
+              </span>
+            </div>
+            <p id="plaqKpiLimpezaDetalhe" class="text-[10px] text-slate-600 font-medium leading-snug">
+              Consultando faxina...
+            </p>
+          </div>
+
+          <!-- KPI 3: Trocas, Enxoval & Reparos -->
+          <div class="bg-white rounded-xl p-2.5 border border-amber-200 shadow-xs space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-black uppercase text-amber-900 flex items-center gap-1">
+                <span>🔧</span> Trocas &amp; Enxoval
+              </span>
+              <span id="plaqKpiTrocasTotal" class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-100 text-amber-900 border border-amber-300">
+                0 reg.
+              </span>
+            </div>
+            <p id="plaqKpiTrocasDetalhe" class="text-[10px] text-slate-600 font-medium leading-snug">
+              Nenhuma troca registrada.
+            </p>
+          </div>
+        </div>
+
+        <!-- Barra de Filtros da Plaquinha (Não sai na impressão) -->
+        <div class="no-print px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto">
+          <button type="button" id="tabPlaquinhaTodos" onclick="alternarAbaPlaquinha('todos')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-blue-900 text-white shadow-xs whitespace-nowrap">
+            <span>📋 Tudo</span>
+            <span id="cntPlaqTodos" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px]">0</span>
+          </button>
+          <button type="button" id="tabPlaquinhaAr" onclick="alternarAbaPlaquinha('ar')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300 whitespace-nowrap">
+            <span>❄️ Ar</span>
+            <span id="cntPlaqAr" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px]">0</span>
+          </button>
+          <button type="button" id="tabPlaquinhaRotina" onclick="alternarAbaPlaquinha('limpeza')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300 whitespace-nowrap">
+            <span>🧹 Limpeza</span>
+            <span id="cntPlaqRotina" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px]">0</span>
+          </button>
+          <button type="button" id="tabPlaquinhaEnxoval" onclick="alternarAbaPlaquinha('enxoval')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300 whitespace-nowrap">
+            <span>🛏️ Enxoval</span>
+            <span id="cntPlaqEnxoval" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px]">0</span>
+          </button>
+          <button type="button" id="tabPlaquinhaTroca" onclick="alternarAbaPlaquinha('troca')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300 whitespace-nowrap">
+            <span>🔧 Trocas/Reparos</span>
+            <span id="cntPlaqTroca" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px]">0</span>
+          </button>
+        </div>
+
+        <!-- Tabela Oficial Pautada (NR-18 & NR-24) -->
+        <div class="p-3">
+          <div class="overflow-x-auto rounded-lg border border-blue-900">
+            <table class="w-full border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-blue-950 text-white font-black uppercase tracking-wider text-[9px] text-center">
+                  <th class="border border-blue-900 px-1.5 py-2 w-8">Nº</th>
+                  <th class="border border-blue-900 px-2 py-2 whitespace-nowrap">DATA / HORA</th>
+                  <th class="border border-blue-900 px-2.5 py-2 text-left">SERVIÇOS &amp; TROCAS REALIZADAS</th>
+                  <th class="border border-blue-900 px-2 py-2 whitespace-nowrap">ASSINATURA</th>
+                </tr>
+              </thead>
+              <tbody id="plaquinhaTbodyHistorico">
+                <!-- Populado dinamicamente com histórico real do quarto -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Rodapé Institucional da Plaquinha -->
+        <div class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-600 font-semibold">
+          <span>Prefeitura de Canteiro • GEL Engenharia • NR-18 &amp; NR-24</span>
+          <span id="plaquinhaRodapeDataConsulta" class="text-slate-500">Consulta: --</span>
+        </div>
+      </div>
+
+      <!-- Atalhos Rápidos Abaixo da Plaquinha -->
+      <div class="no-print grid grid-cols-2 gap-2">
+        <button type="button" onclick="trocarModoLimpeza('limpeza')" class="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow transition active:scale-95">
+          <i class="fa-solid fa-screwdriver-wrench"></i>
+          <span>Sou da Equipe (Registrar)</span>
+        </button>
+        <button type="button" onclick="trocarModoLimpeza('problema')" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow transition active:scale-95">
+          <i class="fa-solid fa-bullhorn"></i>
+          <span>Sou Alojado (Reclamar)</span>
+        </button>
+      </div>
+    </section>
+
     <!-- Tela de Conclusão / Sucesso Limpeza -->
     <div id="telaSucesso" class="hidden bg-slate-800/90 backdrop-blur rounded-2xl p-6 border border-teal-500/50 shadow-2xl text-center space-y-4">
       <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto text-3xl border-2 border-emerald-500 shadow-md">
@@ -746,9 +1007,12 @@
         </div>
       </div>
 
-      <div class="pt-2">
+      <div class="pt-2 space-y-2">
         <button onclick="fazerOutroRegistro()" class="w-full py-2.5 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold text-xs transition">
           <i class="fa-solid fa-rotate-left mr-1.5"></i> Registrar Outro Serviço Neste Local
+        </button>
+        <button type="button" onclick="trocarModoLimpeza('plaquinha')" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 shadow">
+          <i class="fa-solid fa-clipboard-list"></i> Ver na Plaquinha Digital (Auditoria)
         </button>
       </div>
     </div>
@@ -856,7 +1120,7 @@
         key: "manutencao",
         cardId: "cardTipoManutencao",
         checkId: "checkServicoManutencao",
-        nome: "Pequeno Reparo",
+        nome: "Troca / Reparo",
         activeCardClass: "servico-card tipo-card active cursor-pointer border-2 border-amber-500 bg-amber-950/35 shadow-md shadow-amber-950/40 rounded-2xl pt-3.5 pb-3 px-2.5 min-h-[92px] flex flex-col items-center justify-center text-center select-none",
         activeCheckClass: "servico-check-badge absolute top-2 right-2 w-5 h-5 rounded-full bg-amber-500 text-slate-950 border border-amber-300 flex items-center justify-center text-[10px] shadow-sm"
       }
@@ -864,6 +1128,16 @@
     const INACTIVE_SERVICO_CARD_CLASS = "servico-card tipo-card cursor-pointer border-2 border-slate-700 bg-slate-900/70 hover:border-slate-600 rounded-2xl pt-3.5 pb-3 px-2.5 min-h-[92px] flex flex-col items-center justify-center text-center select-none opacity-85 hover:opacity-100";
     const INACTIVE_SERVICO_CHECK_CLASS = "servico-check-badge absolute top-2 right-2 w-5 h-5 rounded-full bg-slate-950/80 text-transparent border border-slate-600 flex items-center justify-center text-[10px]";
     let servicosSelecionados = new Set(["rotina"]);
+    let itensTrocaSelecionados = new Set();
+
+    function isIOSDevice() {
+      try {
+        const ua = navigator.userAgent || '';
+        return /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      } catch (e) {
+        return false;
+      }
+    }
 
     // Inicialização do Firebase
     try {
@@ -871,7 +1145,12 @@
         firebase.initializeApp(firebaseConfig);
       }
       firestoreDb = firebase.firestore();
-      firestoreDb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+      try {
+        firestoreDb.settings({ experimentalAutoDetectLongPolling: true, merge: true });
+      } catch (eSet) {}
+      if (!isIOSDevice()) {
+        firestoreDb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+      }
     } catch (e) {
       console.warn("Aviso Firebase:", e);
     }
@@ -1064,51 +1343,78 @@
     }
 
     function trocarModoLimpeza(novoModo) {
-      modoAtual = novoModo;
+      modoAtual = (novoModo === 'problema' || novoModo === 'plaquinha') ? novoModo : 'limpeza';
       const btnLimp = document.getElementById('btnModoLimpeza');
       const btnProb = document.getElementById('btnModoProblema');
+      const btnPlaq = document.getElementById('btnModoPlaquinha');
 
-      document.getElementById('telaSucesso').classList.add('hidden');
-      document.getElementById('telaSucessoProblema').classList.add('hidden');
+      document.getElementById('telaSucesso')?.classList.add('hidden');
+      document.getElementById('telaSucessoProblema')?.classList.add('hidden');
 
-      if (novoModo === 'limpeza') {
-        btnLimp.className = "py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition bg-teal-600 text-white shadow-sm";
-        btnProb.className = "py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white hover:bg-slate-900";
-      } else {
-        btnProb.className = "py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition bg-amber-500 text-slate-950 shadow-sm";
-        btnLimp.className = "py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white hover:bg-slate-900";
-      }
+      const baseInativo = "py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition text-slate-300 hover:text-white hover:bg-slate-900 leading-tight";
+      if (btnLimp) btnLimp.className = modoAtual === 'limpeza'
+        ? "py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition bg-teal-600 text-white shadow-sm leading-tight"
+        : baseInativo;
+      if (btnProb) btnProb.className = modoAtual === 'problema'
+        ? "py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition bg-amber-500 text-slate-950 shadow-sm leading-tight"
+        : baseInativo;
+      if (btnPlaq) btnPlaq.className = modoAtual === 'plaquinha'
+        ? "py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition bg-blue-600 text-white shadow-sm leading-tight"
+        : baseInativo;
+
       aplicarPermissoesTipoLocal(perfilAtualLimpeza);
       atualizarVisibilidadeModo();
+
+      if (modoAtual === 'plaquinha') {
+        const cId = document.getElementById('inputCasaId')?.value || '';
+        const qId = document.getElementById('inputQuartoId')?.value || '';
+        const bNome = document.getElementById('inputBlocoNome')?.value || '';
+        if (cId || qId || bNome) {
+          carregarHistoricoPlaquinhaLimpeza(cId || null, qId || null, bNome || null);
+        } else {
+          renderizarTabelaPlaquinha();
+        }
+      }
     }
 
     function atualizarVisibilidadeModo() {
       const boxSenha = document.getElementById('containerSenhaLimpeza');
       const formLimp = document.getElementById('formLimpeza');
       const formProb = document.getElementById('formOcorrenciaLocal');
+      const painelPlaq = document.getElementById('painelPlaquinhaAuditoria');
       const telaSuc = document.getElementById('telaSucesso');
       const telaSucProb = document.getElementById('telaSucessoProblema');
       const barraThumb = document.getElementById('barraFixaThumbLimpeza');
       const labelThumb = document.getElementById('labelBarraFixaThumb');
 
-      if (modoAtual === 'problema') {
-        boxSenha.classList.add('hidden');
-        formLimp.classList.add('hidden');
+      if (modoAtual === 'plaquinha') {
+        if (boxSenha) boxSenha.classList.add('hidden');
+        if (formLimp) formLimp.classList.add('hidden');
+        if (formProb) formProb.classList.add('hidden');
+        if (telaSuc) telaSuc.classList.add('hidden');
+        if (telaSucProb) telaSucProb.classList.add('hidden');
+        if (painelPlaq) painelPlaq.classList.remove('hidden');
+        if (barraThumb) barraThumb.classList.add('hidden');
+      } else if (modoAtual === 'problema') {
+        if (painelPlaq) painelPlaq.classList.add('hidden');
+        if (boxSenha) boxSenha.classList.add('hidden');
+        if (formLimp) formLimp.classList.add('hidden');
         const emSucessoProb = Boolean(telaSucProb && !telaSucProb.classList.contains('hidden'));
-        if (!emSucessoProb) formProb.classList.remove('hidden');
+        if (formProb && !emSucessoProb) formProb.classList.remove('hidden');
         if (barraThumb) barraThumb.classList.toggle('hidden', emSucessoProb);
         if (labelThumb) labelThumb.textContent = 'Enviar Observação ao Prefeito';
       } else {
-        formProb.classList.add('hidden');
+        if (painelPlaq) painelPlaq.classList.add('hidden');
+        if (formProb) formProb.classList.add('hidden');
         if (senhaLiberadaNestaSessao) {
-          boxSenha.classList.add('hidden');
+          if (boxSenha) boxSenha.classList.add('hidden');
           const emSucessoLimp = Boolean(telaSuc && !telaSuc.classList.contains('hidden'));
-          if (!emSucessoLimp) formLimp.classList.remove('hidden');
+          if (formLimp && !emSucessoLimp) formLimp.classList.remove('hidden');
           if (barraThumb) barraThumb.classList.toggle('hidden', emSucessoLimp);
           if (labelThumb) labelThumb.textContent = 'Confirmar Registro de Limpeza';
         } else {
-          boxSenha.classList.remove('hidden');
-          formLimp.classList.add('hidden');
+          if (boxSenha) boxSenha.classList.remove('hidden');
+          if (formLimp) formLimp.classList.add('hidden');
           if (telaSuc) telaSuc.classList.add('hidden');
           if (barraThumb) barraThumb.classList.add('hidden');
         }
@@ -1179,8 +1485,11 @@
 
       atualizarUIServicosSelecionados();
 
-      if (urlModo === 'problema' || urlModo === 'ocorrencia') {
+      const urlModoLower = String(urlModo || '').trim().toLowerCase();
+      if (urlModoLower === 'problema' || urlModoLower === 'ocorrencia') {
         trocarModoLimpeza('problema');
+      } else if (urlModoLower === 'plaquinha' || urlModoLower === 'auditoria' || urlModoLower === 'historico') {
+        trocarModoLimpeza('plaquinha');
       }
 
       if (urlCasaId && urlCasaId.startsWith('bloco_')) {
@@ -1626,6 +1935,25 @@
       }
     }
 
+    function toggleChipTrocaReparo(btn, nomeItem) {
+      if (!nomeItem) return;
+      if (itensTrocaSelecionados.has(nomeItem)) {
+        itensTrocaSelecionados.delete(nomeItem);
+        if (btn) btn.classList.remove('active');
+      } else {
+        itensTrocaSelecionados.add(nomeItem);
+        if (btn) btn.classList.add('active');
+      }
+      dispararFeedbackTati('scan');
+    }
+
+    function limparDetalhesTrocaReparo() {
+      itensTrocaSelecionados.clear();
+      document.querySelectorAll('.chip-troca-item').forEach(el => el.classList.remove('active'));
+      const inpExtra = document.getElementById('inputItemTrocadoExtra');
+      if (inpExtra) inpExtra.value = '';
+    }
+
     function toggleServicoRealizado(chave) {
       if (!SERVICOS_DISPONIVEIS.some(s => s.key === chave)) return;
       const avisoEl = document.getElementById('avisoMinimoServico');
@@ -1690,6 +2018,7 @@
       });
 
       const temAr = servicosSelecionados.has('ar_condicionado');
+      const temTroca = servicosSelecionados.has('manutencao');
       const inputTipo = document.getElementById('inputTipo');
       if (inputTipo) {
         inputTipo.value = temAr ? 'ar_condicionado' : 'rotina';
@@ -1701,6 +2030,11 @@
       }
       if (temAr) {
         atualizarEstiloSubtipoAr();
+      }
+
+      const boxTroca = document.getElementById('boxDetalheTrocaReparo');
+      if (boxTroca) {
+        boxTroca.classList.toggle('hidden', !temTroca);
       }
 
       const qtd = servicosSelecionados.size;
@@ -1734,6 +2068,18 @@
         if (!servicosSelecionados.has(s.key)) return;
         if (s.key === 'ar_condicionado') {
           nomes.push(`Ar-Condicionado (${subtipoTexto})`);
+        } else if (s.key === 'manutencao') {
+          const itensLista = Array.from(itensTrocaSelecionados);
+          const extraTxt = (document.getElementById('inputItemTrocadoExtra')?.value || '').trim();
+          let detalheTroca = '';
+          if (itensLista.length > 0 && extraTxt) {
+            detalheTroca = `${itensLista.join(', ')} — ${extraTxt}`;
+          } else if (itensLista.length > 0) {
+            detalheTroca = itensLista.join(', ');
+          } else if (extraTxt) {
+            detalheTroca = extraTxt;
+          }
+          nomes.push(detalheTroca ? `Troca / Reparo (${detalheTroca})` : s.nome);
         } else {
           nomes.push(s.nome);
         }
@@ -2267,6 +2613,7 @@
       document.getElementById('inputData').value = getDataHojeLocal(agora);
       document.getElementById('inputHora').value = agora.toTimeString().slice(0, 5);
       document.getElementById('inputObservacoes').value = '';
+      limparDetalhesTrocaReparo();
       escolherTipoServico('rotina');
 
       const btn = document.getElementById('btnConfirmar');
@@ -2289,31 +2636,124 @@
     // ========================================================
     // PLAQUINHA DIGITAL DE MANUTENÇÃO & HIGIENIZAÇÃO (GEL)
     // ========================================================
-    let abaPlaquinhaAtual = 'ar'; // 'ar' ou 'rotina'
+    let abaPlaquinhaAtual = 'todos'; // 'todos' | 'ar' | 'limpeza' | 'enxoval' | 'troca'
     let historicoPlaquinhaAtual = [];
 
-    function alternarAbaPlaquinha(aba) {
-      abaPlaquinhaAtual = aba;
-      const tabAr = document.getElementById('tabPlaquinhaAr');
-      const tabRotina = document.getElementById('tabPlaquinhaRotina');
-      const tit = document.getElementById('plaquinhaTituloEquipamento');
+    function normalizarNumeroQuartoComparacao(val) {
+      const s = String(val || '').replace(/^quarto_/i, '').trim().toLowerCase();
+      if (!s) return '';
+      return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s;
+    }
 
-      if (aba === 'ar') {
-        if (tabAr) {
-          tabAr.className = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-black transition flex items-center justify-center gap-1.5 bg-blue-600 text-white shadow-xs';
+    function normalizarBlocoComparacao(val) {
+      return normalizarTextoBusca(String(val || '').replace(/^bloco_/i, ''));
+    }
+
+    function registroPertenceAoLocal(reg, alvo) {
+      if (!reg || !alvo) return false;
+      const rCasaId = String(reg.casa_id || '').trim();
+      const rQuartoId = String(reg.quarto_id || '').replace(/^quarto_/i, '').trim();
+      const rQuartoNumNorm = normalizarNumeroQuartoComparacao(reg.quarto_numero || rQuartoId);
+      const rBlocoNorm = normalizarBlocoComparacao(reg.bloco_nome || '');
+
+      if (alvo.isQuarto) {
+        if (alvo.casaId && rCasaId && rCasaId === alvo.casaId) return true;
+        if (alvo.quartoId && rQuartoId && rQuartoId === alvo.quartoId) return true;
+        if (alvo.quartoNumNorm && rQuartoNumNorm && rQuartoNumNorm === alvo.quartoNumNorm) {
+          if (!alvo.blocoNorm || !rBlocoNorm || rBlocoNorm === alvo.blocoNorm) return true;
         }
-        if (tabRotina) {
-          tabRotina.className = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-black transition flex items-center justify-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300';
-        }
-        if (tit) tit.textContent = 'CONTROLE DE MANUTENÇÃO DE AR CONDICIONADO';
+        return false;
+      }
+
+      if (alvo.isBloco) {
+        if (alvo.casaId && rCasaId === alvo.casaId) return true;
+        if (alvo.blocoNorm && rBlocoNorm && rBlocoNorm === alvo.blocoNorm) return true;
+        return false;
+      }
+
+      if (alvo.casaId && rCasaId && rCasaId === alvo.casaId) return true;
+      return false;
+    }
+
+    function parseServicosEObservacao(reg) {
+      const obsRaw = String(reg?.observacoes || '').trim();
+      const matchPref = obsRaw.match(/^\[Serviços:\s*([^\]]+)\]\s*(.*)$/i);
+      const servicosItens = [];
+      let obsLimpa = obsRaw;
+
+      if (matchPref) {
+        const partes = matchPref[1].split(/\s*\+\s*/).map(p => p.trim()).filter(Boolean);
+        servicosItens.push(...partes);
+        obsLimpa = String(matchPref[2] || '').trim();
+      } else if (reg?.tipo === 'ar_condicionado') {
+        if (reg.subtipo === 'total') servicosItens.push('Ar-Condicionado (Higienização Total)');
+        else if (reg.subtipo === 'corretiva') servicosItens.push('Ar-Condicionado (Corretiva / Reparo)');
+        else servicosItens.push('Ar-Condicionado (Limpeza de Filtro)');
       } else {
-        if (tabAr) {
-          tabAr.className = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-black transition flex items-center justify-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300';
+        servicosItens.push('Limpeza / Faxina Geral');
+      }
+
+      const txtTudo = (servicosItens.join(' ') + ' ' + obsLimpa).toLowerCase();
+      const temAr = reg?.tipo === 'ar_condicionado' || servicosItens.some(s => /ar-condicionado|\bar\b/i.test(s));
+      const temLimpeza = reg?.tipo === 'rotina' && (servicosItens.some(s => /limpeza|faxina/i.test(s)) || !matchPref);
+      const temEnxoval = servicosItens.some(s => /enxoval|len[çc]ol|toalha/i.test(s)) || /enxoval/i.test(txtTudo);
+      const temTroca = servicosItens.some(s => /troca\s*\/\s*reparo|reparo|pe[çc]a|l[âa]mpada|torneira|fechadura/i.test(s)) || reg?.subtipo === 'corretiva';
+
+      return { servicosItens, obsLimpa, temAr, temLimpeza, temEnxoval, temTroca };
+    }
+
+    function renderBadgeServicoPlaquinha(texto, reg) {
+      const tLower = String(texto || '').toLowerCase();
+      if (tLower.includes('ar-condicionado') || tLower.includes('filtro') || tLower.includes('higienização total')) {
+        if (tLower.includes('total') || reg?.subtipo === 'total') {
+          return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300">❄️ ${escapeHtmlAttr(texto)}</span>`;
         }
-        if (tabRotina) {
-          tabRotina.className = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-black transition flex items-center justify-center gap-1.5 bg-teal-600 text-white shadow-xs';
+        if (tLower.includes('corretiva') || reg?.subtipo === 'corretiva') {
+          return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-100 text-amber-900 border border-amber-300">❄️ ${escapeHtmlAttr(texto)}</span>`;
         }
-        if (tit) tit.textContent = 'CONTROLE DE HIGIENIZAÇÃO & LIMPEZA DE ALOJAMENTO';
+        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-sky-100 text-sky-900 border border-sky-300">❄️ ${escapeHtmlAttr(texto)}</span>`;
+      }
+      if (tLower.includes('enxoval')) {
+        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-violet-100 text-violet-900 border border-violet-300">🛏️ ${escapeHtmlAttr(texto)}</span>`;
+      }
+      if (tLower.includes('troca') || tLower.includes('reparo')) {
+        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-100 text-amber-900 border border-amber-300">🔧 ${escapeHtmlAttr(texto)}</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-teal-100 text-teal-900 border border-teal-300">🧹 ${escapeHtmlAttr(texto)}</span>`;
+    }
+
+    function alternarAbaPlaquinha(aba) {
+      abaPlaquinhaAtual = (['todos', 'ar', 'limpeza', 'enxoval', 'troca'].includes(aba)) ? aba : 'todos';
+
+      const mapaBotoes = [
+        { key: 'todos', id: 'tabPlaquinhaTodos', ativoClass: 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-blue-900 text-white shadow-xs whitespace-nowrap' },
+        { key: 'ar', id: 'tabPlaquinhaAr', ativoClass: 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-sky-600 text-white shadow-xs whitespace-nowrap' },
+        { key: 'limpeza', id: 'tabPlaquinhaRotina', ativoClass: 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-teal-600 text-white shadow-xs whitespace-nowrap' },
+        { key: 'enxoval', id: 'tabPlaquinhaEnxoval', ativoClass: 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-violet-600 text-white shadow-xs whitespace-nowrap' },
+        { key: 'troca', id: 'tabPlaquinhaTroca', ativoClass: 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-amber-600 text-white shadow-xs whitespace-nowrap' }
+      ];
+      const inativoClass = 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300 whitespace-nowrap';
+
+      mapaBotoes.forEach(item => {
+        const el = document.getElementById(item.id);
+        if (!el) return;
+        const ativo = abaPlaquinhaAtual === item.key;
+        el.className = ativo ? item.ativoClass : inativoClass;
+        const badge = el.querySelector('span:last-child');
+        if (badge) {
+          badge.className = ativo
+            ? 'px-1.5 py-0.2 rounded-full bg-white/25 text-white text-[10px]'
+            : 'px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px]';
+        }
+      });
+
+      const tit = document.getElementById('plaquinhaTituloEquipamento');
+      if (tit) {
+        if (abaPlaquinhaAtual === 'ar') tit.textContent = 'CONTROLE DE MANUTENÇÃO DE AR-CONDICIONADO';
+        else if (abaPlaquinhaAtual === 'limpeza') tit.textContent = 'CONTROLE DE LIMPEZA & FAXINA DO LOCAL';
+        else if (abaPlaquinhaAtual === 'enxoval') tit.textContent = 'CONTROLE DE TROCA DE ENXOVAL';
+        else if (abaPlaquinhaAtual === 'troca') tit.textContent = 'CONTROLE DE TROCAS DE PEÇAS & REPAROS';
+        else tit.textContent = 'PLAQUINHA OFICIAL DE CONTROLE & AUDITORIA';
       }
 
       renderizarTabelaPlaquinha();
@@ -2334,63 +2774,245 @@
       }
     }
 
-    async function carregarHistoricoPlaquinhaLimpeza(casaId, quartoId, blocoNome) {
-      let registros = [];
+    function recarregarPlaquinhaAuditoria() {
+      const btn = document.getElementById('btnAtualizarPlaquinhaAuditoria');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Buscando...</span>';
+      }
+      dispararFeedbackTati('scan');
+      const cId = document.getElementById('inputCasaId')?.value || '';
+      const qId = document.getElementById('inputQuartoId')?.value || '';
+      const bNome = document.getElementById('inputBlocoNome')?.value || '';
+      carregarHistoricoPlaquinhaLimpeza(cId || null, qId || null, bNome || null).finally(() => {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i><span>Atualizar</span>';
+        }
+      });
+    }
 
-      // 1. Tentar ler do cache local
+    function imprimirPlaquinhaDigital() {
+      document.body.classList.add('imprimindo-plaquinha-digital');
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('imprimindo-plaquinha-digital');
+      }, 1200);
+    }
+
+    async function carregarHistoricoPlaquinhaLimpeza(casaId, quartoId, blocoNome) {
+      const qIdLimpo = String(quartoId || document.getElementById('inputQuartoId')?.value || '').replace(/^quarto_/i, '').trim();
+      const qNumInput = String(document.getElementById('inputQuartoNumero')?.value || qIdLimpo || '').replace(/^quarto_/i, '').trim();
+      const bNomeFinal = String(blocoNome || document.getElementById('inputBlocoNome')?.value || '').trim();
+      const cIdFinal = String(casaId || document.getElementById('inputCasaId')?.value || '').trim();
+      const tipoLocalAtual = String(document.getElementById('inputTipoLocal')?.value || '').trim();
+
+      const isQuarto = Boolean(qIdLimpo || qNumInput || String(cIdFinal).startsWith('quarto_'));
+      const isBloco = !isQuarto && Boolean(String(cIdFinal).startsWith('bloco_') || (tipoLocalAtual === 'alojamento' && bNomeFinal));
+
+      const alvo = {
+        isQuarto,
+        isBloco,
+        casaId: cIdFinal,
+        quartoId: qIdLimpo,
+        quartoNumNorm: normalizarNumeroQuartoComparacao(qNumInput || qIdLimpo),
+        blocoNorm: normalizarBlocoComparacao(bNomeFinal)
+      };
+
+      const statusSyncEl = document.getElementById('statusSyncPlaquinhaAuditoria');
+      if (statusSyncEl && navigator.onLine) {
+        statusSyncEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-sky-400"></i><span>Sincronizando plaquinha na nuvem...</span>';
+      }
+
+      const mapaPorId = new Map();
+
+      // 1. Ler registros locais estritamente correspondentes a este quarto/casa
       try {
         const cached = localStorage.getItem('casas_limpezas_cache');
         if (cached) {
           const todos = JSON.parse(cached);
-          registros = todos.filter(r => {
-            if (quartoId && r.quarto_id && String(r.quarto_id) === String(quartoId)) return true;
-            if (blocoNome && r.bloco_nome && String(r.bloco_nome).toLowerCase() === String(blocoNome).toLowerCase()) return true;
-            if (casaId && r.casa_id && String(r.casa_id) === String(casaId)) return true;
-            return false;
+          (Array.isArray(todos) ? todos : []).forEach(r => {
+            if (registroPertenceAoLocal(r, alvo)) {
+              const key = String(r.id || r.protocolo || `${r.data}_${r.hora}_${r.tipo}`);
+              mapaPorId.set(key, r);
+            }
           });
         }
       } catch (e) {}
 
-      // 2. Tentar sincronizar da nuvem Firestore se online
-      if (typeof firestoreDb !== 'undefined' && firestoreDb && navigator.onLine) {
+      let veioDaNuvem = false;
+      let erroPermissaoNuvem = false;
+
+      // 2. Buscar em paralelo na nuvem Firestore
+      if (typeof firestoreDb !== 'undefined' && firestoreDb && navigator.onLine && (cIdFinal || qIdLimpo || bNomeFinal)) {
         try {
-          let query = firestoreDb.collection('casas_limpezas');
-          if (quartoId) {
-            query = query.where('quarto_id', '==', String(quartoId));
-          } else if (casaId && !String(casaId).startsWith('bloco_')) {
-            query = query.where('casa_id', '==', String(casaId));
-          } else if (blocoNome) {
-            query = query.where('bloco_nome', '==', String(blocoNome));
+          const col = firestoreDb.collection('casas_limpezas');
+          const queries = [];
+
+          if (isQuarto) {
+            if (qIdLimpo) {
+              queries.push(col.where('quarto_id', '==', String(qIdLimpo)).limit(50).get());
+              queries.push(col.where('casa_id', '==', `quarto_${qIdLimpo}`).limit(50).get());
+            }
+            if (cIdFinal && cIdFinal !== `quarto_${qIdLimpo}`) {
+              queries.push(col.where('casa_id', '==', String(cIdFinal)).limit(50).get());
+            }
+            if (qNumInput && qNumInput !== qIdLimpo) {
+              queries.push(col.where('quarto_numero', '==', String(qNumInput)).limit(50).get());
+            }
+            if (bNomeFinal) {
+              queries.push(col.where('bloco_nome', '==', String(bNomeFinal)).limit(100).get());
+            }
+          } else if (cIdFinal && !String(cIdFinal).startsWith('bloco_')) {
+            queries.push(col.where('casa_id', '==', String(cIdFinal)).limit(50).get());
+          } else if (bNomeFinal) {
+            queries.push(col.where('bloco_nome', '==', String(bNomeFinal)).limit(80).get());
           }
-          const snap = await query.limit(30).get();
-          if (!snap.empty) {
-            const remotos = [];
-            snap.forEach(doc => remotos.push({ id: doc.id, ...doc.data() }));
-            registros = remotos;
+
+          if (queries.length > 0) {
+            const results = await Promise.allSettled(queries);
+            results.forEach(res => {
+              if (res.status === 'fulfilled') {
+                veioDaNuvem = true;
+                res.value.forEach(doc => {
+                  const dataDoc = { id: doc.id, ...doc.data() };
+                  if (registroPertenceAoLocal(dataDoc, alvo)) {
+                    mapaPorId.set(String(dataDoc.id), dataDoc);
+                  }
+                });
+              } else if (res.reason && String(res.reason.code || res.reason.message || '').includes('permission-denied')) {
+                erroPermissaoNuvem = true;
+              }
+            });
           }
         } catch (err) {
           console.warn('Aviso ao carregar histórico da plaquinha no Firestore:', err);
+          if (String(err?.code || err?.message || '').includes('permission-denied')) {
+            erroPermissaoNuvem = true;
+          }
         }
       }
 
-      // Ordenar por data mais recente primeiro
-      registros.sort((a, b) => new Date(b.data_hora || b.criado_em || 0) - new Date(a.data_hora || a.criado_em || 0));
+      const registros = Array.from(mapaPorId.values());
+      registros.sort((a, b) => new Date(b.data_hora || b.criado_em || b.data || 0) - new Date(a.data_hora || a.criado_em || a.data || 0));
       historicoPlaquinhaAtual = registros;
 
-      // Atualizar Identificação do Aparelho no topo da Plaquinha
+      // Atualizar identificação do local nos cards e na plaquinha
       const elIdent = document.getElementById('plaquinhaIdentificacaoAparelho');
+      const elAudLocal = document.getElementById('plaquinhaAuditoriaLocalNome');
       const elSub = document.getElementById('plaquinhaSubtituloLocal');
       const nomeUnidade = document.getElementById('displayCasaNome')?.textContent || 'Alojamento';
 
-      if (elIdent) {
-        elIdent.textContent = nomeUnidade.toUpperCase();
-      }
+      if (elIdent) elIdent.textContent = nomeUnidade.toUpperCase();
+      if (elAudLocal) elAudLocal.textContent = nomeUnidade.toUpperCase();
       if (elSub) {
-        elSub.textContent = blocoNome ? `${blocoNome.toUpperCase()} • CANTEIRO TABOCA 2` : 'CANTEIRO TABOCA 2';
+        elSub.textContent = bNomeFinal
+          ? `GEL ENGENHARIA • ${bNomeFinal.toUpperCase()} • CANTEIRO TABOCA 2`
+          : 'GEL ENGENHARIA • CANTEIRO TABOCA 2 • NR-18 & NR-24';
+      }
+
+      const rodapeDataEl = document.getElementById('plaquinhaRodapeDataConsulta');
+      if (rodapeDataEl) {
+        rodapeDataEl.textContent = `Consulta: ${new Date().toLocaleString('pt-BR')}`;
+      }
+
+      if (statusSyncEl) {
+        if (erroPermissaoNuvem && !veioDaNuvem) {
+          statusSyncEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400"></i><span>Aguardando liberação das regras na nuvem — exibindo cache local (${registros.length})</span>`;
+        } else if (veioDaNuvem) {
+          statusSyncEl.innerHTML = `<i class="fa-solid fa-cloud-check text-emerald-400"></i><span>Nuvem em tempo real • <strong>${registros.length}</strong> registro${registros.length === 1 ? '' : 's'}</span>`;
+        } else {
+          statusSyncEl.innerHTML = `<i class="fa-solid fa-database text-amber-300"></i><span>Cache do aparelho • <strong>${registros.length}</strong> registro${registros.length === 1 ? '' : 's'}</span>`;
+        }
       }
 
       atualizarBadgeCicloPlaquinha(registros);
+      atualizarKpisEConsultasPlaquinha(registros);
       renderizarTabelaPlaquinha();
+    }
+
+    function atualizarKpisEConsultasPlaquinha(registros) {
+      const lista = Array.isArray(registros) ? registros : [];
+      const parsedList = lista.map(r => ({ reg: r, info: parseServicosEObservacao(r) }));
+
+      const qtdTodos = parsedList.length;
+      const arList = parsedList.filter(x => x.info.temAr);
+      const limpList = parsedList.filter(x => x.info.temLimpeza);
+      const enxList = parsedList.filter(x => x.info.temEnxoval);
+      const trocaList = parsedList.filter(x => x.info.temTroca);
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('cntPlaqTodos', qtdTodos);
+      setTxt('cntPlaqAr', arList.length);
+      setTxt('cntPlaqRotina', limpList.length);
+      setTxt('cntPlaqEnxoval', enxList.length);
+      setTxt('cntPlaqTroca', trocaList.length);
+
+      // KPI 1: Ar-Condicionado (ciclo 30d)
+      const kArSt = document.getElementById('plaqKpiArStatus');
+      const kArDet = document.getElementById('plaqKpiArDetalhe');
+      if (arList.length === 0) {
+        if (kArSt) {
+          kArSt.textContent = 'Pendente';
+          kArSt.className = 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-300';
+        }
+        if (kArDet) kArDet.textContent = 'Aguardando 1ª higienização do ar (ciclo 30d).';
+      } else {
+        const ult = arList[0].reg;
+        const dUlt = new Date((ult.data || String(ult.criado_em || '').slice(0, 10)) + 'T00:00:00');
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+        const diffDias = isNaN(dUlt.getTime()) ? 0 : Math.max(0, Math.floor((hoje - dUlt) / 86400000));
+        const prox = !isNaN(dUlt.getTime()) ? new Date(dUlt.getTime() + 30 * 86400000) : null;
+        const proxStr = prox ? formatarDataSeguraBR(getDataHojeLocal(prox)) : '--/--/----';
+
+        if (diffDias <= 24) {
+          if (kArSt) { kArSt.textContent = `Em Dia (${diffDias}d)`; kArSt.className = 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-300'; }
+        } else if (diffDias <= 30) {
+          if (kArSt) { kArSt.textContent = `Atenção (${diffDias}d)`; kArSt.className = 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-300'; }
+        } else {
+          if (kArSt) { kArSt.textContent = `Vencido (${diffDias}d)`; kArSt.className = 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-rose-100 text-rose-800 border border-rose-300'; }
+        }
+        if (kArDet) kArDet.textContent = `Última: ${formatarDataSeguraBR(ult.data)} • Próx: ${proxStr}`;
+      }
+
+      // KPI 2: Limpeza / Faxina
+      const kLimpSt = document.getElementById('plaqKpiLimpezaStatus');
+      const kLimpDet = document.getElementById('plaqKpiLimpezaDetalhe');
+      if (limpList.length === 0) {
+        if (kLimpSt) {
+          kLimpSt.textContent = 'Sem reg.';
+          kLimpSt.className = 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200';
+        }
+        if (kLimpDet) kLimpDet.textContent = 'Nenhuma faxina registrada ainda.';
+      } else {
+        const ult = limpList[0].reg;
+        const hojeStr = getDataHojeLocal();
+        const isHoje = ult.data === hojeStr;
+        if (kLimpSt) {
+          kLimpSt.textContent = isHoje ? 'Feita Hoje' : formatarDataSeguraBR(ult.data);
+          kLimpSt.className = isHoje
+            ? 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-300'
+            : 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-teal-100 text-teal-800 border border-teal-300';
+        }
+        if (kLimpDet) {
+          kLimpDet.textContent = `${formatarDataSeguraBR(ult.data)} às ${ult.hora || '--:--'} • ${ult.responsavel || 'Equipe'}`;
+        }
+      }
+
+      // KPI 3: Trocas, Enxoval & Reparos
+      const intervencoes = parsedList.filter(x => x.info.temEnxoval || x.info.temTroca);
+      setTxt('plaqKpiTrocasTotal', `${intervencoes.length} reg.`);
+      const kTrDet = document.getElementById('plaqKpiTrocasDetalhe');
+      if (kTrDet) {
+        if (intervencoes.length === 0) {
+          kTrDet.textContent = 'Nenhuma troca ou reparo registrado.';
+        } else {
+          const ultTr = intervencoes[0];
+          const resumoTags = ultTr.info.servicosItens.filter(s => !/faxina|limpeza \/ faxina/i.test(s)).join(', ') || 'Troca / Enxoval';
+          kTrDet.textContent = `${formatarDataSeguraBR(ultTr.reg.data)}: ${resumoTags}`.slice(0, 75);
+        }
+      }
     }
 
     function atualizarBadgeCicloPlaquinha(registros) {
@@ -2405,10 +3027,10 @@
       }
 
       const ult = manutencoesAr[0];
-      const dataUlt = new Date(ult.data || ult.criado_em);
+      const dataUlt = new Date((ult.data || String(ult.criado_em || '').slice(0, 10)) + 'T00:00:00');
       const hoje = new Date();
-      const diffMs = hoje - dataUlt;
-      const diffDias = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+      hoje.setHours(0, 0, 0, 0);
+      const diffDias = isNaN(dataUlt.getTime()) ? 0 : Math.max(0, Math.floor((hoje - dataUlt) / (1000 * 60 * 60 * 24)));
 
       if (diffDias <= 24) {
         badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1';
@@ -2440,53 +3062,71 @@
       if (!tbody) return;
 
       const filtrados = (historicoPlaquinhaAtual || []).filter(r => {
-        if (abaPlaquinhaAtual === 'ar') return r.tipo === 'ar_condicionado';
-        return r.tipo !== 'ar_condicionado';
+        if (abaPlaquinhaAtual === 'todos') return true;
+        const info = parseServicosEObservacao(r);
+        if (abaPlaquinhaAtual === 'ar') return info.temAr;
+        if (abaPlaquinhaAtual === 'limpeza') return info.temLimpeza;
+        if (abaPlaquinhaAtual === 'enxoval') return info.temEnxoval;
+        if (abaPlaquinhaAtual === 'troca') return info.temTroca;
+        return true;
       });
 
       let html = '';
-      const totalExibir = Math.max(filtrados.length, 5); // Garantir mínimo de 5 linhas estilo plaquinha física
+
+      if (filtrados.length === 0) {
+        html += `
+          <tr>
+            <td colspan="4" class="border border-blue-900 px-3 py-4 text-center bg-slate-50 text-slate-600">
+              <div class="font-bold text-xs text-slate-700">Nenhum registro encontrado nesta categoria ainda.</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">Assim que a equipe registrar um serviço neste quarto, ele aparecerá aqui automaticamente.</div>
+            </td>
+          </tr>
+        `;
+      }
+
+      const totalExibir = Math.max(filtrados.length, 4);
 
       for (let i = 0; i < totalExibir; i++) {
         const reg = filtrados[i];
         const numSeq = String(i + 1).padStart(2, '0');
 
         if (reg) {
-          // Linha preenchida com dados reais
-          let tipoTag = '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-blue-100 text-blue-900 border border-blue-300">L. DE FILTRO</span>';
-          if (reg.subtipo === 'total' || (reg.observacoes && reg.observacoes.toLowerCase().includes('total'))) {
-            tipoTag = '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300">HIGIENIZAÇÃO TOTAL</span>';
-          } else if (reg.subtipo === 'corretiva' || (reg.observacoes && reg.observacoes.toLowerCase().includes('reparo'))) {
-            tipoTag = '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300">CORRETIVA / GÁS</span>';
-          } else if (reg.tipo === 'rotina') {
-            tipoTag = '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-teal-100 text-teal-900 border border-teal-300">FAXINA DE ROTINA</span>';
-          }
-
-          const dataBr = reg.data ? reg.data.split('-').reverse().join('/') : '--/--/----';
-          const horaStr = reg.hora || (reg.data_hora ? reg.data_hora.substring(11, 16) : '08:00');
+          const info = parseServicosEObservacao(reg);
+          const badgesHtml = info.servicosItens.map(s => renderBadgeServicoPlaquinha(s, reg)).join(' ');
+          const dataBr = formatarDataSeguraBR(reg.data);
+          const horaStr = reg.hora || (reg.data_hora ? String(reg.data_hora).substring(11, 16) : '--:--');
           const mesStr = formatarMesAbreviado(reg.data);
-          const assinatura = reg.responsavel || reg.criado_por || 'Técnico GEL';
+          const assinatura = reg.responsavel || reg.criado_por || 'Equipe GEL';
+          const protocoloTxt = reg.id ? `#${String(reg.id).slice(0, 14)}` : '';
+          const avalTxt = reg.avaliacao ? String(reg.avaliacao).trim() : '';
 
           html += `
-            <tr class="hover:bg-blue-50/50 transition">
-              <td class="border border-blue-900 px-1.5 py-1.5 text-center font-bold text-slate-800 bg-slate-50">${numSeq}</td>
-              <td class="border border-blue-900 px-2 py-1.5 text-center font-bold text-slate-900 whitespace-nowrap">${dataBr}</td>
-              <td class="border border-blue-900 px-1.5 py-1.5 text-center font-semibold text-slate-700">${horaStr}</td>
-              <td class="border border-blue-900 px-2.5 py-1.5 font-bold text-slate-900">${tipoTag}</td>
-              <td class="border border-blue-900 px-1.5 py-1.5 text-center font-bold text-slate-600">${mesStr}</td>
-              <td class="border border-blue-900 px-2 py-1.5 text-center font-serif italic font-bold text-blue-900 whitespace-nowrap">${assinatura}</td>
+            <tr class="hover:bg-blue-50/50 transition align-top">
+              <td class="border border-blue-900 px-1.5 py-2 text-center font-bold text-slate-800 bg-slate-50">${numSeq}</td>
+              <td class="border border-blue-900 px-2 py-2 text-center whitespace-nowrap">
+                <div class="font-black text-slate-900">${escapeHtmlAttr(dataBr)}</div>
+                <div class="text-[10px] font-semibold text-slate-600">${escapeHtmlAttr(horaStr)} • ${escapeHtmlAttr(mesStr)}</div>
+              </td>
+              <td class="border border-blue-900 px-2.5 py-2 text-left space-y-1">
+                <div class="flex flex-wrap gap-1">${badgesHtml}</div>
+                ${info.obsLimpa ? `<p class="text-[10px] text-slate-700 leading-snug font-medium">${escapeHtmlAttr(info.obsLimpa)}</p>` : ''}
+                <div class="flex flex-wrap items-center gap-2 text-[9px] text-slate-500">
+                  ${avalTxt ? `<span><strong>Estado:</strong> ${escapeHtmlAttr(avalTxt)}</span>` : ''}
+                  ${protocoloTxt ? `<span class="font-mono text-slate-400">${escapeHtmlAttr(protocoloTxt)}</span>` : ''}
+                </div>
+              </td>
+              <td class="border border-blue-900 px-2 py-2 text-center font-serif italic font-bold text-blue-900">
+                ${escapeHtmlAttr(assinatura)}
+              </td>
             </tr>
           `;
         } else {
-          // Linha pontilhada / em branco para preenchimento manual (igual à foto da etiqueta física)
           html += `
             <tr class="text-slate-400 bg-white">
-              <td class="border border-blue-900 px-1.5 py-1 text-center font-mono text-[10px] bg-slate-50 text-slate-400">${numSeq}</td>
-              <td class="border border-blue-900 px-2 py-1 text-center border-dashed text-[10px]">--/--/----</td>
-              <td class="border border-blue-900 px-1.5 py-1 text-center border-dashed text-[10px]">--:--</td>
-              <td class="border border-blue-900 px-2.5 py-1 text-slate-300 text-[10px] italic">--------------------------------</td>
-              <td class="border border-blue-900 px-1.5 py-1 text-center border-dashed text-[10px]">----</td>
-              <td class="border border-blue-900 px-2 py-1 text-center border-dashed text-[10px]">----------------</td>
+              <td class="border border-blue-900 px-1.5 py-1.5 text-center font-mono text-[10px] bg-slate-50 text-slate-400">${numSeq}</td>
+              <td class="border border-blue-900 px-2 py-1.5 text-center border-dashed text-[10px]">--/--/----</td>
+              <td class="border border-blue-900 px-2.5 py-1.5 text-slate-300 text-[10px] italic">------------------------------------------------</td>
+              <td class="border border-blue-900 px-2 py-1.5 text-center border-dashed text-[10px]">----------------</td>
             </tr>
           `;
         }

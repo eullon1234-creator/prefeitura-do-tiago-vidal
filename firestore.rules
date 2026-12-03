@@ -141,7 +141,7 @@ match /ronda_pontos/{id}{allow read:if true;allow create,update:if eR()&&vB(25)&
 match /ronda_registros/{id}{allow read:if true;allow create:if vRR();allow update:if (eR()||(ed('maquina_gelo')&&rs().tipo=='maquina_gelo'))&&vRR()&&imC();allow delete:if (eR()||(ed('maquina_gelo')&&rs().tipo=='maquina_gelo'))&&del();}
 match /ronda_ocorrencias/{id}{allow read:if vw('ronda')||vD();allow create:if vRO()&&(eR()||rd().status=='aberto');allow update:if eR()&&vRO()&&imC();allow delete:if eR()&&del();}
 match /casas_cidade/{id}{allow read:if true;allow create,update:if eC()&&vB(60)&&os('nome',150)&&os('observacoes',2000)&&ol('moradores',200)&&ol('moveis',500);allow delete:if eC()&&del();}
-match /casas_limpezas/{id}{allow read:if vw('casas_cidade')||vw('ronda')||vD();allow create:if vLm();allow update:if eC()&&vLm()&&imC();allow delete:if eC()&&del();}
+match /casas_limpezas/{id}{allow read:if true;allow create:if vLm();allow update:if eC()&&vLm()&&imC();allow delete:if eC()&&del();}
 match /ronda_vigilancia_registros/{id}{allow read:if vw('ronda_vigilancia')||vD();allow create:if vVg();allow update:if eV()&&vVg()&&im(['id','timestamp']);allow delete:if eV()&&del();}
 match /auditoria_logs/{id}{allow read:if vw('auditoria')||act();allow create:if o(['id','data_hora','timestamp','usuario','modulo','acao','entidade','detalhes'])&&r4('id','data_hora','modulo','acao',80)&&os('timestamp',64)&&r('usuario',150)&&r('entidade',200)&&r('detalhes',2000);allow update:if false;allow delete:if mst();}
 
