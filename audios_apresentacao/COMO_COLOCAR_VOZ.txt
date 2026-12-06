@@ -1,0 +1,46 @@
+========================================================================
+GUIA PARA COLOCAR SUA VOZ OFICIAL NA APRESENTAÇÃO DO APP (PREFEITINHO)
+========================================================================
+
+A apresentação interativa (apresentacao.html) funciona em MODO HÍBRIDO:
+- Se existir o arquivo .mp3 correspondente dentro desta pasta
+  "audios_apresentacao/", o Prefeitinho toca a SUA VOZ OFICIAL na hora!
+- Enquanto não houver o arquivo .mp3 de alguma cena, o sistema fala
+  automaticamente em português (voz do navegador) para nunca ficar mudo.
+
+Basta gravar os áudios em MP3 com exatamente os nomes abaixo, salvar nesta
+pasta e fazer git push:
+
+------------------------------------------------------------------------
+ABA 1 — TOUR DO APLICATIVO (10 CENAS)
+------------------------------------------------------------------------
+app-01.mp3  -> "Olá! Eu sou o Prefeitinho da GEL Engenharia na Obra Taboca 2. Vou te mostrar como o nosso aplicativo controla todo o canteiro em tempo real, do painel da diretoria até o QR Code na porta de cada quarto!"
+app-02.mp3  -> "Logo na entrada do painel, a diretoria enxerga total de vagas disponíveis, camas ocupadas por empresa, casas alugadas na cidade e qualquer chamado ou manutenção que precise de atenção imediata."
+app-03.mp3  -> "No Mapa Visual de Quartos, o prefeito acompanha cada cama pelo nome do colaborador, confere no semáforo verde ou amarelo quem já recebeu faxina hoje e se o ar-condicionado está dentro do prazo de trinta dias."
+app-04.mp3  -> "Cada quarto tem agora sua placa A4 com QR Code único! Quem é da manutenção entra com senha e registra limpeza, ar ou peças trocadas; o alojado reclama sem senha; e o auditor vê a plaquinha completa na hora!"
+app-05.mp3  -> "Aqui controlamos a ficha completa do trabalhador, importação rápida por planilha Excel, vistoria de móveis por quarto e ainda imprimimos o Termo de Responsabilidade oficial já preenchido para assinatura!"
+app-06.mp3  -> "Para colaboradores em casas alugadas na cidade, o sistema guarda endereço com CEP, moradores, placa QR exclusiva da casa e todo o financeiro de aluguel, água, energia, internet e manutenção!"
+app-07.mp3  -> "Criamos o aplicativo GEL Campo especialmente para quem está na rua e nas frentes de obra! O funcionário entra com usuário e senha, e só aparecem as frentes que o Prefeito liberou para ele trabalhar."
+app-08.mp3  -> "Nas frentes de obra, a ronda registra cada limpeza de banheiro químico e troca de filtro de bebedouro por QR Code. E na Máquina de Gelo, controlamos fabricação, entregas por frente e saldo real do freezer!"
+app-09.mp3  -> "O alojado tem o Portal Meu Canteiro com cardápio do dia, crachá digital e sorteio ao vivo com globo animado! E à noite, a Vigilância faz a ronda patrimonial bipando os QR Codes com registro de GPS."
+app-10.mp3  -> "Para fechar, todo o sistema é protegido por login Firebase com dezoito módulos configuráveis por usuário e seis aplicativos instaláveis independentes no Android e no iPhone. Tudo pronto para operar a obra com excelência!"
+
+------------------------------------------------------------------------
+ABA 2 — O QUE PODE (DEVE FAZER) NO ALOJAMENTO
+------------------------------------------------------------------------
+regra-pode-01.mp3 -> "Regra de Ouro número um: pode e deve respeitar o horário de silêncio das dez da noite às seis da manhã! Use fone de ouvido e ajude seus colegas a descansar bem para trabalhar com segurança."
+regra-pode-02.mp3 -> "Segunda boa prática: desligue o ar-condicionado e as luzes sempre que sair do quarto, e mantenha portas e janelas fechadas enquanto ele estiver ligado. Assim o aparelho gela forte e não dá defeito!"
+regra-pode-03.mp3 -> "Terceira regra: mantenha sua cama arrumada e jogue o lixo sempre no cesto! Quarto organizado evita insetos, mantém o ar saudável e agiliza a limpeza diária da nossa equipe."
+regra-pode-04.mp3 -> "Quarta dica importante: queimou uma lâmpada ou precisa de manutenção? Não tente improvisar! Aponte a câmera para o QR Code na porta do seu quarto e toque em Alojado Reclamar sem precisar de senha."
+regra-pode-05.mp3 -> "Quinta atitude positiva: zele pelo respeito entre os colegas, cuide bem dos móveis e do seu enxoval. Bom humor e educação fazem o alojamento ser um ótimo lugar para viver!"
+regra-pode-06.mp3 -> "E sexta dica: use o aplicativo Meu Canteiro para acompanhar o cardápio do refeitório, recados importantes do Prefeito, seu crachá digital e participar dos nossos sorteios ao vivo!"
+
+------------------------------------------------------------------------
+ABA 2 — O QUE NÃO PODE (PROIBIDO) NO ALOJAMENTO
+------------------------------------------------------------------------
+regra-nao-01.mp3 -> "Atenção máxima à regra número um do que NÃO PODE: é terminantemente proibido portar ou consumir bebidas alcoólicas e drogas no alojamento. A tolerância é zero para proteger a vida e a segurança de todos!"
+regra-nao-02.mp3 -> "Segunda proibição importante: NÃO PODE fumar dentro dos quartos, banheiros ou corredores fechados! Além de incomodar quem divide o quarto, há risco sério de incêndio. Use somente o fumódromo externo."
+regra-nao-03.mp3 -> "Terceiro alerta sério: é proibido cozinhar no quarto, usar fogareiro, rabo-quente ou fazer gambiarras e benjamins nas tomadas! Isso pode causar curto-circuito e colocar todo o bloco em risco."
+regra-nao-04.mp3 -> "Quarta proibição: NÃO PODE usar caixa de som alta nem fazer algazarra nos corredores e quartos! Lembre sempre que há trabalhadores descansando de turno em qualquer horário."
+regra-nao-05.mp3 -> "Quinta regra: NÃO PODE trocar de cama ou mudar de quarto sem autorização da Prefeitura, nem trazer pessoas de fora! Se precisar mudar de vaga, fale primeiro com a administração."
+regra-nao-06.mp3 -> "E sexta proibição: NÃO PODE mexer na fiação do ar, furar paredes ou danificar camas e armários! Se notar algum defeito, chame a manutenção pelo QR Code da porta."
