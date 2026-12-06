@@ -26,32 +26,26 @@
       min-height: 100dvh;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       -webkit-tap-highlight-color: transparent;
-      background-color: #020617;
+      background: linear-gradient(155deg, #020617 0%, #091326 48%, #0f172a 100%);
       color: #f8fafc;
     }
 
     .ios-safe-top {
-      padding-top: calc(0.65rem + env(safe-area-inset-top, 0px));
+      padding-top: calc(0.45rem + env(safe-area-inset-top, 0px));
     }
     .ios-safe-bottom {
-      padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px));
     }
 
-    /* Animações do Mascote Prefeitinho GEL */
-    @keyframes prefeitinhoFloat {
-      0%, 100% { transform: translateY(0px) rotate(0deg); }
-      50% { transform: translateY(-7px) rotate(0.6deg); }
+    /* Fundo de Palco Profissional */
+    .stage-floor-grid {
+      background-image:
+        radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.14), transparent 68%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
     }
-    @keyframes prefeitinhoSpeaking {
-      0%, 100% { transform: translateY(0px) scale(1); }
-      25% { transform: translateY(-5px) scale(1.018); }
-      50% { transform: translateY(-2px) scale(1.008); }
-      75% { transform: translateY(-6px) scale(1.02); }
-    }
-    @keyframes prefeitinhoPop {
-      0% { opacity: 0.25; transform: scale(0.92) translateY(10px); }
-      100% { opacity: 1; transform: scale(1) translateY(0px); }
-    }
+
     @keyframes eqBar {
       0%, 100% { transform: scaleY(0.28); }
       50% { transform: scaleY(1); }
@@ -60,23 +54,34 @@
       0% { opacity: 0; transform: translateY(10px); }
       100% { opacity: 1; transform: translateY(0px); }
     }
+    @keyframes spotlightPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.75), 0 18px 40px -10px rgba(251, 191, 36, 0.28); }
+      50% { box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.95), 0 22px 48px -8px rgba(251, 191, 36, 0.42); }
+    }
 
-    .mascote-flutuando {
-      animation: prefeitinhoFloat 3.4s ease-in-out infinite;
-    }
-    .mascote-falando {
-      animation: prefeitinhoSpeaking 0.85s ease-in-out infinite;
-    }
-    .mascote-entrada {
-      animation: prefeitinhoPop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    }
     .slide-enter {
       animation: slideFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
+    .spotlight-card {
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease, border-color 0.28s ease, background-color 0.28s ease, box-shadow 0.28s ease;
+    }
+    .spotlight-card-ativo {
+      transform: translateY(-4px) scale(1.02);
+      opacity: 1 !important;
+      border-color: rgba(251, 191, 36, 0.9) !important;
+      animation: spotlightPulse 1.8s ease-in-out infinite;
+    }
+    .spotlight-card-dim {
+      opacity: 0.72;
+    }
+    .spotlight-card-dim:hover {
+      opacity: 0.96;
+    }
+
     .eq-bar {
-      width: 4px;
-      height: 18px;
+      width: 3.5px;
+      height: 15px;
       border-radius: 9999px;
       transform-origin: bottom;
       animation: eqBar 0.55s ease-in-out infinite;
@@ -87,53 +92,59 @@
     .eq-bar:nth-child(5) { animation-delay: 0.2s; }
 
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
 
     @media (prefers-reduced-motion: reduce) {
-      .mascote-flutuando, .mascote-falando, .eq-bar { animation: none !important; }
+      .eq-bar, .spotlight-card-ativo, .slide-enter { animation: none !important; }
     }
   </style>
 </head>
-<body class="flex flex-col min-h-[100dvh] bg-slate-950 text-slate-100 selection:bg-amber-400 selection:text-slate-950">
+<body class="w-screen min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden flex flex-col text-slate-100 selection:bg-amber-400 selection:text-slate-950 relative overflow-x-hidden">
 
-  <!-- ==================== CABEÇALHO EXECUTIVO ==================== -->
-  <header class="ios-safe-top bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 sm:px-5 pb-2.5 sticky top-0 z-30 shadow-lg">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+  <!-- Iluminação de Estúdio (Fundo Cinematográfico) -->
+  <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+    <div class="absolute inset-0 stage-floor-grid opacity-70"></div>
+    <div class="absolute -top-28 left-[14%] w-[460px] h-[460px] rounded-full bg-sky-500/12 blur-[110px]"></div>
+    <div class="absolute -bottom-32 right-[12%] w-[560px] h-[420px] rounded-full bg-indigo-500/12 blur-[120px]"></div>
+  </div>
+
+  <!-- ==================== CABEÇALHO HUD TRANSLÚCIDO COMPACTO ==================== -->
+  <header class="ios-safe-top bg-slate-950/75 backdrop-blur-md border-b border-white/10 px-3 sm:px-6 pb-1.5 z-30 shrink-0 shadow-lg">
+    <div class="w-full flex flex-wrap items-center justify-between gap-2">
       <!-- Identidade GEL -->
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="h-10 px-2 py-1 rounded-xl bg-white border border-slate-300 flex items-center justify-center shadow-xs flex-shrink-0">
-          <img src="logo_gel_oficial.png" alt="Logo GEL Engenharia" class="h-7 w-auto object-contain" onerror="this.src='logo_gel_cropped.png'">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="h-8 px-2 py-0.5 rounded-lg bg-white border border-slate-300 flex items-center justify-center shadow-xs shrink-0">
+          <img src="logo_gel_oficial.png" alt="Logo GEL Engenharia" class="h-5 w-auto object-contain" onerror="this.src='logo_gel_cropped.png'">
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5 flex-wrap">
+          <div class="flex items-center gap-1.5">
             <h1 class="text-xs sm:text-sm font-black uppercase tracking-wide text-white truncate">Prefeitura de Canteiro</h1>
-            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-black uppercase">Taboca 2</span>
-            <span class="hidden sm:inline-block px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 text-[9px] font-black uppercase">Apresentação Interativa</span>
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-black uppercase shrink-0">Taboca 2</span>
+            <span class="hidden xl:inline-block px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/30 text-[9px] font-black uppercase shrink-0">Palco ao Vivo</span>
           </div>
-          <p class="text-[10px] sm:text-[11px] text-slate-400 font-medium truncate">Guia Oficial com o Prefeitinho GEL • Tour do Sistema &amp; Normas do Alojamento</p>
         </div>
       </div>
 
       <!-- Abas Principais -->
-      <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-2xl border border-slate-800 order-3 sm:order-2 w-full sm:w-auto justify-center">
-        <button type="button" id="tabBtnApp" onclick="mudarAbaPrincipal('app')" class="flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 bg-amber-500 text-slate-950 shadow transition">
+      <div class="flex items-center gap-1 bg-slate-900/90 p-0.5 rounded-xl border border-white/10 order-3 sm:order-2 w-full sm:w-auto justify-center">
+        <button type="button" id="tabBtnApp" onclick="mudarAbaPrincipal('app')" class="flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 bg-amber-500 text-slate-950 shadow transition">
           <i class="fa-solid fa-clapperboard"></i>
           <span>Conheça o App (10)</span>
         </button>
-        <button type="button" id="tabBtnRegras" onclick="mudarAbaPrincipal('regras')" class="flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition">
+        <button type="button" id="tabBtnRegras" onclick="mudarAbaPrincipal('regras')" class="flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition">
           <i class="fa-solid fa-scale-balanced text-emerald-400"></i>
           <span>Pode ✅ / Não Pode ❌</span>
         </button>
       </div>
 
       <!-- Ações Rápidas Topo -->
-      <div class="flex items-center gap-1.5 order-2 sm:order-3 flex-shrink-0">
-        <button type="button" id="btnTelaCheia" onclick="alternarTelaCheia()" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Modo Tela Cheia (Tecla F)">
+      <div class="flex items-center gap-1.5 order-2 sm:order-3 shrink-0">
+        <button type="button" id="btnTelaCheia" onclick="alternarTelaCheia()" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Modo Tela Cheia (Tecla F)">
           <i id="iconeTelaCheia" class="fa-solid fa-expand"></i>
           <span class="hidden md:inline">Tela Cheia</span>
         </button>
-        <a id="btnVoltarSistema" href="index.html" class="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+        <a id="btnVoltarSistema" href="index.html" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
           <i class="fa-solid fa-arrow-left"></i>
           <span id="txtVoltarSistema">Painel</span>
         </a>
@@ -141,24 +152,23 @@
     </div>
   </header>
 
-  <!-- ==================== PALCO PRINCIPAL ==================== -->
-  <main id="palcoSwipeArea" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-5 flex flex-col justify-center">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
+  <!-- ==================== PALCO WIDESCREEN FULLSCREEN (EDGE-TO-EDGE) ==================== -->
+  <main id="palcoSwipeArea" class="flex-1 w-full min-h-0 px-3 sm:px-5 lg:px-7 py-2 sm:py-3 flex flex-col relative z-10 overflow-y-auto lg:overflow-hidden custom-scrollbar">
+    <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[37%_minmax(0,1fr)] gap-3 lg:gap-5 items-stretch">
 
-      <!-- COLUNA ESQUERDA: PALCO DO PREFEITINHO ANIMADO + BALÃO DE FALA -->
-      <section class="lg:col-span-5 flex flex-col justify-between bg-gradient-to-b from-slate-900/95 via-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-2xl relative overflow-hidden">
-        <!-- Aura Dinâmica atrás do Mascote -->
-        <div id="prefeitinhoAura" class="absolute inset-x-6 top-6 h-64 rounded-full bg-sky-500/20 blur-3xl transition-colors duration-500 pointer-events-none"></div>
+      <!-- COLUNA ESQUERDA (~37%): APRESENTADOR VIVO NO PALCO ABERTO + LEGENDA -->
+      <section class="relative flex flex-col justify-between min-h-[380px] lg:min-h-0 lg:h-full">
+        <!-- Aura Dinâmica de Estúdio atrás do Prefeitinho -->
+        <div id="prefeitinhoAura" class="absolute inset-x-4 top-6 bottom-24 rounded-full bg-sky-500/20 blur-3xl transition-colors duration-500 pointer-events-none"></div>
 
-        <!-- Topo do Palco: Status + Selo Contextual -->
-        <div class="relative z-10 flex items-center justify-between gap-2 mb-2">
-          <span id="badgePoseContexto" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/40">
+        <!-- Topo flutuante do Palco: Pose + Equalizador de Voz -->
+        <div class="relative z-20 flex items-center justify-between gap-2 pt-0.5">
+          <span id="badgePoseContexto" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/40 backdrop-blur-sm">
             <i class="fa-solid fa-sparkles"></i>
             <span>Prefeitinho GEL</span>
           </span>
 
-          <!-- Equalizador Animado de Voz -->
-          <div id="indicadorEqualizador" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/90 border border-slate-700 text-[10px] font-bold text-slate-300">
+          <div id="indicadorEqualizador" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/15 backdrop-blur-sm text-[10px] font-bold text-slate-300">
             <div id="barrasEqualizador" class="hidden items-end gap-0.5 h-4">
               <span class="eq-bar bg-amber-400"></span>
               <span class="eq-bar bg-emerald-400"></span>
@@ -171,51 +181,47 @@
           </div>
         </div>
 
-        <!-- Área Central do Personagem 3D -->
-        <div class="relative z-10 flex flex-col items-center justify-center my-1">
-          <div id="prefeitinhoMoldura" class="relative w-52 h-52 sm:w-64 sm:h-64 rounded-3xl bg-slate-900/80 border-2 border-slate-700/80 shadow-2xl overflow-hidden flex items-center justify-center transition-all duration-300">
-            <img
-              id="imgPrefeitinho"
-              src="prefeitinho-boasvindas.png"
-              alt="Prefeitinho GEL Apresentador"
-              class="w-full h-full object-contain mascote-flutuando select-none"
-              onerror="this.src='icon-192.png'"
-            >
-            <!-- Botão flutuante para ouvir/repetir fala -->
+        <!-- Palco Aberto do Boneco Articulado (Sem caixa apertada) -->
+        <div class="relative z-10 flex-1 min-h-[280px] lg:min-h-0 w-full flex items-end justify-center overflow-visible">
+          <!-- Chão / Pedestal Discreto sob os pés -->
+          <div id="prefeitinhoPedestalGlow" class="absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-sky-400/20 blur-md pointer-events-none transition-colors duration-500"></div>
+          <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-[58%] max-w-[250px] h-3 rounded-[100%] border border-white/15 bg-slate-900/60 shadow-[0_0_24px_rgba(56,189,248,0.2)] pointer-events-none"></div>
+
+          <!-- Montagem do Boneco Vivo SVG (prefeitinho_puppet.js) -->
+          <div id="prefeitinhoStageMount" class="relative z-10 w-full h-[300px] sm:h-[340px] lg:h-full flex items-end justify-center select-none"></div>
+        </div>
+
+        <!-- Balão / Legenda de Fala Limpa com Botão Ouvir / Repetir -->
+        <div id="balaoFalaCard" class="relative z-20 mt-1 bg-white/95 backdrop-blur-md text-slate-900 rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-[0_14px_38px_rgba(0,0,0,0.55)] border-2 border-amber-400/85 transition-all duration-300">
+          <!-- Setinha do Balão -->
+          <div class="w-3 h-3 bg-white border-t-2 border-l-2 border-amber-400/85 rotate-45 absolute -top-[7px] left-1/2 -translate-x-1/2"></div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[10px] font-black uppercase tracking-widest text-blue-900 flex items-center gap-1 shrink-0">
+                <i class="fa-solid fa-comment-dots text-amber-600"></i> Fala do Prefeitinho
+              </span>
+              <span id="badgeTipoAudioAtual" class="hidden sm:inline-block text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 truncate">
+                Voz PT-BR / MP3
+              </span>
+            </div>
             <button
               type="button"
               onclick="repetirFalaAtual()"
-              class="absolute bottom-2.5 right-2.5 px-2.5 py-1.5 rounded-xl bg-slate-950/90 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-400/40 text-[11px] font-black flex items-center gap-1.5 shadow-lg transition active:scale-95"
+              class="px-2.5 py-1 rounded-xl bg-slate-950 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-400/50 text-[11px] font-black flex items-center gap-1.5 shadow transition active:scale-95 shrink-0"
               title="Ouvir novamente a fala do Prefeitinho"
             >
-              <i class="fa-solid fa-microphone-lines"></i>
-              <span>Ouvir</span>
+              <span>🎙️ Ouvir / Repetir</span>
             </button>
           </div>
-        </div>
-
-        <!-- Balão de Fala do Prefeitinho (Legenda Sincronizada) -->
-        <div class="relative z-10 mt-3 bg-white text-slate-900 rounded-2xl p-3.5 sm:p-4 shadow-xl border-2 border-amber-400/80">
-          <!-- Setinha do Balão -->
-          <div class="w-3.5 h-3.5 bg-white border-t-2 border-l-2 border-amber-400/80 rotate-45 absolute -top-2 left-1/2 -translate-x-1/2"></div>
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-[10px] font-black uppercase tracking-widest text-blue-900 flex items-center gap-1">
-              <i class="fa-solid fa-comment-dots text-amber-600"></i> Fala do Prefeitinho:
-            </span>
-            <span id="badgeTipoAudioAtual" class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-              Voz PT-BR / MP3
-            </span>
-          </div>
-          <p id="balaoFalaTexto" class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed min-h-[54px]">
+          <p id="balaoFalaTexto" class="text-xs sm:text-sm xl:text-[15px] font-semibold text-slate-800 leading-snug min-h-[40px]">
             Carregando apresentação...
           </p>
         </div>
       </section>
 
-      <!-- COLUNA DIREITA: CONTEÚDO INTERATIVO DA CENA OU REGRA -->
-      <section class="lg:col-span-7 flex flex-col justify-between bg-slate-900/90 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-2xl">
-        <!-- Cabeçalho Dinâmico do Lado Direito -->
-        <div id="conteudoDinamicoArea" class="flex-1 flex flex-col justify-between space-y-4">
+      <!-- COLUNA DIREITA (~63%): TELA GRANDE DA APRESENTAÇÃO (PROJETOR / TV) -->
+      <section class="min-h-0 lg:h-full flex flex-col justify-between bg-slate-900/55 backdrop-blur-md border border-white/10 rounded-3xl p-4 sm:p-6 xl:p-7 shadow-[0_24px_70px_rgba(0,0,0,0.45)] overflow-hidden">
+        <div id="conteudoDinamicoArea" class="flex-1 min-h-0 flex flex-col justify-between gap-3 overflow-y-auto lg:overflow-hidden custom-scrollbar">
           <!-- Populado via JavaScript -->
         </div>
       </section>
@@ -223,53 +229,53 @@
     </div>
   </main>
 
-  <!-- ==================== BARRA INFERIOR DE CONTROLES (PLAYER) ==================== -->
-  <footer class="ios-safe-bottom bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-3 sm:px-5 pt-2.5 sticky bottom-0 z-30 shadow-2xl">
-    <div class="max-w-7xl mx-auto space-y-2">
+  <!-- ==================== BARRA INFERIOR HUD TRANSLÚCIDA (PLAYER) ==================== -->
+  <footer class="ios-safe-bottom bg-slate-950/75 backdrop-blur-md border-t border-white/10 px-3 sm:px-6 pt-1.5 z-30 shrink-0 shadow-2xl">
+    <div class="w-full space-y-1.5">
       <!-- Barra de Progresso -->
-      <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+      <div class="w-full h-1 bg-slate-800/90 rounded-full overflow-hidden">
         <div id="barraProgressoApresentacao" class="h-full bg-gradient-to-r from-amber-400 via-teal-400 to-emerald-400 transition-all duration-300" style="width: 10%;"></div>
       </div>
 
       <!-- Botões do Player -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <!-- Navegação Anterior / Play / Próximo -->
-        <div class="flex items-center gap-1.5 sm:gap-2">
-          <button type="button" onclick="irSlideAnterior()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Anterior (Seta Esquerda)">
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="irSlideAnterior()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Anterior (Seta Esquerda)">
             <i class="fa-solid fa-backward-step"></i>
             <span class="hidden sm:inline">Anterior</span>
           </button>
 
-          <button type="button" id="btnPlayPause" onclick="alternarAutoPlay()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95" title="Play / Pausar Apresentação Automática (Espaço)">
+          <button type="button" id="btnPlayPause" onclick="alternarAutoPlay()" class="px-3.5 sm:px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95" title="Play / Pausar Apresentação Automática (Espaço)">
             <i id="iconePlayPause" class="fa-solid fa-play"></i>
             <span id="txtPlayPause">Apresentar Auto</span>
           </button>
 
-          <button type="button" onclick="irProximoSlide()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Próximo (Seta Direita)">
+          <button type="button" onclick="irProximoSlide()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Próximo (Seta Direita)">
             <span class="hidden sm:inline">Próximo</span>
             <i class="fa-solid fa-forward-step"></i>
           </button>
         </div>
 
         <!-- Contador + Controles de Áudio & Loop -->
-        <div class="flex items-center gap-1.5 sm:gap-2">
-          <span id="contadorSlideAtual" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono font-bold text-amber-300">
+        <div class="flex items-center gap-1.5">
+          <span id="contadorSlideAtual" class="px-2.5 py-1 rounded-xl bg-slate-900 border border-white/10 text-[11px] font-mono font-bold text-amber-300">
             01 / 10
           </span>
 
-          <button type="button" id="btnMutarVoz" onclick="alternarVoz()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Ligar / Desligar Voz (Tecla M)">
+          <button type="button" id="btnMutarVoz" onclick="alternarVoz()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Ligar / Desligar Voz (Tecla M)">
             <i id="iconeMutarVoz" class="fa-solid fa-volume-high"></i>
             <span id="txtMutarVoz" class="hidden md:inline">Voz Ativa</span>
           </button>
 
-          <select id="selectVelocidadeVoz" onchange="alterarVelocidadeVoz(this.value)" class="bg-slate-800 text-slate-200 border border-slate-700 rounded-xl px-2 py-2 text-xs font-bold outline-none cursor-pointer" title="Velocidade da Fala">
+          <select id="selectVelocidadeVoz" onchange="alterarVelocidadeVoz(this.value)" class="bg-slate-800/90 text-slate-200 border border-white/10 rounded-xl px-2 py-1.5 text-xs font-bold outline-none cursor-pointer" title="Velocidade da Fala">
             <option value="0.95">0.95x</option>
             <option value="1.05" selected>1.0x</option>
             <option value="1.15">1.15x</option>
             <option value="1.25">1.25x</option>
           </select>
 
-          <button type="button" id="btnLoopTv" onclick="alternarLoopTv()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Repetir em Loop Contínuo para TV do Refeitório">
+          <button type="button" id="btnLoopTv" onclick="alternarLoopTv()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Repetir em Loop Contínuo para TV do Refeitório">
             <i class="fa-solid fa-repeat"></i>
             <span class="hidden sm:inline">Loop TV</span>
           </button>
@@ -277,6 +283,9 @@
       </div>
     </div>
   </footer>
+
+  <!-- Motor de Boneco Vivo Articulado -->
+  <script src="prefeitinho_puppet.js?v=6.9"></script>
 
   <!-- ==================== SCRIPT DA APRESENTAÇÃO INTERATIVA ==================== -->
   <script>
@@ -305,32 +314,28 @@
 
     const POSES = {
       boasvindas: {
-        img: 'prefeitinho-boasvindas.png',
         label: 'Boas-Vindas • GEL',
-        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/40',
-        auraClass: 'absolute inset-x-6 top-6 h-64 rounded-full bg-sky-500/25 blur-3xl transition-colors duration-500 pointer-events-none',
-        molduraClass: 'relative w-52 h-52 sm:w-64 sm:h-64 rounded-3xl bg-slate-900/85 border-2 border-sky-500/50 shadow-2xl overflow-hidden flex items-center justify-center transition-all duration-300'
+        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/40 backdrop-blur-sm',
+        auraClass: 'absolute inset-x-4 top-6 bottom-24 rounded-full bg-sky-500/25 blur-3xl transition-colors duration-500 pointer-events-none',
+        pedestalClass: 'absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-sky-400/25 blur-md pointer-events-none transition-colors duration-500'
       },
       apresentando: {
-        img: 'prefeitinho-apresentando.png',
         label: 'Apresentando Módulo',
-        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40',
-        auraClass: 'absolute inset-x-6 top-6 h-64 rounded-full bg-amber-500/20 blur-3xl transition-colors duration-500 pointer-events-none',
-        molduraClass: 'relative w-52 h-52 sm:w-64 sm:h-64 rounded-3xl bg-slate-900/85 border-2 border-amber-500/50 shadow-2xl overflow-hidden flex items-center justify-center transition-all duration-300'
+        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40 backdrop-blur-sm',
+        auraClass: 'absolute inset-x-4 top-6 bottom-24 rounded-full bg-amber-500/20 blur-3xl transition-colors duration-500 pointer-events-none',
+        pedestalClass: 'absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-amber-400/25 blur-md pointer-events-none transition-colors duration-500'
       },
       pode: {
-        img: 'prefeitinho-pode.png',
         label: '✅ PODE / DEVE FAZER',
-        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/25 text-emerald-300 border border-emerald-400/60',
-        auraClass: 'absolute inset-x-6 top-6 h-64 rounded-full bg-emerald-500/25 blur-3xl transition-colors duration-500 pointer-events-none',
-        molduraClass: 'relative w-52 h-52 sm:w-64 sm:h-64 rounded-3xl bg-slate-900/85 border-2 border-emerald-500/60 shadow-2xl overflow-hidden flex items-center justify-center transition-all duration-300'
+        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/25 text-emerald-300 border border-emerald-400/60 backdrop-blur-sm',
+        auraClass: 'absolute inset-x-4 top-6 bottom-24 rounded-full bg-emerald-500/25 blur-3xl transition-colors duration-500 pointer-events-none',
+        pedestalClass: 'absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-emerald-400/25 blur-md pointer-events-none transition-colors duration-500'
       },
       naopode: {
-        img: 'prefeitinho-naopode.png',
         label: '❌ NÃO PODE / PROIBIDO',
-        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-rose-500/25 text-rose-300 border border-rose-400/60',
-        auraClass: 'absolute inset-x-6 top-6 h-64 rounded-full bg-rose-500/25 blur-3xl transition-colors duration-500 pointer-events-none',
-        molduraClass: 'relative w-52 h-52 sm:w-64 sm:h-64 rounded-3xl bg-slate-900/85 border-2 border-rose-500/60 shadow-2xl overflow-hidden flex items-center justify-center transition-all duration-300'
+        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-rose-500/25 text-rose-300 border border-rose-400/60 backdrop-blur-sm',
+        auraClass: 'absolute inset-x-4 top-6 bottom-24 rounded-full bg-rose-500/25 blur-3xl transition-colors duration-500 pointer-events-none',
+        pedestalClass: 'absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-rose-400/25 blur-md pointer-events-none transition-colors duration-500'
       }
     };
 
@@ -646,7 +651,10 @@
     let velocidadeVoz = 1.05;
     let audioHtmlAtual = null;
     let timerAutoAvanco = null;
+    let timerSpotlightInterval = null;
+    let spotlightIdxAtual = null;
     let falaToken = 0;
+    let puppetMontado = false;
 
     // Utilitário de escape HTML
     function esc(str) {
@@ -656,6 +664,106 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    // Ponte segura com o motor window.PrefeitinhoPuppet
+    function puppetExec(fnName, ...args) {
+      try {
+        if (window.PrefeitinhoPuppet && typeof window.PrefeitinhoPuppet[fnName] === 'function') {
+          return window.PrefeitinhoPuppet[fnName](...args);
+        }
+      } catch (err) {
+        console.warn('Aviso PrefeitinhoPuppet.' + fnName + ':', err);
+      }
+      return undefined;
+    }
+
+    function garantirPuppetMontado() {
+      if (puppetMontado) return;
+      const mountEl = document.getElementById('prefeitinhoStageMount');
+      if (mountEl && window.PrefeitinhoPuppet && typeof window.PrefeitinhoPuppet.mount === 'function') {
+        window.PrefeitinhoPuppet.mount(mountEl);
+        puppetMontado = true;
+      }
+    }
+
+    // ==================== SPOTLIGHT SINCRONIZADO NOS CARDS ====================
+    function aplicarSpotlightVisual(idx) {
+      spotlightIdxAtual = (typeof idx === 'number' && idx >= 0) ? idx : null;
+      const cards = document.querySelectorAll('#conteudoDinamicoArea [data-spotlight-idx]');
+      cards.forEach((el) => {
+        const cIdx = parseInt(el.getAttribute('data-spotlight-idx'), 10);
+        const tag = el.querySelector('.spotlight-tag');
+        if (spotlightIdxAtual === null) {
+          el.classList.remove('spotlight-card-ativo', 'spotlight-card-dim');
+          if (tag) tag.classList.add('hidden');
+        } else if (cIdx === spotlightIdxAtual) {
+          el.classList.add('spotlight-card-ativo');
+          el.classList.remove('spotlight-card-dim');
+          if (tag) tag.classList.remove('hidden');
+        } else {
+          el.classList.remove('spotlight-card-ativo');
+          el.classList.add('spotlight-card-dim');
+          if (tag) tag.classList.add('hidden');
+        }
+      });
+    }
+
+    function focarCardApresentacao(idx) {
+      pararCicloSpotlight(false);
+      aplicarSpotlightVisual(idx);
+      if (abaPrincipal === 'app') {
+        puppetExec('setPose', 'apresentando');
+      }
+      puppetExec('pointAt', idx);
+    }
+
+    function pararCicloSpotlight(resetarVisual = false) {
+      if (timerSpotlightInterval) {
+        clearInterval(timerSpotlightInterval);
+        timerSpotlightInterval = null;
+      }
+      if (resetarVisual) {
+        aplicarSpotlightVisual(null);
+        puppetExec('pointAt', null);
+      }
+    }
+
+    function iniciarCicloSpotlight(duracaoEstimadaMs) {
+      pararCicloSpotlight(false);
+      const cards = document.querySelectorAll('#conteudoDinamicoArea [data-spotlight-idx]');
+      const totalCards = cards.length;
+      if (totalCards === 0) {
+        puppetExec('pointAt', null);
+        return;
+      }
+
+      const lista = obterListaAtual();
+      const itemAtual = lista[obterIndiceAtual()];
+      const poseOriginal = itemAtual?.pose || (itemAtual?.tipo === 'naopode' ? 'naopode' : (itemAtual?.tipo === 'pode' ? 'pode' : 'apresentando'));
+
+      let passo = 0;
+      aplicarSpotlightVisual(0);
+      puppetExec('pointAt', 0);
+
+      if (totalCards <= 1) return;
+
+      const duracaoSegura = Math.max(4200, Number(duracaoEstimadaMs) || 8500);
+      const intervaloMs = Math.max(1700, Math.round(duracaoSegura / totalCards));
+
+      timerSpotlightInterval = setInterval(() => {
+        passo += 1;
+        if (passo >= totalCards) {
+          clearInterval(timerSpotlightInterval);
+          timerSpotlightInterval = null;
+          return;
+        }
+        if (abaPrincipal === 'app' && poseOriginal === 'boasvindas') {
+          puppetExec('setPose', 'apresentando');
+        }
+        aplicarSpotlightVisual(passo);
+        puppetExec('pointAt', passo);
+      }, intervaloMs);
     }
 
     // Buscar regras extras cadastradas pelo Prefeito no Firestore
@@ -732,13 +840,13 @@
 
       if (btnApp) {
         btnApp.className = abaPrincipal === 'app'
-          ? 'flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 bg-amber-500 text-slate-950 shadow transition'
-          : 'flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition';
+          ? 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 bg-amber-500 text-slate-950 shadow transition'
+          : 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition';
       }
       if (btnRegras) {
         btnRegras.className = abaPrincipal === 'regras'
-          ? 'flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 bg-emerald-500 text-slate-950 shadow transition'
-          : 'flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition';
+          ? 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 bg-emerald-500 text-slate-950 shadow transition'
+          : 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition';
       }
 
       renderizarConteudoAtual(true);
@@ -764,8 +872,9 @@
       indiceRegra = idx;
       const item = regrasAtivas[idx];
       if (!item) return;
-      atualizarMascoteEBalão(item);
+      atualizarMascoteEBalao(item);
       atualizarBarraProgressoEContador();
+      puppetExec('pointAt', item.tipo === 'naopode' ? 2 : 0);
       if (vozAtiva) {
         tocarNarracaoItem(item);
       }
@@ -795,25 +904,22 @@
       renderizarConteudoAtual(true);
     }
 
-    function atualizarMascoteEBalão(item) {
+    function atualizarMascoteEBalao(item) {
       if (!item) return;
+      garantirPuppetMontado();
+
       const poseKey = item.pose || (item.tipo === 'naopode' ? 'naopode' : (item.tipo === 'pode' ? 'pode' : 'apresentando'));
       const poseCfg = POSES[poseKey] || POSES.apresentando;
 
-      const imgEl = document.getElementById('imgPrefeitinho');
+      puppetExec('setPose', poseKey);
+
       const auraEl = document.getElementById('prefeitinhoAura');
-      const molduraEl = document.getElementById('prefeitinhoMoldura');
+      const pedestalEl = document.getElementById('prefeitinhoPedestalGlow');
       const badgeEl = document.getElementById('badgePoseContexto');
       const falaEl = document.getElementById('balaoFalaTexto');
 
-      if (imgEl && imgEl.getAttribute('src') !== poseCfg.img) {
-        imgEl.setAttribute('src', poseCfg.img);
-        imgEl.classList.remove('mascote-entrada');
-        void imgEl.offsetWidth;
-        imgEl.classList.add('mascote-entrada');
-      }
       if (auraEl) auraEl.className = poseCfg.auraClass;
-      if (molduraEl) molduraEl.className = poseCfg.molduraClass;
+      if (pedestalEl) pedestalEl.className = poseCfg.pedestalClass;
       if (badgeEl) {
         badgeEl.className = poseCfg.badgeClass;
         badgeEl.innerHTML = `<span>${esc(poseCfg.label)}</span>`;
@@ -843,29 +949,43 @@
       const idx = obterIndiceAtual();
       const item = lista[idx] || lista[0];
 
-      atualizarMascoteEBalão(item);
+      atualizarMascoteEBalao(item);
       atualizarBarraProgressoEContador();
 
       if (abaPrincipal === 'app') {
-        const cardsHtml = (item.cards || []).map(c => {
+        const cardsHtml = (item.cards || []).map((c, cIdx) => {
           const mapaCor = {
-            sky: 'border-sky-500/40 bg-sky-950/30 text-sky-300',
-            teal: 'border-teal-500/40 bg-teal-950/30 text-teal-300',
-            amber: 'border-amber-500/40 bg-amber-950/30 text-amber-300',
-            emerald: 'border-emerald-500/40 bg-emerald-950/30 text-emerald-300',
-            rose: 'border-rose-500/40 bg-rose-950/30 text-rose-300',
-            violet: 'border-violet-500/40 bg-violet-950/30 text-violet-300',
-            indigo: 'border-indigo-500/40 bg-indigo-950/30 text-indigo-300',
-            cyan: 'border-cyan-500/40 bg-cyan-950/30 text-cyan-300'
+            sky: 'border-sky-500/40 bg-sky-950/35 text-sky-300',
+            teal: 'border-teal-500/40 bg-teal-950/35 text-teal-300',
+            amber: 'border-amber-500/40 bg-amber-950/35 text-amber-300',
+            emerald: 'border-emerald-500/40 bg-emerald-950/35 text-emerald-300',
+            rose: 'border-rose-500/40 bg-rose-950/35 text-rose-300',
+            violet: 'border-violet-500/40 bg-violet-950/35 text-violet-300',
+            indigo: 'border-indigo-500/40 bg-indigo-950/35 text-indigo-300',
+            cyan: 'border-cyan-500/40 bg-cyan-950/35 text-cyan-300'
           };
           const styleCard = mapaCor[c.cor] || mapaCor.sky;
           return `
-            <div class="p-3.5 rounded-2xl border ${styleCard} space-y-1.5 shadow-sm">
-              <div class="flex items-center gap-2 font-black text-xs sm:text-sm text-white">
-                <i class="fa-solid ${esc(c.icone)}"></i>
-                <span>${esc(c.titulo)}</span>
+            <div
+              role="button"
+              tabindex="0"
+              data-spotlight-idx="${cIdx}"
+              onclick="focarCardApresentacao(${cIdx})"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focarCardApresentacao(${cIdx});}"
+              class="spotlight-card cursor-pointer p-4 xl:p-5 rounded-2xl border ${styleCard} flex flex-col justify-between gap-2.5 shadow-lg relative overflow-hidden"
+            >
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="w-10 h-10 xl:w-11 xl:h-11 rounded-xl bg-slate-950/75 border border-white/10 flex items-center justify-center text-base xl:text-lg shrink-0">
+                    <i class="fa-solid ${esc(c.icone)}"></i>
+                  </div>
+                  <span class="spotlight-tag hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow">
+                    👆 Em Destaque
+                  </span>
+                </div>
+                <h3 class="font-black text-sm sm:text-base xl:text-lg text-white leading-snug">${esc(c.titulo)}</h3>
+                <p class="text-xs sm:text-sm xl:text-[15px] text-slate-200 leading-relaxed font-medium">${esc(c.desc)}</p>
               </div>
-              <p class="text-[11px] sm:text-xs text-slate-300 leading-relaxed font-medium">${esc(c.desc)}</p>
             </div>
           `;
         }).join('');
@@ -873,44 +993,46 @@
         const trilhaHtml = CENAS_APP.map((c, i) => {
           const ativo = i === idx;
           const cls = ativo
-            ? 'px-2.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-[11px] shadow transition cursor-pointer whitespace-nowrap'
-            : 'px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold text-[11px] transition cursor-pointer whitespace-nowrap';
+            ? 'px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow transition cursor-pointer whitespace-nowrap'
+            : 'px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-white/10 font-bold text-xs transition cursor-pointer whitespace-nowrap';
           return `<button type="button" onclick="irParaCena(${i})" class="${cls}">${String(i + 1).padStart(2, '0')}</button>`;
         }).join('');
 
         area.innerHTML = `
-          <div class="slide-enter space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2.5 py-1 rounded-full bg-slate-950 border border-slate-700 text-[10px] font-black text-amber-300 uppercase tracking-wider">
-                  Cena ${String(idx + 1).padStart(2, '0')} / ${String(CENAS_APP.length).padStart(2, '0')}
-                </span>
-                <span class="px-2.5 py-1 rounded-full border ${esc(item.corBadge)} text-[10px] font-black uppercase tracking-wider">
-                  <i class="fa-solid ${esc(item.icone)} mr-1"></i> ${esc(item.categoria)}
-                </span>
+          <div class="slide-enter flex-1 min-h-0 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-3 py-1 rounded-full bg-slate-950/90 border border-white/15 text-[11px] font-black text-amber-300 uppercase tracking-wider">
+                    Cena ${String(idx + 1).padStart(2, '0')} / ${String(CENAS_APP.length).padStart(2, '0')}
+                  </span>
+                  <span class="px-3 py-1 rounded-full border ${esc(item.corBadge)} text-[11px] font-black uppercase tracking-wider">
+                    <i class="fa-solid ${esc(item.icone)} mr-1"></i> ${esc(item.categoria)}
+                  </span>
+                </div>
+                ${item.linkDemo ? `
+                  <a href="${esc(item.linkDemo)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs flex items-center gap-1.5 shadow transition">
+                    <i class="fa-solid fa-up-right-from-square text-[11px]"></i>
+                    <span>${esc(item.labelDemo || 'Abrir Módulo')}</span>
+                  </a>
+                ` : ''}
               </div>
-              ${item.linkDemo ? `
-                <a href="${esc(item.linkDemo)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-[11px] flex items-center gap-1.5 shadow transition">
-                  <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
-                  <span>${esc(item.labelDemo || 'Abrir Módulo')}</span>
-                </a>
-              ` : ''}
+
+              <div>
+                <h2 class="text-2xl sm:text-3xl xl:text-4xl font-black text-white leading-tight tracking-tight">${esc(item.titulo)}</h2>
+                <p class="text-sm sm:text-base xl:text-lg text-slate-300 mt-1.5 leading-relaxed">${esc(item.subtitulo)}</p>
+              </div>
             </div>
 
-            <div>
-              <h2 class="text-xl sm:text-3xl font-black text-white leading-tight tracking-tight">${esc(item.titulo)}</h2>
-              <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">${esc(item.subtitulo)}</p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 xl:gap-4 flex-1 items-stretch">
               ${cardsHtml}
             </div>
           </div>
 
           <!-- Trilha rápida das 10 cenas -->
-          <div class="pt-3 border-t border-slate-800 space-y-1.5">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Navegação Rápida das Cenas:</span>
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar">
+          <div class="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Navegação Rápida das Cenas:</span>
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar">
               ${trilhaHtml}
             </div>
           </div>
@@ -918,16 +1040,16 @@
       } else {
         // Aba 2: O que Pode / Não Pode Fazer no Alojamento
         const subToggleHtml = `
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
-            <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
-              <button type="button" onclick="mudarSubModoRegras('apresentacao')" class="px-3 py-1.5 rounded-lg text-[11px] font-black transition ${subModoRegras === 'apresentacao' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10 shrink-0">
+            <div class="flex items-center gap-1.5 bg-slate-950/90 p-1 rounded-xl border border-white/10">
+              <button type="button" onclick="mudarSubModoRegras('apresentacao')" class="px-3 py-1.5 rounded-lg text-xs font-black transition ${subModoRegras === 'apresentacao' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
                 🎭 Prefeitinho Explicando
               </button>
-              <button type="button" onclick="mudarSubModoRegras('quadro')" class="px-3 py-1.5 rounded-lg text-[11px] font-black transition ${subModoRegras === 'quadro' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
+              <button type="button" onclick="mudarSubModoRegras('quadro')" class="px-3 py-1.5 rounded-lg text-xs font-black transition ${subModoRegras === 'quadro' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
                 📋 Quadro Completo (Lado a Lado)
               </button>
             </div>
-            <span class="text-[11px] font-bold text-slate-400">
+            <span class="text-xs font-bold text-slate-300">
               ✅ ${regrasAtivas.filter(r => r.tipo === 'pode').length} Deve Fazer • ❌ ${regrasAtivas.filter(r => r.tipo === 'naopode').length} Proibições
             </span>
           </div>
@@ -940,40 +1062,40 @@
           const renderMiniCard = ({ r, i }, ehPode) => {
             const ativo = i === idx;
             const bordaBase = ehPode
-              ? (ativo ? 'border-emerald-400 bg-emerald-950/50 ring-2 ring-emerald-400/50' : 'border-emerald-500/30 bg-emerald-950/20 hover:border-emerald-400/70')
-              : (ativo ? 'border-rose-400 bg-rose-950/50 ring-2 ring-rose-400/50' : 'border-rose-500/30 bg-rose-950/20 hover:border-rose-400/70');
+              ? (ativo ? 'border-emerald-400 bg-emerald-950/55 ring-2 ring-emerald-400/60' : 'border-emerald-500/30 bg-emerald-950/25 hover:border-emerald-400/70')
+              : (ativo ? 'border-rose-400 bg-rose-950/55 ring-2 ring-rose-400/60' : 'border-rose-500/30 bg-rose-950/25 hover:border-rose-400/70');
             const corIco = ehPode ? 'text-emerald-400' : 'text-rose-400';
             return `
-              <button type="button" onclick="selecionarRegraNoQuadro(${i})" class="w-full text-left p-2.5 rounded-xl border ${bordaBase} transition flex items-start gap-2.5 cursor-pointer">
-                <span class="w-7 h-7 rounded-lg bg-slate-950/80 ${corIco} flex items-center justify-center flex-shrink-0 mt-0.5 text-xs">
+              <button type="button" onclick="selecionarRegraNoQuadro(${i})" class="w-full text-left p-3 rounded-xl border ${bordaBase} transition flex items-start gap-2.5 cursor-pointer">
+                <span class="w-8 h-8 rounded-lg bg-slate-950/80 ${corIco} flex items-center justify-center shrink-0 mt-0.5 text-sm">
                   <i class="fa-solid ${esc(r.icone)}"></i>
                 </span>
                 <div class="min-w-0 flex-1">
-                  <div class="text-xs font-black text-white leading-snug flex items-center gap-1.5 flex-wrap">
+                  <div class="text-xs sm:text-sm font-black text-white leading-snug flex items-center gap-1.5 flex-wrap">
                     <span>${esc(r.titulo)}</span>
-                    ${r.extraPainel ? '<span class="px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 text-[9px] font-black">Painel</span>' : ''}
+                    ${r.extraPainel ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-black">Painel</span>' : ''}
                   </div>
-                  <p class="text-[11px] text-slate-300 mt-0.5 leading-snug">${esc(r.resumo)}</p>
+                  <p class="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-snug">${esc(r.resumo)}</p>
                 </div>
               </button>
             `;
           };
 
           area.innerHTML = `
-            <div class="slide-enter space-y-3">
+            <div class="slide-enter flex-1 min-h-0 flex flex-col gap-3">
               ${subToggleHtml}
-              <p class="text-[11px] text-slate-400 font-medium">
-                Toque em qualquer item abaixo para o Prefeitinho mostrar na hora e explicar a regra!
+              <p class="text-xs text-slate-300 font-medium shrink-0">
+                Toque em qualquer item abaixo para o Prefeitinho apontar, fazer a pose e explicar a regra!
               </p>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[430px] overflow-y-auto pr-1 custom-scrollbar">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
                 <div class="space-y-2">
-                  <h3 class="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5 sticky top-0 bg-slate-900 py-1 z-10">
+                  <h3 class="text-xs sm:text-sm font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5 sticky top-0 bg-slate-900/95 backdrop-blur-sm py-1.5 z-10 rounded-lg px-1">
                     <span>✅ O que DEVE fazer no Alojamento</span>
                   </h3>
                   ${podeLista.map(x => renderMiniCard(x, true)).join('')}
                 </div>
                 <div class="space-y-2">
-                  <h3 class="text-xs font-black uppercase tracking-wider text-rose-400 flex items-center gap-1.5 sticky top-0 bg-slate-900 py-1 z-10">
+                  <h3 class="text-xs sm:text-sm font-black uppercase tracking-wider text-rose-400 flex items-center gap-1.5 sticky top-0 bg-slate-900/95 backdrop-blur-sm py-1.5 z-10 rounded-lg px-1">
                     <span>❌ O que NÃO PODE fazer (Proibido)</span>
                   </h3>
                   ${naoLista.map(x => renderMiniCard(x, false)).join('')}
@@ -996,52 +1118,74 @@
             const corPill = r.tipo === 'pode'
               ? (ativo ? 'bg-emerald-500 text-slate-950 font-black shadow' : 'bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-700/60 font-bold')
               : (ativo ? 'bg-rose-500 text-white font-black shadow' : 'bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-700/60 font-bold');
-            return `<button type="button" onclick="irParaCena(${i})" class="px-2.5 py-1.5 rounded-xl text-[11px] transition cursor-pointer whitespace-nowrap ${corPill}">${r.tipo === 'pode' ? '✅' : '❌'} ${i + 1}</button>`;
+            return `<button type="button" onclick="irParaCena(${i})" class="px-2.5 py-1.5 rounded-xl text-xs transition cursor-pointer whitespace-nowrap ${corPill}">${r.tipo === 'pode' ? '✅' : '❌'} ${i + 1}</button>`;
           }).join('');
 
           area.innerHTML = `
-            <div class="slide-enter space-y-4">
+            <div class="slide-enter flex-1 min-h-0 flex flex-col justify-between gap-3">
               ${subToggleHtml}
 
-              <div class="p-3 sm:p-4 rounded-2xl border ${bannerStyle} flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-12 h-12 rounded-2xl border ${boxIcone} flex items-center justify-center text-xl flex-shrink-0">
-                    <i class="fa-solid ${esc(item.icone)}"></i>
-                  </div>
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="text-[11px] font-black uppercase tracking-widest">${badgeSelo}</span>
-                      ${item.extraPainel ? '<span class="px-2 py-0.5 rounded bg-sky-500/25 text-sky-200 text-[9px] font-black uppercase">Extra do Painel</span>' : ''}
+              <div class="space-y-3 flex-1 flex flex-col justify-center">
+                <div class="p-4 sm:p-5 rounded-2xl border ${bannerStyle} flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-14 h-14 xl:w-16 xl:h-16 rounded-2xl border ${boxIcone} flex items-center justify-center text-2xl xl:text-3xl shrink-0">
+                      <i class="fa-solid ${esc(item.icone)}"></i>
                     </div>
-                    <h2 class="text-lg sm:text-2xl font-black text-white leading-tight mt-0.5">${esc(item.titulo)}</h2>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-black uppercase tracking-widest">${badgeSelo}</span>
+                        ${item.extraPainel ? '<span class="px-2 py-0.5 rounded bg-sky-500/25 text-sky-200 text-[10px] font-black uppercase">Extra do Painel</span>' : ''}
+                      </div>
+                      <h2 class="text-xl sm:text-3xl xl:text-4xl font-black text-white leading-tight mt-0.5">${esc(item.titulo)}</h2>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="text-sm sm:text-base xl:text-lg text-slate-100 font-semibold leading-relaxed bg-slate-950/65 p-4 rounded-2xl border border-white/10">
+                  ${esc(item.resumo)}
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 xl:gap-4">
+                  <div
+                    role="button"
+                    tabindex="0"
+                    data-spotlight-idx="0"
+                    onclick="focarCardApresentacao(0)"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focarCardApresentacao(0);}"
+                    class="spotlight-card cursor-pointer p-4 rounded-2xl bg-slate-950/80 border border-white/10 space-y-1.5"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-lightbulb"></i> Por que isso importa?
+                      </span>
+                      <span class="spotlight-tag hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black uppercase">👆 Foco</span>
+                    </div>
+                    <p class="text-xs sm:text-sm xl:text-[15px] text-slate-200 leading-relaxed">${esc(item.porque)}</p>
+                  </div>
+                  <div
+                    role="button"
+                    tabindex="0"
+                    data-spotlight-idx="1"
+                    onclick="focarCardApresentacao(1)"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focarCardApresentacao(1);}"
+                    class="spotlight-card cursor-pointer p-4 rounded-2xl bg-slate-950/80 border border-white/10 space-y-1.5"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-black uppercase tracking-wider text-teal-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-check"></i> Como agir no dia a dia?
+                      </span>
+                      <span class="spotlight-tag hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black uppercase">👆 Foco</span>
+                    </div>
+                    <p class="text-xs sm:text-sm xl:text-[15px] text-slate-200 leading-relaxed">${esc(item.comoAgir)}</p>
                   </div>
                 </div>
               </div>
 
-              <p class="text-xs sm:text-sm text-slate-200 font-semibold leading-relaxed bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800">
-                ${esc(item.resumo)}
-              </p>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1">
-                  <span class="text-[10px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                    <i class="fa-solid fa-lightbulb"></i> Por que isso importa?
-                  </span>
-                  <p class="text-xs text-slate-300 leading-relaxed">${esc(item.porque)}</p>
+              <div class="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Escolha uma regra:</span>
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar">
+                  ${pillsRegrasHtml}
                 </div>
-                <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1">
-                  <span class="text-[10px] font-black uppercase tracking-wider text-teal-400 flex items-center gap-1.5">
-                    <i class="fa-solid fa-circle-check"></i> Como agir no dia a dia?
-                  </span>
-                  <p class="text-xs text-slate-300 leading-relaxed">${esc(item.comoAgir)}</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="pt-3 border-t border-slate-800 space-y-1.5">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Escolha uma regra:</span>
-              <div class="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar">
-                ${pillsRegrasHtml}
               </div>
             </div>
           `;
@@ -1052,20 +1196,29 @@
         tocarNarracaoItem(item);
       } else {
         pararNarracaoAtual(false);
+        // Mantém pose inicial convidativa; em apresentando já aponta sutilmente para o primeiro bloco
+        const poseAtual = item.pose || (item.tipo === 'naopode' ? 'naopode' : (item.tipo === 'pode' ? 'pode' : 'apresentando'));
+        if (poseAtual === 'apresentando') {
+          aplicarSpotlightVisual(0);
+          puppetExec('pointAt', 0);
+        } else {
+          aplicarSpotlightVisual(null);
+          puppetExec('pointAt', null);
+        }
       }
     }
 
     // ==================== MOTOR DE ÁUDIO HÍBRIDO (MP3 OFICIAL + VOZ PT-BR) ====================
     function atualizarEstadoVisualFalando(falando, origemTexto = 'Pronto para apresentar') {
-      const imgEl = document.getElementById('imgPrefeitinho');
+      const balaoEl = document.getElementById('balaoFalaCard');
       const eqEl = document.getElementById('barrasEqualizador');
       const icoEl = document.getElementById('iconeStatusVozBadge');
       const txtEl = document.getElementById('textoStatusVozBadge');
       const badgeTipoEl = document.getElementById('badgeTipoAudioAtual');
 
-      if (imgEl) {
-        imgEl.classList.toggle('mascote-falando', falando);
-        imgEl.classList.toggle('mascote-flutuando', !falando);
+      if (balaoEl) {
+        balaoEl.classList.toggle('ring-2', falando);
+        balaoEl.classList.toggle('ring-amber-400/75', falando);
       }
       if (eqEl) {
         eqEl.classList.toggle('hidden', !falando);
@@ -1082,6 +1235,9 @@
         clearTimeout(timerAutoAvanco);
         timerAutoAvanco = null;
       }
+      pararCicloSpotlight(false);
+      puppetExec('stopTalking');
+
       if (audioHtmlAtual) {
         try {
           audioHtmlAtual.pause();
@@ -1096,7 +1252,7 @@
       }
       atualizarEstadoVisualFalando(false, vozAtiva ? 'Pronto (clique em Ouvir ou Play)' : 'Som desativado (Mudo)');
       if (!manterAutoPlay && autoPlay) {
-        // nada extra; o chamador controla
+        // controlado pelo chamador
       }
     }
 
@@ -1109,9 +1265,17 @@
       }, atrasoMs);
     }
 
+    function estimarDuracaoFalaMs(texto) {
+      const chars = String(texto || '').length;
+      const rate = Math.max(0.75, velocidadeVoz || 1.05);
+      return Math.max(4500, Math.round((chars * 62) / rate));
+    }
+
     function falarViaSinteseNavegador(texto, tokenSnapshot) {
       if (!vozAtiva || !('speechSynthesis' in window)) {
         atualizarEstadoVisualFalando(false, vozAtiva ? 'Modo Leitura Visual' : 'Som desativado (Mudo)');
+        puppetExec('stopTalking');
+        pararCicloSpotlight(false);
         if (autoPlay) {
           const tempoLeitura = Math.max(6000, Math.min(12000, String(texto || '').length * 55));
           agendarAutoAvancoSeAtivo(tokenSnapshot, tempoLeitura);
@@ -1135,20 +1299,34 @@
         utter.onstart = () => {
           if (tokenSnapshot !== falaToken) return;
           atualizarEstadoVisualFalando(true, 'Prefeitinho falando (PT-BR)');
+          puppetExec('startTalking', null);
+          iniciarCicloSpotlight(estimarDuracaoFalaMs(texto));
+        };
+        utter.onboundary = (ev) => {
+          if (tokenSnapshot !== falaToken) return;
+          if (!ev || ev.name === 'word' || ev.name === 'sentence' || !ev.name) {
+            puppetExec('pulseSpeech', 170);
+          }
         };
         utter.onend = () => {
           if (tokenSnapshot !== falaToken) return;
+          puppetExec('stopTalking');
+          pararCicloSpotlight(false);
           atualizarEstadoVisualFalando(false, 'Fala concluída');
           agendarAutoAvancoSeAtivo(tokenSnapshot, 1800);
         };
         utter.onerror = () => {
           if (tokenSnapshot !== falaToken) return;
+          puppetExec('stopTalking');
+          pararCicloSpotlight(false);
           atualizarEstadoVisualFalando(false, 'Toque em Ouvir para narrar');
           agendarAutoAvancoSeAtivo(tokenSnapshot, 6500);
         };
 
         window.speechSynthesis.speak(utter);
       } catch (e) {
+        puppetExec('stopTalking');
+        pararCicloSpotlight(false);
         atualizarEstadoVisualFalando(false, 'Modo Leitura Visual');
         agendarAutoAvancoSeAtivo(tokenSnapshot, 6500);
       }
@@ -1156,6 +1334,8 @@
 
     function tocarNarracaoItem(item) {
       pararNarracaoAtual(true);
+      garantirPuppetMontado();
+
       const tokenSnapshot = falaToken;
       const textoFala = item?.fala || item?.resumo || '';
 
@@ -1163,6 +1343,7 @@
         atualizarEstadoVisualFalando(false, 'Som desativado (Mudo)');
         if (autoPlay) {
           const tempoLeitura = Math.max(6000, Math.min(12000, textoFala.length * 55));
+          iniciarCicloSpotlight(tempoLeitura);
           agendarAutoAvancoSeAtivo(tokenSnapshot, tempoLeitura);
         }
         return;
@@ -1188,11 +1369,18 @@
             return;
           }
           atualizarEstadoVisualFalando(true, 'Voz Oficial (MP3)');
+          puppetExec('startTalking', audio);
+          const duracaoRealMs = (audio.duration && isFinite(audio.duration))
+            ? Math.round((audio.duration * 1000) / Math.max(0.8, audio.playbackRate || 1))
+            : estimarDuracaoFalaMs(textoFala);
+          iniciarCicloSpotlight(duracaoRealMs);
         });
 
         audio.addEventListener('ended', () => {
           if (tokenSnapshot !== falaToken) return;
           audioHtmlAtual = null;
+          puppetExec('stopTalking');
+          pararCicloSpotlight(false);
           atualizarEstadoVisualFalando(false, 'Fala concluída (MP3)');
           agendarAutoAvancoSeAtivo(tokenSnapshot, 1500);
         });
@@ -1243,11 +1431,11 @@
       const txt = document.getElementById('txtPlayPause');
       if (!btn || !ico || !txt) return;
       if (autoPlay) {
-        btn.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95';
+        btn.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95';
         ico.className = 'fa-solid fa-pause';
         txt.textContent = 'Pausar';
       } else {
-        btn.className = 'px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95';
+        btn.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95';
         ico.className = 'fa-solid fa-play';
         txt.textContent = 'Apresentar Auto';
       }
@@ -1261,11 +1449,11 @@
 
       if (btn && ico && txt) {
         if (vozAtiva) {
-          btn.className = 'px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
+          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
           ico.className = 'fa-solid fa-volume-high';
           txt.textContent = 'Voz Ativa';
         } else {
-          btn.className = 'px-2.5 sm:px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
+          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-400 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
           ico.className = 'fa-solid fa-volume-xmark';
           txt.textContent = 'Mudo';
           pararNarracaoAtual(autoPlay);
@@ -1286,26 +1474,31 @@
       const btn = document.getElementById('btnLoopTv');
       if (btn) {
         btn.className = loopTv
-          ? 'px-2.5 sm:px-3 py-2 rounded-xl bg-sky-500/25 text-sky-300 border border-sky-400/60 text-xs font-black flex items-center gap-1.5 transition active:scale-95'
-          : 'px-2.5 sm:px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
+          ? 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-500/25 text-sky-300 border border-sky-400/60 text-xs font-black flex items-center gap-1.5 transition active:scale-95'
+          : 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
       }
+    }
+
+    function atualizarIconeTelaCheia() {
+      const ico = document.getElementById('iconeTelaCheia');
+      if (!ico) return;
+      ico.className = document.fullscreenElement ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
     }
 
     function alternarTelaCheia() {
       const docEl = document.documentElement;
-      const ico = document.getElementById('iconeTelaCheia');
       if (!document.fullscreenElement) {
         if (docEl.requestFullscreen) {
-          docEl.requestFullscreen().catch(() => {});
-          if (ico) ico.className = 'fa-solid fa-compress';
+          docEl.requestFullscreen().then(atualizarIconeTelaCheia).catch(() => {});
         }
       } else {
         if (document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-          if (ico) ico.className = 'fa-solid fa-expand';
+          document.exitFullscreen().then(atualizarIconeTelaCheia).catch(() => {});
         }
       }
     }
+
+    document.addEventListener('fullscreenchange', atualizarIconeTelaCheia);
 
     // Atalhos de Teclado + Swipe Touch no Celular
     document.addEventListener('keydown', (e) => {
@@ -1349,6 +1542,8 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      garantirPuppetMontado();
+
       const params = new URLSearchParams(window.location.search);
       const abaParam = String(params.get('aba') || '').toLowerCase();
       const origemParam = String(params.get('origem') || '').toLowerCase();
@@ -1367,6 +1562,11 @@
       }
 
       carregarRegrasExtrasFirestore();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      pararNarracaoAtual(false);
+      puppetExec('destroy');
     });
   </script>
 </body>
