@@ -893,8 +893,8 @@ assert(conteudoLimpezaRaiz === conteudoLimpezaFront, 'Paridade 100% entre limpez
 
 // 1. Elementos de Senha e Ouvidoria em limpeza.html
 assert(conteudoLimpezaRaiz.includes('id="btnModoLimpeza"') && conteudoLimpezaRaiz.includes('id="btnModoProblema"'), 'Alternador Duplo (Equipe Limpeza vs Morador Reclamação) presente em limpeza.html');
-assert(conteudoLimpezaRaiz.includes('id="containerSenhaLimpeza"'), 'Bloqueio por Senha/PIN da Equipe presente em limpeza.html');
-assert(conteudoLimpezaRaiz.includes('function validarSenhaEquipe()'), 'Função validarSenhaEquipe presente em limpeza.html');
+assert(conteudoLimpezaRaiz.includes('id="containerSenhaLimpeza"'), 'Bloqueio por Autenticação da Equipe presente em limpeza.html');
+assert(conteudoLimpezaRaiz.includes("CampoAuth.mountInlineAuthBox('campoAuthLimpezaMount'"), 'Autenticação Firebase + RBAC (CampoAuth) presente em limpeza.html');
 assert(conteudoLimpezaRaiz.includes('id="formOcorrenciaLocal"'), 'Formulário público de reclamação/observação do morador presente em limpeza.html');
 assert(conteudoLimpezaRaiz.includes('function salvarOcorrenciaLocalPublica('), 'Função salvarOcorrenciaLocalPublica presente em limpeza.html');
 assert(conteudoLimpezaRaiz.includes('quarto_id'), 'Suporte híbrido a quarto_id (Alojamentos) e casa_id (Casas) presente em limpeza.html');
@@ -921,8 +921,8 @@ assert(conteudoIndex.includes('id="modalOcorrenciasUnidade"'), 'Modal de Ouvidor
 assert(conteudoIndex.includes('id="modalRelatorioLimpezaExecutivo"'), 'Modal do Relatório Executivo A4 de Limpeza (Casas & Alojamentos) presente em index.html');
 assert(conteudoIndex.includes('imprimindo-relatorio-limpeza'), 'Regras CSS @media print para imprimindo-relatorio-limpeza presentes em index.html');
 
-// 3. Verificação do Modelo "Apenas Um QR Code por Bloco no Alojamento"
-assert(conteudoIndex.includes('abrirModalPlacaQRBloco()'), 'Botão Placa QR do Bloco presente no cabeçalho do Mapa de Quartos em index.html');
+// 3. Verificação da Central de Placas QR Individuais por Quarto & Bloco no Alojamento
+assert(conteudoIndex.includes('abrirModalPlacasQRQuartos()'), 'Botão Placas QR dos Quartos presente no cabeçalho do Mapa de Quartos em index.html');
 assert(conteudoIndex.includes('id="selectBlocoPlacaQR"'), 'Seletor rápido de Bloco presente no modal de impressão da Placa QR em index.html');
 assert(conteudoApp.includes('function abrirModalPlacaQRBloco('), 'Função abrirModalPlacaQRBloco implementada em app.js');
 assert(conteudoApp.includes('function getQRCodeUrlBloco('), 'Função getQRCodeUrlBloco implementada em app.js');
@@ -1099,7 +1099,7 @@ assert(appJsContentSec16.includes("collection('canteiro_metadata').doc('snapshot
 
 // 5. PWA Offline em sw.js
 const swContent = fs.readFileSync('sw.js', 'utf8');
-assert(/prefeitura-pwa-v[45]\.[0-9]+/.test(swContent), 'Versão do cache atualizada para prefeitura-pwa-v5.x em sw.js');
+assert(/prefeitura-pwa-v[56]\.[0-9]+/.test(swContent), 'Versão do cache atualizada para prefeitura-pwa-v6.x em sw.js');
 assert(swContent.includes("'ronda.html'"), 'ronda.html incluído no pré-cache offline de sw.js');
 assert(swContent.includes("response.type !== 'opaque'"), 'Suporte a cache de recursos de CDN (Tailwind, FontAwesome) ativo em sw.js');
 
@@ -1130,7 +1130,7 @@ console.log('\n🖥️ 17. Verificação da Sidebar Fixa, Modo Tela Cheia e Ergo
 const indexHtmlFinal = fs.readFileSync('index.html', 'utf8');
 const appJsFinal = fs.readFileSync('app.js', 'utf8');
 
-assert(indexHtmlFinal.includes('h-screen flex flex-col antialiased overflow-hidden'), 'Layout App Shell com h-screen overflow-hidden presente no body de index.html');
+assert(indexHtmlFinal.includes('h-[100dvh] flex flex-col antialiased overflow-hidden'), 'Layout App Shell com h-[100dvh] overflow-hidden (iOS safe-area) presente no body de index.html');
 assert(indexHtmlFinal.includes('flex-1 flex min-h-0 overflow-hidden'), 'Container flex com min-h-0 e overflow-hidden presente em index.html');
 assert(indexHtmlFinal.includes('id="sidebarToggleBtn"'), 'Botão universal de alternância da barra lateral (#sidebarToggleBtn) presente em index.html');
 assert(indexHtmlFinal.includes('#sidebar.collapsed-desktop'), 'Regra CSS de recolhimento suave (.collapsed-desktop) presente em index.html');
@@ -1280,7 +1280,7 @@ assert(indexHtmlQR.includes('id="modalPlacaQRCasaHeaderSubtitulo"'), 'ID modalPl
 assert(indexHtmlQR.includes('id="modalPlacaQRCasaFooterAviso"'), 'ID modalPlacaQRCasaFooterAviso presente em index.html');
 assert(appJsQR.includes("headTit.textContent = 'Placa de Identificação & QR Code do Bloco (Alojamento)'"), 'abrirModalPlacaQRBloco altera título dinamicamente para Bloco');
 assert(appJsQR.includes("headTit.textContent = 'Placa de Identificação & QR Code da Residência (Casa na Cidade)'"), 'abrirModalPlacaQRCasa altera título dinamicamente para Casa');
-assert(appJsQR.includes("headTit.textContent = 'Placa de Identificação & QR Code do Quarto (Alojamento)'"), 'abrirModalPlacaQRQuarto altera título dinamicamente para Quarto');
+assert(appJsQR.includes('abrirModalPlacasQRQuartos(quartoId)'), 'abrirModalPlacaQRQuarto delega para a Central de Placas QR A4 do Quarto');
 
 // -------------------------------------------------------------
 // 20. HIERARQUIA DE CAMADAS Z-INDEX E EDIÇÃO REATIVA DE CASAS
@@ -1409,7 +1409,7 @@ const appJsContentPlaquinha = fs.readFileSync('app.js', 'utf8');
 assert(!limpezaHtmlContent.includes('id="cardPlaquinhaControle"'), 'Tabela pesada/plaquinha removida de limpeza.html para agilidade no mobile');
 assert(limpezaHtmlContent.includes('id="plaquinhaIdentificacaoAparelho"'), 'Identificação direta do quarto/casa presente em limpeza.html');
 assert(limpezaHtmlContent.includes('id="badgeStatusCicloPlaquinha"'), 'Badge de status mantido de forma leve em limpeza.html');
-assert(!limpezaHtmlContent.includes('id="tabPlaquinhaAr"'), 'Abas estáticas removidas de limpeza.html');
+assert(limpezaHtmlContent.includes('id="tabPlaquinhaAr"') && limpezaHtmlContent.includes("alternarAbaPlaquinha('ar')"), 'Abas da plaquinha digital de auditoria presentes em limpeza.html');
 assert(limpezaHtmlContent.includes('id="boxSubtipoAr"'), 'Seletor de Limpeza de Filtro vs Higienização Total presente no formulário');
 
 assert(!rondaHtmlContent.includes('id="cardPlaquinhaControleRonda"'), 'Tabela pesada/plaquinha removida de ronda.html para agilidade no mobile');
@@ -1509,7 +1509,7 @@ assert(fs.readFileSync('frontend/chamado.html', 'utf8').includes('Criado por Eul
 assert(rondaHtmlContent.includes('carregarRegistrosPontoHoje(p.id, meta);'), 'carregarRegistrosPontoHoje executado de forma não-bloqueante');
 assert(rondaHtmlContent.includes('carregarHistoricoPlaquinhaRonda(p.id, p.tipo, p.nome, p.setor);'), 'carregarHistoricoPlaquinhaRonda executado imediatamente');
 assert(!rondaHtmlContent.includes("descServico = 'Troca de Refil / Filtro d'Água';"), 'Ausência de SyntaxError de aspas em descServico de ronda.html');
-assert(rondaHtmlContent.includes('function verificarAutenticacaoEquipeHoje()'), 'Função verificarAutenticacaoEquipeHoje definida em ronda.html');
+assert(rondaHtmlContent.includes('function inicializarCampoAuthRonda()'), 'Função inicializarCampoAuthRonda (Firebase + RBAC) definida em ronda.html');
 
 // -------------------------------------------------------------
 // 23. RESOLUÇÃO DE CONFLITOS DE QR CODE, MODAIS E NAVEGAÇÃO PWA
@@ -1565,7 +1565,7 @@ assert(limpezaHtmlAtual.includes("replace(/^quarto_/i, '')"), 'limpeza.html sani
 assert(appJsAtual.includes("replace(/^quarto_/i, '')"), 'app.js sanitiza prefixo quarto_ duplicado em calcularStatusLimpezasCasa');
 
 // 5. Histórico Filtrado do Bloco em limpeza.html
-assert(limpezaHtmlAtual.includes("query.where('bloco_nome', '==', String(blocoNome))"), 'limpeza.html filtra histórico do bloco exclusivamente pelo bloco_nome');
+assert(limpezaHtmlAtual.includes("col.where('bloco_nome', '==', String(bNomeFinal))"), 'limpeza.html filtra histórico do bloco pelo bloco_nome');
 
 // 6. Plaquinha de Manutenção A4 com Bloco e Quarto Num
 assert(appJsAtual.includes('quarto_num=${encodeURIComponent(qNum)}&bloco=${encodeURIComponent(qBloco)}'), 'Plaquinha de ar condicionado passa quarto_num e bloco para limpeza.html');
@@ -1940,15 +1940,15 @@ const rondaFase1Content = fs.readFileSync('ronda.html', 'utf8');
 assert(chamadoFase1Content.includes('min-h-[52px]'), 'Chips de problemas com touch target de 52px em chamado.html');
 assert(chamadoFase1Content.includes('BARRA FIXA INFERIOR DE AÇÃO RÁPIDA'), 'Barra fixa inferior (Thumb Zone) presente em chamado.html');
 
-// 2. Keypad numérico virtual e indicadores de PIN em limpeza.html
-assert(limpezaFase1Content.includes('function digitarPinKeypad'), 'Função digitarPinKeypad implementada em limpeza.html');
-assert(limpezaFase1Content.includes('pinDot1') && limpezaFase1Content.includes('pinDot6'), 'Indicadores visuais de PIN presentes em limpeza.html');
-assert(limpezaFase1Content.includes('min-h-[52px]'), 'Teclas numéricas com altura de campo de 52px em limpeza.html');
+// 2. Autenticação CampoAuth (Firebase + RBAC) e touch targets em limpeza.html
+assert(limpezaFase1Content.includes('campo_auth.js'), 'Script campo_auth.js carregado em limpeza.html');
+assert(limpezaFase1Content.includes('CampoAuth.mountInlineAuthBox'), 'Box de autenticação CampoAuth (Firebase + RBAC) montado em limpeza.html');
+assert(limpezaFase1Content.includes('min-h-[92px]'), 'Cards de serviço com touch target de 92px em limpeza.html');
 assert(limpezaFase1Content.includes('BARRA FIXA INFERIOR DE CONFIRMAÇÃO'), 'Barra fixa inferior (Thumb Zone) presente em limpeza.html');
 
-// 3. Keypad numérico virtual e chips de frentes em ronda.html
-assert(rondaFase1Content.includes('function digitarPinKeypadRonda'), 'Função digitarPinKeypadRonda implementada em ronda.html');
-assert(rondaFase1Content.includes('pinRondaDot1') && rondaFase1Content.includes('pinRondaDot6'), 'Indicadores visuais de PIN presentes em ronda.html');
+// 3. Autenticação CampoAuth (Firebase + RBAC) e chips de frentes em ronda.html
+assert(rondaFase1Content.includes('campo_auth.js'), 'Script campo_auth.js carregado em ronda.html');
+assert(rondaFase1Content.includes('CampoAuth.mountInlineAuthBox'), 'Box de autenticação CampoAuth (Firebase + RBAC) montado em ronda.html');
 assert(rondaFase1Content.includes('min-h-[36px]'), 'Chips de frentes atendidas com touch target expandido em ronda.html');
 assert(rondaFase1Content.includes('BARRA FIXA INFERIOR DE CONFIRMAÇÃO DA RONDA'), 'Barra fixa inferior (Thumb Zone) presente em ronda.html');
 
@@ -2192,9 +2192,9 @@ assert(alojadoHtml.includes('id="abaMoradorManutencao"'), 'Aba Manutenção & Me
 assert(alojadoHtml.includes('id="abaMoradorRegras"'), 'Aba Regras de Ouro & Apoio presente em alojado.html');
 assert(alojadoHtml.includes('id="imgQrCodeCrachaMorador"'), 'Crachá Digital QR Code de Alojado presente em alojado.html');
 
-// 4. Integração com chamado.html e Service Worker v5.6
+// 4. Integração com chamado.html e Service Worker v6.10
 assert(chamadoHtmlPortal.includes('alojado.html'), 'Banner de acesso rápido ao Portal do Alojado presente em chamado.html');
-assert(swJsPortal.includes("CACHE_NAME = 'prefeitura-pwa-v5.8'"), 'Service Worker atualizado para prefeitura-pwa-v5.8');
+assert(/CACHE_NAME\s*=\s*'prefeitura-pwa-v6\.\d+'/.test(swJsPortal), 'Service Worker atualizado para série prefeitura-pwa-v6.x (v6.10)');
 assert(swJsPortal.includes("'alojado.html'"), 'alojado.html incluído no cache offline do Service Worker');
 
 // 5. Painel do Prefeito (index.html + app.js - 5 Sub-Abas de Edição Completa)
@@ -2285,6 +2285,32 @@ assert(alojadoHtml.includes('id="palcoGloboMorador"') && alojadoHtml.includes('i
 assert(alojadoHtml.includes('id="cardGanhadorSorteioMorador"') && alojadoHtml.includes('id="ganhadorNumeroSorteioMorador"') && alojadoHtml.includes('id="ganhadorNomeSorteioMorador"') && alojadoHtml.includes('id="ganhadorQuartoSorteioMorador"') && alojadoHtml.includes('id="ganhadorPremioSorteioMorador"'), 'Cartão completo do vencedor (número, nome, quarto e premiação) presente em alojado.html');
 assert(alojadoHtml.includes('function renderizarSecaoSorteioMorador('), 'Função renderizarSecaoSorteioMorador implementada em alojado.html');
 assert(alojadoHtml.includes('function iniciarListenerTempoRealSorteioPortal('), 'Listener em tempo real do sorteio implementado em alojado.html');
+
+// -------------------------------------------------------------
+// SEÇÃO 39: PARIDADE COMPLETA V6.X (AUTH, CAMPO, APRESENTAÇÃO E MANIFESTS)
+// -------------------------------------------------------------
+console.log('\n--- SEÇÃO 39: PARIDADE COMPLETA V6.X (RAIZ vs FRONTEND/) ---');
+
+const arquivosV6Paridade = [
+  'auth.js',
+  'campo_auth.js',
+  'campo.html',
+  'apresentacao.html',
+  'prefeitinho_puppet.js',
+  'pwa_portal.js',
+  'manifest-alojado.json',
+  'manifest-campo.json',
+  'manifest-guarda.json',
+  'manifest-limpeza.json',
+  'manifest-ronda.json'
+];
+arquivosV6Paridade.forEach(arq => {
+  const existeFront = fs.existsSync(`frontend/${arq}`);
+  assert(
+    existeFront && fs.readFileSync(arq).equals(fs.readFileSync(`frontend/${arq}`)),
+    `Paridade 100% entre ${arq} e frontend/${arq}`
+  );
+});
 
 // -------------------------------------------------------------
 // RELATÓRIO FINAL

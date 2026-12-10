@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Integração & Apresentação Oficial • Prefeitinho GEL | Obra Taboca 2</title>
+
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#020617">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Firebase SDKs compat v10 (para sincronizar regras extras do painel do Prefeito) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background: linear-gradient(155deg, #020617 0%, #091326 48%, #0f172a 100%);
+      color: #f8fafc;
+    }
+
+    .ios-safe-top {
+      padding-top: calc(0.45rem + env(safe-area-inset-top, 0px));
+    }
+    .ios-safe-bottom {
+      padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Fundo de Palco Profissional */
+    .stage-floor-grid {
+      background-image:
+        radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.14), transparent 68%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
+    }
+
+    @keyframes eqBar {
+      0%, 100% { transform: scaleY(0.28); }
+      50% { transform: scaleY(1); }
+    }
+    @keyframes slideFadeIn {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0px); }
+    }
+    @keyframes spotlightPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.75), 0 18px 40px -10px rgba(251, 191, 36, 0.28); }
+      50% { box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.95), 0 22px 48px -8px rgba(251, 191, 36, 0.42); }
+    }
+
+    .slide-enter {
+      animation: slideFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .spotlight-card {
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease, border-color 0.28s ease, background-color 0.28s ease, box-shadow 0.28s ease;
+    }
+    .spotlight-card-ativo {
+      transform: translateY(-4px) scale(1.02);
+      opacity: 1 !important;
+      border-color: rgba(251, 191, 36, 0.9) !important;
+      animation: spotlightPulse 1.8s ease-in-out infinite;
+    }
+    .spotlight-card-dim {
+      opacity: 0.72;
+    }
+    .spotlight-card-dim:hover {
+      opacity: 0.96;
+    }
+
+    .eq-bar {
+      width: 3.5px;
+      height: 15px;
+      border-radius: 9999px;
+      transform-origin: bottom;
+      animation: eqBar 0.55s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.12s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.24s; }
+    .eq-bar:nth-child(4) { animation-delay: 0.08s; }
+    .eq-bar:nth-child(5) { animation-delay: 0.2s; }
+
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .eq-bar, .spotlight-card-ativo, .slide-enter { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="w-screen min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden flex flex-col text-slate-100 selection:bg-amber-400 selection:text-slate-950 relative overflow-x-hidden">
+
+  <!-- Iluminação de Estúdio (Fundo Cinematográfico) -->
+  <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+    <div class="absolute inset-0 stage-floor-grid opacity-70"></div>
+    <div class="absolute -top-28 left-[14%] w-[460px] h-[460px] rounded-full bg-sky-500/12 blur-[110px]"></div>
+    <div class="absolute -bottom-32 right-[12%] w-[560px] h-[420px] rounded-full bg-indigo-500/12 blur-[120px]"></div>
+  </div>
+
+  <!-- ==================== CABEÇALHO HUD TRANSLÚCIDO COMPACTO ==================== -->
+  <header class="ios-safe-top bg-slate-950/75 backdrop-blur-md border-b border-white/10 px-3 sm:px-6 pb-1.5 z-30 shrink-0 shadow-lg">
+    <div class="w-full flex flex-wrap items-center justify-between gap-2">
+      <!-- Identidade GEL -->
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="h-8 px-2 py-0.5 rounded-lg bg-white border border-slate-300 flex items-center justify-center shadow-xs shrink-0">
+          <img src="logo_gel_oficial.png" alt="Logo GEL Engenharia" class="h-5 w-auto object-contain" onerror="this.src='logo_gel_cropped.png'">
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-xs sm:text-sm font-black uppercase tracking-wide text-white truncate">Prefeitura de Canteiro</h1>
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-black uppercase shrink-0">Taboca 2</span>
+            <span class="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 text-[9px] font-black uppercase shrink-0"><i class="fa-solid fa-tv"></i> Modo Telão</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Abas Principais -->
+      <div class="flex items-center gap-1 bg-slate-900/90 p-0.5 rounded-xl border border-white/10 order-3 sm:order-2 w-full sm:w-auto justify-center">
+        <button type="button" id="tabBtnVideo" onclick="mudarAbaPrincipal('video')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 shadow transition">
+          <i class="fa-solid fa-film"></i>
+          <span>Vídeo Integração</span>
+        </button>
+        <button type="button" id="tabBtnRegras" onclick="mudarAbaPrincipal('regras')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition">
+          <i class="fa-solid fa-scale-balanced text-emerald-400"></i>
+          <span>Pode ✅ / Não Pode ❌</span>
+        </button>
+        <button type="button" id="tabBtnApp" onclick="mudarAbaPrincipal('app')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition">
+          <i class="fa-solid fa-clapperboard text-sky-400"></i>
+          <span>Tour App (10)</span>
+        </button>
+      </div>
+
+      <!-- Ações Rápidas Topo -->
+      <div class="flex items-center gap-1.5 order-2 sm:order-3 shrink-0">
+        <button type="button" id="btnTelaCheia" onclick="alternarTelaCheia()" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Modo Tela Cheia (Tecla F)">
+          <i id="iconeTelaCheia" class="fa-solid fa-expand"></i>
+          <span class="hidden md:inline">Tela Cheia</span>
+        </button>
+        <a id="btnVoltarSistema" href="index.html" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span id="txtVoltarSistema">Painel</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== PALCO WIDESCREEN FULLSCREEN (EDGE-TO-EDGE) ==================== -->
+  <main id="palcoSwipeArea" class="flex-1 w-full min-h-0 px-3 sm:px-5 lg:px-7 py-2 sm:py-3 flex flex-col relative z-10 overflow-y-auto lg:overflow-hidden custom-scrollbar">
+
+    <!-- MODO CINEMA / TELÃO: VÍDEO OFICIAL DE INTEGRAÇÃO (PODE / NÃO PODE) -->
+    <section id="palcoVideoIntegracao" class="hidden flex-1 min-h-0 flex flex-col justify-between gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/75 backdrop-blur-md border border-white/10 rounded-2xl px-4 py-2.5 shadow-lg shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 text-slate-950 flex items-center justify-center text-lg shadow shrink-0">
+            <i class="fa-solid fa-film"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-black uppercase tracking-wider">HD 16:9 • Áudio Oficial PT-BR</span>
+              <span class="text-[11px] font-bold text-amber-300">Pronto para Telão / Projetor</span>
+            </div>
+            <h2 class="text-sm sm:text-base xl:text-lg font-black text-white truncate">Vídeo de Integração: O que PODE ✅ e NÃO PODE ❌ no Alojamento</h2>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="abrirVideoTelaCheia()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95">
+            <i class="fa-solid fa-expand"></i>
+            <span>Projetar no Telão</span>
+          </button>
+          <a href="videos_apresentacao/video_integracao_alojamento.mp4" download="Integracao_Alojamento_GEL_Taboca2.mp4" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-bold text-xs flex items-center gap-1.5 shadow transition active:scale-95">
+            <i class="fa-solid fa-download"></i>
+            <span>Baixar MP4</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Player 16:9 Cinematográfico -->
+      <div class="flex-1 min-h-[260px] flex items-center justify-center bg-slate-950/90 rounded-3xl border-2 border-amber-400/35 shadow-[0_24px_80px_rgba(0,0,0,0.7)] overflow-hidden relative p-1 sm:p-2">
+        <video
+          id="videoIntegracaoPlayer"
+          controls
+          playsinline
+          preload="metadata"
+          poster="videos_apresentacao/poster_integracao.jpg"
+          class="w-full h-full max-h-[68vh] lg:max-h-full object-contain rounded-2xl bg-black"
+        >
+          <source src="videos_apresentacao/video_integracao_alojamento.mp4" type="video/mp4">
+          Seu navegador não suporta reprodução de vídeo MP4. Use o botão "Baixar MP4" acima.
+        </video>
+      </div>
+
+      <!-- Capítulos Rápidos + Alternar para Prefeitinho ao Vivo -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/75 backdrop-blur-md border border-white/10 rounded-2xl px-4 py-2 shrink-0">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">Capítulos:</span>
+          <button type="button" onclick="pularVideoPara(0)" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-400/40 text-[11px] font-bold transition">👋 Abertura (0:00)</button>
+          <button type="button" onclick="pularVideoPara(15.5)" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/40 text-[11px] font-bold transition">✅ Pode Fazer (0:15)</button>
+          <button type="button" onclick="pularVideoPara(100.3)" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-400/40 text-[11px] font-bold transition">❌ Proibições (1:40)</button>
+          <button type="button" onclick="pularVideoPara(188.3)" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/40 text-[11px] font-bold transition">📱 QR Code & Encerramento (3:08)</button>
+          <button type="button" onclick="mudarAbaPrincipal('regras')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/15 text-[11px] font-bold transition">🎭 Prefeitinho ao Vivo</button>
+        </div>
+        <span class="text-[11px] text-slate-400 font-semibold hidden md:inline">
+          Dica: clique em <strong class="text-amber-300">Projetar no Telão</strong> para exibir em tela cheia com áudio no auditório.
+        </span>
+      </div>
+    </section>
+
+    <div id="palcoGridInterativo" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[37%_minmax(0,1fr)] gap-3 lg:gap-5 items-stretch">
+
+      <!-- COLUNA ESQUERDA (~37%): APRESENTADOR VIVO NO PALCO ABERTO + LEGENDA -->
+      <section class="relative flex flex-col justify-between min-h-[380px] lg:min-h-0 lg:h-full">
+        <!-- Aura Dinâmica de Estúdio atrás do Prefeitinho -->
+        <div id="prefeitinhoAura" class="absolute inset-x-4 top-6 bottom-24 rounded-full bg-sky-500/20 blur-3xl transition-colors duration-500 pointer-events-none"></div>
+
+        <!-- Topo flutuante do Palco: Pose + Equalizador de Voz -->
+        <div class="relative z-20 flex items-center justify-between gap-2 pt-0.5">
+          <span id="badgePoseContexto" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/40 backdrop-blur-sm">
+            <i class="fa-solid fa-sparkles"></i>
+            <span>Prefeitinho GEL</span>
+          </span>
+
+          <div id="indicadorEqualizador" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/15 backdrop-blur-sm text-[10px] font-bold text-slate-300">
+            <div id="barrasEqualizador" class="hidden items-end gap-0.5 h-4">
+              <span class="eq-bar bg-amber-400"></span>
+              <span class="eq-bar bg-emerald-400"></span>
+              <span class="eq-bar bg-sky-400"></span>
+              <span class="eq-bar bg-amber-400"></span>
+              <span class="eq-bar bg-emerald-400"></span>
+            </div>
+            <i id="iconeStatusVozBadge" class="fa-solid fa-volume-high text-amber-400"></i>
+            <span id="textoStatusVozBadge">Pronto para apresentar</span>
+          </div>
+        </div>
+
+        <!-- Palco Aberto do Boneco Articulado (Sem caixa apertada) -->
+        <div class="relative z-10 flex-1 min-h-[280px] lg:min-h-0 w-full flex items-end justify-center overflow-visible">
+          <!-- Chão / Pedestal Discreto sob os pés -->
+          <div id="prefeitinhoPedestalGlow" class="absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-sky-400/20 blur-md pointer-events-none transition-colors duration-500"></div>
+          <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-[58%] max-w-[250px] h-3 rounded-[100%] border border-white/15 bg-slate-900/60 shadow-[0_0_24px_rgba(56,189,248,0.2)] pointer-events-none"></div>
+
+          <!-- Montagem do Boneco Vivo SVG (prefeitinho_puppet.js) -->
+          <div id="prefeitinhoStageMount" class="relative z-10 w-full h-[300px] sm:h-[340px] lg:h-full flex items-end justify-center select-none"></div>
+        </div>
+
+        <!-- Balão / Legenda de Fala Limpa com Botão Ouvir / Repetir -->
+        <div id="balaoFalaCard" class="relative z-20 mt-1 bg-white/95 backdrop-blur-md text-slate-900 rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-[0_14px_38px_rgba(0,0,0,0.55)] border-2 border-amber-400/85 transition-all duration-300">
+          <!-- Setinha do Balão -->
+          <div class="w-3 h-3 bg-white border-t-2 border-l-2 border-amber-400/85 rotate-45 absolute -top-[7px] left-1/2 -translate-x-1/2"></div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[10px] font-black uppercase tracking-widest text-blue-900 flex items-center gap-1 shrink-0">
+                <i class="fa-solid fa-comment-dots text-amber-600"></i> Fala do Prefeitinho
+              </span>
+              <span id="badgeTipoAudioAtual" class="hidden sm:inline-block text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 truncate">
+                Voz PT-BR / MP3
+              </span>
+            </div>
+            <button
+              type="button"
+              onclick="repetirFalaAtual()"
+              class="px-2.5 py-1 rounded-xl bg-slate-950 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-400/50 text-[11px] font-black flex items-center gap-1.5 shadow transition active:scale-95 shrink-0"
+              title="Ouvir novamente a fala do Prefeitinho"
+            >
+              <span>🎙️ Ouvir / Repetir</span>
+            </button>
+          </div>
+          <p id="balaoFalaTexto" class="text-xs sm:text-sm xl:text-[15px] font-semibold text-slate-800 leading-snug min-h-[40px]">
+            Carregando apresentação...
+          </p>
+        </div>
+      </section>
+
+      <!-- COLUNA DIREITA (~63%): TELA GRANDE DA APRESENTAÇÃO (PROJETOR / TV) -->
+      <section class="min-h-0 lg:h-full flex flex-col justify-between bg-slate-900/55 backdrop-blur-md border border-white/10 rounded-3xl p-4 sm:p-6 xl:p-7 shadow-[0_24px_70px_rgba(0,0,0,0.45)] overflow-hidden">
+        <div id="conteudoDinamicoArea" class="flex-1 min-h-0 flex flex-col justify-between gap-3 overflow-y-auto lg:overflow-hidden custom-scrollbar">
+          <!-- Populado via JavaScript -->
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ==================== BARRA INFERIOR HUD TRANSLÚCIDA (PLAYER) ==================== -->
+  <footer id="rodapePlayerInterativo" class="ios-safe-bottom bg-slate-950/75 backdrop-blur-md border-t border-white/10 px-3 sm:px-6 pt-1.5 z-30 shrink-0 shadow-2xl">
+    <div class="w-full space-y-1.5">
+      <!-- Barra de Progresso -->
+      <div class="w-full h-1 bg-slate-800/90 rounded-full overflow-hidden">
+        <div id="barraProgressoApresentacao" class="h-full bg-gradient-to-r from-amber-400 via-teal-400 to-emerald-400 transition-all duration-300" style="width: 10%;"></div>
+      </div>
+
+      <!-- Botões do Player -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Navegação Anterior / Play / Próximo -->
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="irSlideAnterior()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Anterior (Seta Esquerda)">
+            <i class="fa-solid fa-backward-step"></i>
+            <span class="hidden sm:inline">Anterior</span>
+          </button>
+
+          <button type="button" id="btnPlayPause" onclick="alternarAutoPlay()" class="px-3.5 sm:px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95" title="Play / Pausar Apresentação Automática (Espaço)">
+            <i id="iconePlayPause" class="fa-solid fa-play"></i>
+            <span id="txtPlayPause">Apresentar Auto</span>
+          </button>
+
+          <button type="button" onclick="irProximoSlide()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Próximo (Seta Direita)">
+            <span class="hidden sm:inline">Próximo</span>
+            <i class="fa-solid fa-forward-step"></i>
+          </button>
+        </div>
+
+        <!-- Contador + Controles de Áudio & Loop -->
+        <div class="flex items-center gap-1.5">
+          <span id="contadorSlideAtual" class="px-2.5 py-1 rounded-xl bg-slate-900 border border-white/10 text-[11px] font-mono font-bold text-amber-300">
+            01 / 10
+          </span>
+
+          <button type="button" id="btnMutarVoz" onclick="alternarVoz()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Ligar / Desligar Voz (Tecla M)">
+            <i id="iconeMutarVoz" class="fa-solid fa-volume-high"></i>
+            <span id="txtMutarVoz" class="hidden md:inline">Voz Ativa</span>
+          </button>
+
+          <select id="selectVelocidadeVoz" onchange="alterarVelocidadeVoz(this.value)" class="bg-slate-800/90 text-slate-200 border border-white/10 rounded-xl px-2 py-1.5 text-xs font-bold outline-none cursor-pointer" title="Velocidade da Fala">
+            <option value="0.95">0.95x</option>
+            <option value="1.05" selected>1.0x</option>
+            <option value="1.15">1.15x</option>
+            <option value="1.25">1.25x</option>
+          </select>
+
+          <button type="button" id="btnLoopTv" onclick="alternarLoopTv()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Repetir em Loop Contínuo para TV do Refeitório">
+            <i class="fa-solid fa-repeat"></i>
+            <span class="hidden sm:inline">Loop TV</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Motor de Boneco Vivo Articulado -->
+  <script src="prefeitinho_puppet.js?v=6.9"></script>
+
+  <!-- ==================== SCRIPT DA APRESENTAÇÃO INTERATIVA ==================== -->
+  <script>
+    // 1. Configuração do Firebase (para ler regras extras cadastradas pelo Prefeito em config_sistema/portal_morador)
+    const firebaseConfig = {
+      apiKey: "AIzaSyCd1Uu_dRx8k4EcgifWUmsmfeqnAcB4PHw",
+      authDomain: "prefeitura-cc71b.firebaseapp.com",
+      projectId: "prefeitura-cc71b",
+      storageBucket: "prefeitura-cc71b.firebasestorage.app",
+      messagingSenderId: "395936672533",
+      appId: "1:395936672533:web:d7d17537d2c38c47bc971c"
+    };
+
+    let firestoreDb = null;
+    try {
+      if (typeof firebase !== 'undefined') {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        firestoreDb = firebase.firestore();
+        try {
+          firestoreDb.settings({ experimentalAutoDetectLongPolling: true, merge: true });
+        } catch (eSet) {}
+      }
+    } catch (errFb) {
+      console.warn('Aviso Firebase apresentacao:', errFb);
+    }
+
+    const POSES = {
+      boasvindas: {
+        label: 'Boas-Vindas • GEL',
+        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/40 backdrop-blur-sm',
+        auraClass: 'absolute inset-x-4 top-6 bottom-24 rounded-full bg-sky-500/25 blur-3xl transition-colors duration-500 pointer-events-none',
+        pedestalClass: 'absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-sky-400/25 blur-md pointer-events-none transition-colors duration-500'
+      },
+      apresentando: {
+        label: 'Apresentando Módulo',
+        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40 backdrop-blur-sm',
+        auraClass: 'absolute inset-x-4 top-6 bottom-24 rounded-full bg-amber-500/20 blur-3xl transition-colors duration-500 pointer-events-none',
+        pedestalClass: 'absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-amber-400/25 blur-md pointer-events-none transition-colors duration-500'
+      },
+      pode: {
+        label: '✅ PODE / DEVE FAZER',
+        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/25 text-emerald-300 border border-emerald-400/60 backdrop-blur-sm',
+        auraClass: 'absolute inset-x-4 top-6 bottom-24 rounded-full bg-emerald-500/25 blur-3xl transition-colors duration-500 pointer-events-none',
+        pedestalClass: 'absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-emerald-400/25 blur-md pointer-events-none transition-colors duration-500'
+      },
+      naopode: {
+        label: '❌ NÃO PODE / PROIBIDO',
+        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-rose-500/25 text-rose-300 border border-rose-400/60 backdrop-blur-sm',
+        auraClass: 'absolute inset-x-4 top-6 bottom-24 rounded-full bg-rose-500/25 blur-3xl transition-colors duration-500 pointer-events-none',
+        pedestalClass: 'absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-rose-400/25 blur-md pointer-events-none transition-colors duration-500'
+      }
+    };
+
+    // 2. Roteiro Oficial da Aba 1 — 10 Cenas Completas do Aplicativo
+    const CENAS_APP = [
+      {
+        audioId: 'app-01',
+        pose: 'boasvindas',
+        categoria: 'Visão Geral do Ecossistema',
+        icone: 'fa-city',
+        corBadge: 'bg-sky-500/20 text-sky-300 border-sky-400/40',
+        titulo: 'Bem-vindo à Prefeitura de Canteiro Digital',
+        subtitulo: 'Gestão completa de alojamentos, casas na cidade, equipes de campo e auditoria NR-18/NR-24 em tempo real.',
+        fala: 'Olá! Eu sou o Prefeitinho da GEL Engenharia na Obra Taboca 2. Vou te mostrar como o nosso aplicativo controla todo o canteiro em tempo real, do painel da diretoria até o QR Code na porta de cada quarto!',
+        linkDemo: 'index.html',
+        labelDemo: 'Abrir Painel Principal',
+        cards: [
+          { icone: 'fa-cloud-bolt', cor: 'sky', titulo: 'Sincronização em Nuvem', desc: 'Tudo o que é feito no celular em campo atualiza o painel na hora com backup offline.' },
+          { icone: 'fa-qrcode', cor: 'teal', titulo: 'QR Code em Todo Canteiro', desc: 'Quartos, casas, banheiros, bebedouros, freezer de gelo e pontos de vigilância.' },
+          { icone: 'fa-shield-check', cor: 'amber', titulo: 'Conformidade NR-18 e NR-24', desc: 'Plaquinhas digitais auditáveis com data, hora, serviço e assinatura do técnico.' }
+        ]
+      },
+      {
+        audioId: 'app-02',
+        pose: 'apresentando',
+        categoria: 'Inteligência & Indicadores',
+        icone: 'fa-chart-pie',
+        corBadge: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+        titulo: 'Dashboard Geral em Tempo Real',
+        subtitulo: 'Bateu o olho, decidiu: vagas, ocupação por empresa, manutenções e alertas críticos na primeira tela.',
+        fala: 'Logo na entrada do painel, a diretoria enxerga total de vagas disponíveis, camas ocupadas por empresa, casas alugadas na cidade e qualquer chamado ou manutenção que precise de atenção imediata.',
+        linkDemo: 'index.html',
+        labelDemo: 'Ver Dashboard',
+        cards: [
+          { icone: 'fa-bed', cor: 'emerald', titulo: 'Lotação & Vagas Livres', desc: 'Contagem automática de leitos ativos, quartos bloqueados e taxa de ocupação.' },
+          { icone: 'fa-building', cor: 'sky', titulo: 'Rateio por Empresa', desc: 'Gráficos comparando quantos colaboradores cada terceirizada ou frente possui.' },
+          { icone: 'fa-bell', cor: 'rose', titulo: 'Central de Alertas', desc: 'Avisos de ar-condicionado vencido, móveis avariados e chamados pendentes.' }
+        ]
+      },
+      {
+        audioId: 'app-03',
+        pose: 'apresentando',
+        categoria: 'Mapa Visual do Canteiro',
+        icone: 'fa-border-all',
+        corBadge: 'bg-teal-500/20 text-teal-300 border-teal-400/40',
+        titulo: 'Blocos, Quartos & Mapa de Camas',
+        subtitulo: 'Visualização cama a cama de todos os blocos com status diário de faxina e ciclo de 30 dias do ar.',
+        fala: 'No Mapa Visual de Quartos, o prefeito acompanha cada cama pelo nome do colaborador, confere no semáforo verde ou amarelo quem já recebeu faxina hoje e se o ar-condicionado está dentro do prazo de trinta dias.',
+        linkDemo: 'index.html',
+        labelDemo: 'Abrir Mapa de Blocos',
+        cards: [
+          { icone: 'fa-person-booth', cor: 'sky', titulo: 'Controle Cama a Cama', desc: 'Alocação rápida de novos colaboradores, transferência de quarto e check-out limpo.' },
+          { icone: 'fa-broom', cor: 'emerald', titulo: 'Semáforo de Faxina Diária', desc: 'Verde quando limpo no dia, amarelo quando pendente, com registro da equipe.' },
+          { icone: 'fa-snowflake', cor: 'cyan', titulo: 'Ciclo de 30 Dias do Ar', desc: 'Controle preventivo NR-18 e NR-24 para nunca estourar o prazo de higienização.' }
+        ]
+      },
+      {
+        audioId: 'app-04',
+        pose: 'pode',
+        categoria: 'Grande Destaque Operacional',
+        icone: 'fa-qrcode',
+        corBadge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
+        titulo: 'QR Code Único 3-em-1 por Quarto + Plaquinha Digital',
+        subtitulo: 'Uma única placa na porta atende a Equipe de Manutenção, o Alojado e a Auditoria ao mesmo tempo!',
+        fala: 'Cada quarto tem agora sua placa A4 com QR Code único! Quem é da manutenção entra com senha e registra limpeza, ar ou peças trocadas; o alojado reclama sem senha; e o auditor vê a plaquinha completa na hora!',
+        linkDemo: 'limpeza.html?quarto_id=1&quarto_num=1&bloco=Bloco%201',
+        labelDemo: 'Testar QR 3-em-1 Agora',
+        cards: [
+          { icone: 'fa-screwdriver-wrench', cor: 'teal', titulo: '1. Manutenção (Com Senha)', desc: 'Login individual com chips de troca de lâmpada, chuveiro, fechadura, enxoval e ar.' },
+          { icone: 'fa-bullhorn', cor: 'amber', titulo: '2. Alojado (Sem Senha)', desc: 'Morador abre direto na câmera e envia reclamação ou reparo direto ao Prefeito.' },
+          { icone: 'fa-clipboard-list', cor: 'sky', titulo: '3. Plaquinha de Auditoria', desc: 'Histórico completo com KPIs, filtros, assinatura do técnico e botão Imprimir / PDF.' }
+        ]
+      },
+      {
+        audioId: 'app-05',
+        pose: 'apresentando',
+        categoria: 'Efetivo & Patrimônio',
+        icone: 'fa-users-line',
+        corBadge: 'bg-violet-500/20 text-violet-300 border-violet-400/40',
+        titulo: 'Alojados, Móveis, Vistoria & Termos',
+        subtitulo: 'Cadastro completo, inventário de camas/beliches/ar-condicionado e Termo de Responsabilidade em 1 clique.',
+        fala: 'Aqui controlamos a ficha completa do trabalhador, importação rápida por planilha Excel, vistoria de móveis por quarto e ainda imprimimos o Termo de Responsabilidade oficial já preenchido para assinatura!',
+        linkDemo: 'index.html',
+        labelDemo: 'Ver Alojados & Móveis',
+        cards: [
+          { icone: 'fa-file-signature', cor: 'violet', titulo: 'Termo de Responsabilidade A4', desc: 'Documento pronto para imprimir com os dados do colaborador e itens do quarto.' },
+          { icone: 'fa-bed', cor: 'amber', titulo: 'Vistoria de Patrimônio', desc: 'Sinaliza camas, colchões, armários ou aparelhos que precisam de conserto.' },
+          { icone: 'fa-file-excel', cor: 'emerald', titulo: 'Planilha Oficial & Importação', desc: 'Exporta relatório exatamente no modelo corporativo oficial da GEL.' }
+        ]
+      },
+      {
+        audioId: 'app-06',
+        pose: 'apresentando',
+        categoria: 'Gestão Urbana & Financeira',
+        icone: 'fa-house-chimney-user',
+        corBadge: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/40',
+        titulo: 'Casas na Cidade & Despesas (ERP)',
+        subtitulo: 'Endereço com CEP, internet, contas de água/energia, faxina por QR e custo completo por residência.',
+        fala: 'Para colaboradores em casas alugadas na cidade, o sistema guarda endereço com CEP, moradores, placa QR exclusiva da casa e todo o financeiro de aluguel, água, energia, internet e manutenção!',
+        linkDemo: 'index.html',
+        labelDemo: 'Ver Casas & ERP',
+        cards: [
+          { icone: 'fa-location-dot', cor: 'indigo', titulo: 'Fichas das Residências', desc: 'Busca rápida por nome, rua ou bairro e botão de copiar endereço no celular da equipe.' },
+          { icone: 'fa-file-invoice-dollar', cor: 'emerald', titulo: 'Controle de Despesas', desc: 'Lançamento de aluguel, contas e vencimentos com extrato consolidado.' },
+          { icone: 'fa-boxes-stacked', cor: 'amber', titulo: 'Estoque de Canteiro', desc: 'Controle de entradas, saídas, estoque mínimo de enxoval, higiene e materiais.' }
+        ]
+      },
+      {
+        audioId: 'app-07',
+        pose: 'pode',
+        categoria: 'Aplicativo da Equipe Operacional',
+        icone: 'fa-helmet-safety',
+        corBadge: 'bg-teal-500/20 text-teal-300 border-teal-400/40',
+        titulo: 'GEL Campo: O App do Funcionário',
+        subtitulo: 'Login próprio aprovado pelo Prefeito que mostra apenas as frentes liberadas para cada colaborador.',
+        fala: 'Criamos o aplicativo GEL Campo especialmente para quem está na rua e nas frentes de obra! O funcionário entra com usuário e senha, e só aparecem as frentes que o Prefeito liberou para ele trabalhar.',
+        linkDemo: 'campo.html',
+        labelDemo: 'Abrir App GEL Campo',
+        cards: [
+          { icone: 'fa-user-lock', cor: 'teal', titulo: 'Aprovação pelo Prefeito', desc: 'Colaborador solicita acesso pelo celular e o Prefeito libera as frentes desejadas.' },
+          { icone: 'fa-cubes', cor: 'sky', titulo: 'Multi-Frentes Liberadas', desc: 'Fábrica de Gelo, Sanitários/Bebedouros, Casas na Cidade ou Blocos de Alojamento.' },
+          { icone: 'fa-mobile-screen', cor: 'amber', titulo: 'Leve & Offline-First', desc: 'Salva no aparelho mesmo sem sinal e sobe para a nuvem assim que voltar a internet.' }
+        ]
+      },
+      {
+        audioId: 'app-08',
+        pose: 'apresentando',
+        categoria: 'Saúde, Higiene & Hidratação',
+        icone: 'fa-snowflake',
+        corBadge: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40',
+        titulo: 'Ronda Sanitários, Bebedouros & Fábrica de Gelo',
+        subtitulo: 'Rastreamento de higienizações diárias e controle completo de produção, saída e saldo do freezer de gelo.',
+        fala: 'Nas frentes de obra, a ronda registra cada limpeza de banheiro químico e troca de filtro de bebedouro por QR Code. E na Máquina de Gelo, controlamos fabricação, entregas por frente e saldo real do freezer!',
+        linkDemo: 'ronda.html',
+        labelDemo: 'Abrir App Ronda & Gelo',
+        cards: [
+          { icone: 'fa-toilet-portable', cor: 'teal', titulo: 'Ronda de Sanitários', desc: 'Checklist rápido com horário, responsável e plaquinha preventiva de manutenção.' },
+          { icone: 'fa-glass-water', cor: 'sky', titulo: 'Bebedouros & Filtros', desc: 'Controle de limpeza das bicas e contagem automática para troca do refil.' },
+          { icone: 'fa-cubes', cor: 'cyan', titulo: 'Auditoria do Gelo (kg / Sacos)', desc: 'Gráficos de produção vs saída, reconciliação do freezer e relatório Excel/A4.' }
+        ]
+      },
+      {
+        audioId: 'app-09',
+        pose: 'apresentando',
+        categoria: 'Portaria, Engajamento & Bem-Estar',
+        icone: 'fa-id-card-clip',
+        corBadge: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+        titulo: 'Portal do Alojado, Vigilância Noturna & Sorteio Ao Vivo',
+        subtitulo: 'Crachá digital, cardápio com notas, chamados, ronda armada com GPS e globo de sorteio ao vivo.',
+        fala: 'O alojado tem o Portal Meu Canteiro com cardápio do dia, crachá digital e sorteio ao vivo com globo animado! E à noite, a Vigilância faz a ronda patrimonial bipando os QR Codes com registro de GPS.',
+        linkDemo: 'alojado.html',
+        labelDemo: 'Abrir Portal do Alojado',
+        cards: [
+          { icone: 'fa-utensils', cor: 'amber', titulo: 'Portal do Alojado (Meu Canteiro)', desc: 'Cardápio, mural de avisos, avaliação de refeições, crachá e abertura de chamados.' },
+          { icone: 'fa-person-military-pointing', cor: 'indigo', titulo: 'Vigilância Noturna (18h–06h)', desc: 'Turno noturno com leitor QR, ocorrências e coordenadas GPS em placas A4.' },
+          { icone: 'fa-trophy', cor: 'emerald', titulo: 'Sorteio Ao Vivo da Obra', desc: 'Globo giratório em tempo real transmitido direto para o celular de todos os alojados.' }
+        ]
+      },
+      {
+        audioId: 'app-10',
+        pose: 'boasvindas',
+        categoria: 'Segurança, Controle & Mobilidade',
+        icone: 'fa-shield-halved',
+        corBadge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
+        titulo: '18 Módulos com Permissão + 6 Apps Instaláveis',
+        subtitulo: 'Governança profissional com controle por usuário e aplicativos independentes no Android e iPhone.',
+        fala: 'Para fechar, todo o sistema é protegido por login Firebase com dezoito módulos configuráveis por usuário e seis aplicativos instaláveis independentes no Android e no iPhone. Tudo pronto para operar a obra com excelência!',
+        linkDemo: 'index.html',
+        labelDemo: 'Explorar Sistema',
+        cards: [
+          { icone: 'fa-key', cor: 'amber', titulo: 'RBAC Granular (18 Módulos)', desc: 'Perfis Bloqueado, Somente Ver ou Editar, além de controle de exclusão e exportação.' },
+          { icone: 'fa-mobile-button', cor: 'sky', titulo: '6 Aplicativos PWA Separados', desc: 'Gestão, GEL Campo, Meu Canteiro, Limpeza, Ronda e Vigilância com ícones próprios.' },
+          { icone: 'fa-file-shield', cor: 'emerald', titulo: 'Auditoria & Logs Completos', desc: 'Todas as alterações relevantes ficam registradas com usuário, data e detalhe.' }
+        ]
+      }
+    ];
+
+    // 3. Pacote Completo de Regras da Aba 2 — 6 PODE + 6 NÃO PODE (NR-24 & Canteiro)
+    const REGRAS_BASE = [
+      // 6 COISAS QUE DEVE FAZER (PODE ✅)
+      {
+        audioId: 'regra-pode-01',
+        tipo: 'pode',
+        icone: 'fa-volume-low',
+        titulo: 'Respeitar o Horário de Silêncio (22h às 06h)',
+        resumo: 'Use fones de ouvido à noite e fale baixo nos corredores para garantir o descanso de todos.',
+        porque: 'Na obra existem equipes em turnos diferentes; uma noite bem dormida evita acidentes de trabalho no dia seguinte.',
+        comoAgir: 'Após as 22h, baixe a TV, ative o modo silencioso no celular e evite conversas altas nas portas dos quartos.',
+        fala: 'Regra de Ouro número um: pode e deve respeitar o horário de silêncio das dez da noite às seis da manhã! Use fone de ouvido e ajude seus colegas a descansar bem para trabalhar com segurança.'
+      },
+      {
+        audioId: 'regra-pode-02',
+        tipo: 'pode',
+        icone: 'fa-snowflake',
+        titulo: 'Desligar o Ar e Fechar Portas ao Sair',
+        resumo: 'Ao sair do quarto para trabalhar ou jantar, desligue o ar-condicionado e apague as luzes.',
+        porque: 'Mantém o aparelho funcionando bem, evita congelamento da serpentina, economiza energia e reduz manutenção.',
+        comoAgir: 'Deixe janelas e portas bem fechadas enquanto o ar estiver ligado e use controle de temperatura equilibrado (22°C–24°C).',
+        fala: 'Segunda boa prática: desligue o ar-condicionado e as luzes sempre que sair do quarto, e mantenha portas e janelas fechadas enquanto ele estiver ligado. Assim o aparelho gela forte e não dá defeito!'
+      },
+      {
+        audioId: 'regra-pode-03',
+        tipo: 'pode',
+        icone: 'fa-trash-can-arrow-up',
+        titulo: 'Manter o Quarto Organizado e Lixo no Cesto',
+        resumo: 'Jogue embalagens no lixo, mantenha sapatos organizados e facilite o trabalho da equipe de limpeza.',
+        porque: 'Ambiente limpo afasta insetos e mau cheiro e permite que a faxina diária deixe seu quarto impecável.',
+        comoAgir: 'Não deixe restos de comida abertos na cama ou armário e coloque resíduos sempre dentro das lixeiras.',
+        fala: 'Terceira regra: mantenha sua cama arrumada e jogue o lixo sempre no cesto! Quarto organizado evita insetos, mantém o ar saudável e agiliza a limpeza diária da nossa equipe.'
+      },
+      {
+        audioId: 'regra-pode-04',
+        tipo: 'pode',
+        icone: 'fa-qrcode',
+        titulo: 'Usar o QR Code do Quarto para Pedir Reparos',
+        resumo: 'Queimou lâmpada, pingou torneira ou o ar parou? Escaneie o QR Code da porta e avise na hora.',
+        porque: 'Seu pedido vai direto para o painel do Prefeito com o número exato do seu quarto, agilizando o conserto.',
+        comoAgir: 'Aponte a câmera para o QR Code do quarto e toque em "Alojado / Reclamar" (não precisa de senha).',
+        fala: 'Quarta dica importante: queimou uma lâmpada ou precisa de manutenção? Não tente improvisar! Aponte a câmera para o QR Code na porta do seu quarto e toque em Alojado Reclamar sem precisar de senha.'
+      },
+      {
+        audioId: 'regra-pode-05',
+        tipo: 'pode',
+        icone: 'fa-handshake',
+        titulo: 'Zelar pela Convivência, Respeito e Enxoval',
+        resumo: 'Trate os colegas e a equipe do canteiro com respeito e cuide de colchões, armários e lençóis.',
+        porque: 'O alojamento é a nossa casa durante a obra; o respeito mútuo mantém o clima leve para toda a equipe.',
+        comoAgir: 'Entregue enxoval para troca nos dias combinados e informe qualquer dano acidental à Prefeitura.',
+        fala: 'Quinta atitude positiva: zele pelo respeito entre os colegas, cuide bem dos móveis e do seu enxoval. Bom humor e educação fazem o alojamento ser um ótimo lugar para viver!'
+      },
+      {
+        audioId: 'regra-pode-06',
+        tipo: 'pode',
+        icone: 'fa-id-card',
+        titulo: 'Conferir Avisos e Cardápio no Meu Canteiro',
+        resumo: 'Use o Portal do Alojado para ver refeições, avisos da Prefeitura, seu crachá digital e sorteios.',
+        porque: 'Mantém você informado sobre horários de ônibus, trocas de quarto, campanhas e sorteios ao vivo da obra.',
+        comoAgir: 'Acesse pelo QR Code dos murais ou instale o app Meu Canteiro no seu celular.',
+        fala: 'E sexta dica: use o aplicativo Meu Canteiro para acompanhar o cardápio do refeitório, recados importantes do Prefeito, seu crachá digital e participar dos nossos sorteios ao vivo!'
+      },
+
+      // 6 COISAS QUE NÃO PODE FAZER (NÃO PODE ❌)
+      {
+        audioId: 'regra-nao-01',
+        tipo: 'naopode',
+        icone: 'fa-ban',
+        titulo: 'Proibido Álcool e Drogas no Alojamento',
+        resumo: 'Tolerância zero para portar, guardar ou consumir bebidas alcoólicas e substâncias ilícitas.',
+        porque: 'Coloca em risco a segurança de toda a frente de obra e gera desligamento imediato pelas normas da empresa.',
+        comoAgir: 'Nunca entre no alojamento ou portaria com bebidas ou itens proibidos.',
+        fala: 'Atenção máxima à regra número um do que NÃO PODE: é terminantemente proibido portar ou consumir bebidas alcoólicas e drogas no alojamento. A tolerância é zero para proteger a vida e a segurança de todos!'
+      },
+      {
+        audioId: 'regra-nao-02',
+        tipo: 'naopode',
+        icone: 'fa-smoking-ban',
+        titulo: 'Proibido Fumar Dentro dos Quartos e Corredores',
+        resumo: 'Não fume dentro dos quartos, banheiros ou áreas fechadas dos blocos.',
+        porque: 'Previne risco grave de incêndio em colchões e protege a saúde respiratória dos colegas que dividem o quarto.',
+        comoAgir: 'Utilize exclusivamente o fumódromo externo sinalizado com bituqueiras.',
+        fala: 'Segunda proibição importante: NÃO PODE fumar dentro dos quartos, banheiros ou corredores fechados! Além de incomodar quem divide o quarto, há risco sério de incêndio. Use somente o fumódromo externo.'
+      },
+      {
+        audioId: 'regra-nao-03',
+        tipo: 'naopode',
+        icone: 'fa-fire-flame-curved',
+        titulo: 'Proibido Cozinhar ou Fazer Gambiarra Elétrica',
+        resumo: 'Não use fogareiros, ebulidores, fritadeiras ou extensões improvisadas nas tomadas do quarto.',
+        porque: 'Sobrecarrega os disjuntores e é uma das principais causas de curto-circuito e incêndio em alojamentos.',
+        comoAgir: 'Faça suas refeições no refeitório oficial e acione a manutenção se faltar ponto de energia.',
+        fala: 'Terceiro alerta sério: é proibido cozinhar no quarto, usar fogareiro, rabo-quente ou fazer gambiarras e benjamins nas tomadas! Isso pode causar curto-circuito e colocar todo o bloco em risco.'
+      },
+      {
+        audioId: 'regra-nao-04',
+        tipo: 'naopode',
+        icone: 'fa-volume-high',
+        titulo: 'Proibido Som Alto, Caixa de Som e Algazarra',
+        resumo: 'Não ligue caixas de som ou faça barulho nos quartos e áreas comuns, principalmente à noite.',
+        porque: 'Colegas que trabalham no turno inverso precisam dormir mesmo durante o dia ou cedo da noite.',
+        comoAgir: 'Use fones de ouvido individuais sempre que quiser ouvir música ou assistir vídeos.',
+        fala: 'Quarta proibição: NÃO PODE usar caixa de som alta nem fazer algazarra nos corredores e quartos! Lembre sempre que há trabalhadores descansando de turno em qualquer horário.'
+      },
+      {
+        audioId: 'regra-nao-05',
+        tipo: 'naopode',
+        icone: 'fa-right-left',
+        titulo: 'Proibido Trocar de Cama ou Quarto por Conta Própria',
+        resumo: 'Nunca mude de leito, de quarto ou leve visitas não autorizadas sem aprovação do Prefeito.',
+        porque: 'Bagunça o controle de vagas, a segurança patrimonial, a entrega de enxoval e o registro em caso de emergência.',
+        comoAgir: 'Precisa trocar de quarto? Solicite diretamente à Prefeitura de Canteiro para atualização oficial.',
+        fala: 'Quinta regra: NÃO PODE trocar de cama ou mudar de quarto sem autorização da Prefeitura, nem trazer pessoas de fora! Se precisar mudar de vaga, fale primeiro com a administração.'
+      },
+      {
+        audioId: 'regra-nao-06',
+        tipo: 'naopode',
+        icone: 'fa-hammer',
+        titulo: 'Proibido Danificar Móveis, Paredes ou Ar-Condicionado',
+        resumo: 'Não pregue pregos, não desmonte o ar-condicionado, não retire telas e não rabisque paredes ou camas.',
+        porque: 'Cada dano reduz o conforto da turma inteira e pode gerar responsabilização conforme o Termo assinado.',
+        comoAgir: 'Se algo soltar ou apresentar defeito, comunique pelo QR Code da porta para reparo técnico.',
+        fala: 'E sexta proibição: NÃO PODE mexer na fiação do ar, furar paredes ou danificar camas e armários! Se notar algum defeito, chame a manutenção pelo QR Code da porta.'
+      }
+    ];
+
+    let regrasAtivas = [...REGRAS_BASE];
+    let abaPrincipal = 'app'; // 'app' | 'regras'
+    let subModoRegras = 'apresentacao'; // 'apresentacao' | 'quadro'
+    let indiceApp = 0;
+    let indiceRegra = 0;
+    let autoPlay = false;
+    let loopTv = false;
+    let vozAtiva = true;
+    let velocidadeVoz = 1.05;
+    let audioHtmlAtual = null;
+    let timerAutoAvanco = null;
+    let timerSpotlightInterval = null;
+    let spotlightIdxAtual = null;
+    let falaToken = 0;
+    let puppetMontado = false;
+
+    // Utilitário de escape HTML
+    function esc(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Ponte segura com o motor window.PrefeitinhoPuppet
+    function puppetExec(fnName, ...args) {
+      try {
+        if (window.PrefeitinhoPuppet && typeof window.PrefeitinhoPuppet[fnName] === 'function') {
+          return window.PrefeitinhoPuppet[fnName](...args);
+        }
+      } catch (err) {
+        console.warn('Aviso PrefeitinhoPuppet.' + fnName + ':', err);
+      }
+      return undefined;
+    }
+
+    function garantirPuppetMontado() {
+      if (puppetMontado) return;
+      const mountEl = document.getElementById('prefeitinhoStageMount');
+      if (mountEl && window.PrefeitinhoPuppet && typeof window.PrefeitinhoPuppet.mount === 'function') {
+        window.PrefeitinhoPuppet.mount(mountEl);
+        puppetMontado = true;
+      }
+    }
+
+    // ==================== SPOTLIGHT SINCRONIZADO NOS CARDS ====================
+    function aplicarSpotlightVisual(idx) {
+      spotlightIdxAtual = (typeof idx === 'number' && idx >= 0) ? idx : null;
+      const cards = document.querySelectorAll('#conteudoDinamicoArea [data-spotlight-idx]');
+      cards.forEach((el) => {
+        const cIdx = parseInt(el.getAttribute('data-spotlight-idx'), 10);
+        const tag = el.querySelector('.spotlight-tag');
+        if (spotlightIdxAtual === null) {
+          el.classList.remove('spotlight-card-ativo', 'spotlight-card-dim');
+          if (tag) tag.classList.add('hidden');
+        } else if (cIdx === spotlightIdxAtual) {
+          el.classList.add('spotlight-card-ativo');
+          el.classList.remove('spotlight-card-dim');
+          if (tag) tag.classList.remove('hidden');
+        } else {
+          el.classList.remove('spotlight-card-ativo');
+          el.classList.add('spotlight-card-dim');
+          if (tag) tag.classList.add('hidden');
+        }
+      });
+    }
+
+    function focarCardApresentacao(idx) {
+      pararCicloSpotlight(false);
+      aplicarSpotlightVisual(idx);
+      if (abaPrincipal === 'app') {
+        puppetExec('setPose', 'apresentando');
+      }
+      puppetExec('pointAt', idx);
+    }
+
+    function pararCicloSpotlight(resetarVisual = false) {
+      if (timerSpotlightInterval) {
+        clearInterval(timerSpotlightInterval);
+        timerSpotlightInterval = null;
+      }
+      if (resetarVisual) {
+        aplicarSpotlightVisual(null);
+        puppetExec('pointAt', null);
+      }
+    }
+
+    function iniciarCicloSpotlight(duracaoEstimadaMs) {
+      pararCicloSpotlight(false);
+      const cards = document.querySelectorAll('#conteudoDinamicoArea [data-spotlight-idx]');
+      const totalCards = cards.length;
+      if (totalCards === 0) {
+        puppetExec('pointAt', null);
+        return;
+      }
+
+      const lista = obterListaAtual();
+      const itemAtual = lista[obterIndiceAtual()];
+      const poseOriginal = itemAtual?.pose || (itemAtual?.tipo === 'naopode' ? 'naopode' : (itemAtual?.tipo === 'pode' ? 'pode' : 'apresentando'));
+
+      let passo = 0;
+      aplicarSpotlightVisual(0);
+      puppetExec('pointAt', 0);
+
+      if (totalCards <= 1) return;
+
+      const duracaoSegura = Math.max(4200, Number(duracaoEstimadaMs) || 8500);
+      const intervaloMs = Math.max(1700, Math.round(duracaoSegura / totalCards));
+
+      timerSpotlightInterval = setInterval(() => {
+        passo += 1;
+        if (passo >= totalCards) {
+          clearInterval(timerSpotlightInterval);
+          timerSpotlightInterval = null;
+          return;
+        }
+        if (abaPrincipal === 'app' && poseOriginal === 'boasvindas') {
+          puppetExec('setPose', 'apresentando');
+        }
+        aplicarSpotlightVisual(passo);
+        puppetExec('pointAt', passo);
+      }, intervaloMs);
+    }
+
+    // Buscar regras extras cadastradas pelo Prefeito no Firestore
+    async function carregarRegrasExtrasFirestore() {
+      if (!firestoreDb || !navigator.onLine) return;
+      try {
+        const doc = await firestoreDb.collection('config_sistema').doc('portal_morador').get();
+        if (!doc.exists) return;
+        const dados = doc.data() || {};
+        if (!Array.isArray(dados.regras) || dados.regras.length === 0) return;
+
+        const titulosJaCobertos = [
+          'horário de silêncio',
+          'álcool e drogas',
+          'ar-condicionado',
+          'zelo pelo patrimônio'
+        ];
+
+        const extras = [];
+        dados.regras.forEach((r, idx) => {
+          const tit = String(r?.titulo || '').trim();
+          const desc = String(r?.descricao || '').trim();
+          if (!tit) return;
+          const titNorm = tit.toLowerCase();
+          const jaExiste = titulosJaCobertos.some(base => titNorm.includes(base));
+          if (jaExiste) return;
+
+          const pareceProibicao = /proibid|não pode|nao pode|tolerância zero|tolerancia zero|vedad/i.test(tit + ' ' + desc);
+          extras.push({
+            audioId: `regra-extra-${idx + 1}`,
+            tipo: pareceProibicao ? 'naopode' : 'pode',
+            extraPainel: true,
+            icone: String(r.icone || (pareceProibicao ? 'fa-ban' : 'fa-circle-check')).replace(/^fa-solid\s+/, ''),
+            titulo: tit,
+            resumo: desc || 'Orientação oficial publicada pelo Prefeito de Canteiro.',
+            porque: 'Regra específica configurada pela administração para a obra Taboca 2.',
+            comoAgir: 'Em caso de dúvida, procure a Prefeitura de Canteiro ou consulte o Portal do Alojado.',
+            fala: `Orientação adicional da Prefeitura de Canteiro: ${tit}. ${desc}`
+          });
+        });
+
+        if (extras.length > 0) {
+          regrasAtivas = [...REGRAS_BASE, ...extras];
+          if (abaPrincipal === 'regras') {
+            renderizarConteudoAtual(false);
+          }
+        }
+      } catch (err) {
+        console.warn('Não foi possível ler regras extras do Firestore (usando pacote padrão):', err);
+      }
+    }
+
+    function obterListaAtual() {
+      return abaPrincipal === 'app' ? CENAS_APP : regrasAtivas;
+    }
+
+    function obterIndiceAtual() {
+      return abaPrincipal === 'app' ? indiceApp : indiceRegra;
+    }
+
+    function definirIndiceAtual(novoIdx) {
+      const lista = obterListaAtual();
+      const total = lista.length;
+      if (total === 0) return;
+      const idxSeguro = ((novoIdx % total) + total) % total;
+      if (abaPrincipal === 'app') indiceApp = idxSeguro;
+      else indiceRegra = idxSeguro;
+    }
+
+    function abrirVideoTelaCheia() {
+      const vid = document.getElementById('videoIntegracaoPlayer');
+      if (!vid) return;
+      try {
+        if (vid.paused) vid.play().catch(() => {});
+        if (vid.requestFullscreen) vid.requestFullscreen().catch(() => {});
+        else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
+      } catch (e) {}
+    }
+
+    function pularVideoPara(segundos) {
+      const vid = document.getElementById('videoIntegracaoPlayer');
+      if (!vid) return;
+      try {
+        vid.currentTime = Math.max(0, Number(segundos) || 0);
+        vid.play().catch(() => {});
+      } catch (e) {}
+    }
+
+    function mudarAbaPrincipal(novaAba) {
+      if (novaAba === 'video' || novaAba === 'integracao') abaPrincipal = 'video';
+      else if (novaAba === 'regras') abaPrincipal = 'regras';
+      else abaPrincipal = 'app';
+
+      const btnVideo = document.getElementById('tabBtnVideo');
+      const btnRegras = document.getElementById('tabBtnRegras');
+      const btnApp = document.getElementById('tabBtnApp');
+      const palcoVideo = document.getElementById('palcoVideoIntegracao');
+      const palcoGrid = document.getElementById('palcoGridInterativo');
+      const rodape = document.getElementById('rodapePlayerInterativo');
+      const videoEl = document.getElementById('videoIntegracaoPlayer');
+
+      const baseBtn = 'flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 transition';
+      if (btnVideo) {
+        btnVideo.className = abaPrincipal === 'video'
+          ? `${baseBtn} bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 shadow`
+          : `${baseBtn} text-slate-300 hover:text-white hover:bg-slate-800`;
+      }
+      if (btnRegras) {
+        btnRegras.className = abaPrincipal === 'regras'
+          ? `${baseBtn} bg-emerald-500 text-slate-950 shadow`
+          : `${baseBtn} text-slate-300 hover:text-white hover:bg-slate-800`;
+      }
+      if (btnApp) {
+        btnApp.className = abaPrincipal === 'app'
+          ? `${baseBtn} bg-sky-500 text-slate-950 shadow`
+          : `${baseBtn} text-slate-300 hover:text-white hover:bg-slate-800`;
+      }
+
+      if (abaPrincipal === 'video') {
+        pausarAutoPlay();
+        if (palcoVideo) palcoVideo.classList.remove('hidden');
+        if (palcoGrid) palcoGrid.classList.add('hidden');
+        if (rodape) rodape.classList.add('hidden');
+        return;
+      }
+
+      if (videoEl && !videoEl.paused) {
+        try { videoEl.pause(); } catch (e) {}
+      }
+      if (palcoVideo) palcoVideo.classList.add('hidden');
+      if (palcoGrid) palcoGrid.classList.remove('hidden');
+      if (rodape) rodape.classList.remove('hidden');
+
+      renderizarConteudoAtual(true);
+    }
+
+    function mudarSubModoRegras(modo) {
+      subModoRegras = (modo === 'quadro') ? 'quadro' : 'apresentacao';
+      if (subModoRegras === 'quadro' && autoPlay) {
+        pausarAutoPlay();
+      }
+      renderizarConteudoAtual(false);
+    }
+
+    function irParaCena(idx) {
+      definirIndiceAtual(idx);
+      if (abaPrincipal === 'regras' && subModoRegras === 'quadro') {
+        subModoRegras = 'apresentacao';
+      }
+      renderizarConteudoAtual(true);
+    }
+
+    function selecionarRegraNoQuadro(idx) {
+      indiceRegra = idx;
+      const item = regrasAtivas[idx];
+      if (!item) return;
+      atualizarMascoteEBalao(item);
+      atualizarBarraProgressoEContador();
+      puppetExec('pointAt', item.tipo === 'naopode' ? 2 : 0);
+      if (vozAtiva) {
+        tocarNarracaoItem(item);
+      }
+    }
+
+    function irProximoSlide() {
+      const lista = obterListaAtual();
+      const atual = obterIndiceAtual();
+      if (atual + 1 >= lista.length) {
+        if (loopTv) {
+          definirIndiceAtual(0);
+          renderizarConteudoAtual(true);
+        } else {
+          pausarAutoPlay();
+          definirIndiceAtual(0);
+          renderizarConteudoAtual(false);
+        }
+      } else {
+        definirIndiceAtual(atual + 1);
+        renderizarConteudoAtual(true);
+      }
+    }
+
+    function irSlideAnterior() {
+      const atual = obterIndiceAtual();
+      definirIndiceAtual(atual - 1);
+      renderizarConteudoAtual(true);
+    }
+
+    function atualizarMascoteEBalao(item) {
+      if (!item) return;
+      garantirPuppetMontado();
+
+      const poseKey = item.pose || (item.tipo === 'naopode' ? 'naopode' : (item.tipo === 'pode' ? 'pode' : 'apresentando'));
+      const poseCfg = POSES[poseKey] || POSES.apresentando;
+
+      puppetExec('setPose', poseKey);
+
+      const auraEl = document.getElementById('prefeitinhoAura');
+      const pedestalEl = document.getElementById('prefeitinhoPedestalGlow');
+      const badgeEl = document.getElementById('badgePoseContexto');
+      const falaEl = document.getElementById('balaoFalaTexto');
+
+      if (auraEl) auraEl.className = poseCfg.auraClass;
+      if (pedestalEl) pedestalEl.className = poseCfg.pedestalClass;
+      if (badgeEl) {
+        badgeEl.className = poseCfg.badgeClass;
+        badgeEl.innerHTML = `<span>${esc(poseCfg.label)}</span>`;
+      }
+      if (falaEl) {
+        falaEl.textContent = item.fala || item.resumo || '';
+      }
+    }
+
+    function atualizarBarraProgressoEContador() {
+      const lista = obterListaAtual();
+      const idx = obterIndiceAtual();
+      const total = Math.max(1, lista.length);
+      const pct = Math.round(((idx + 1) / total) * 100);
+
+      const barra = document.getElementById('barraProgressoApresentacao');
+      const cont = document.getElementById('contadorSlideAtual');
+      if (barra) barra.style.width = `${pct}%`;
+      if (cont) cont.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+    }
+
+    function renderizarConteudoAtual(deveFalar = false) {
+      const area = document.getElementById('conteudoDinamicoArea');
+      if (!area) return;
+
+      const lista = obterListaAtual();
+      const idx = obterIndiceAtual();
+      const item = lista[idx] || lista[0];
+
+      atualizarMascoteEBalao(item);
+      atualizarBarraProgressoEContador();
+
+      if (abaPrincipal === 'app') {
+        const cardsHtml = (item.cards || []).map((c, cIdx) => {
+          const mapaCor = {
+            sky: 'border-sky-500/40 bg-sky-950/35 text-sky-300',
+            teal: 'border-teal-500/40 bg-teal-950/35 text-teal-300',
+            amber: 'border-amber-500/40 bg-amber-950/35 text-amber-300',
+            emerald: 'border-emerald-500/40 bg-emerald-950/35 text-emerald-300',
+            rose: 'border-rose-500/40 bg-rose-950/35 text-rose-300',
+            violet: 'border-violet-500/40 bg-violet-950/35 text-violet-300',
+            indigo: 'border-indigo-500/40 bg-indigo-950/35 text-indigo-300',
+            cyan: 'border-cyan-500/40 bg-cyan-950/35 text-cyan-300'
+          };
+          const styleCard = mapaCor[c.cor] || mapaCor.sky;
+          return `
+            <div
+              role="button"
+              tabindex="0"
+              data-spotlight-idx="${cIdx}"
+              onclick="focarCardApresentacao(${cIdx})"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focarCardApresentacao(${cIdx});}"
+              class="spotlight-card cursor-pointer p-4 xl:p-5 rounded-2xl border ${styleCard} flex flex-col justify-between gap-2.5 shadow-lg relative overflow-hidden"
+            >
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="w-10 h-10 xl:w-11 xl:h-11 rounded-xl bg-slate-950/75 border border-white/10 flex items-center justify-center text-base xl:text-lg shrink-0">
+                    <i class="fa-solid ${esc(c.icone)}"></i>
+                  </div>
+                  <span class="spotlight-tag hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow">
+                    👆 Em Destaque
+                  </span>
+                </div>
+                <h3 class="font-black text-sm sm:text-base xl:text-lg text-white leading-snug">${esc(c.titulo)}</h3>
+                <p class="text-xs sm:text-sm xl:text-[15px] text-slate-200 leading-relaxed font-medium">${esc(c.desc)}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const trilhaHtml = CENAS_APP.map((c, i) => {
+          const ativo = i === idx;
+          const cls = ativo
+            ? 'px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow transition cursor-pointer whitespace-nowrap'
+            : 'px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-white/10 font-bold text-xs transition cursor-pointer whitespace-nowrap';
+          return `<button type="button" onclick="irParaCena(${i})" class="${cls}">${String(i + 1).padStart(2, '0')}</button>`;
+        }).join('');
+
+        area.innerHTML = `
+          <div class="slide-enter flex-1 min-h-0 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-3 py-1 rounded-full bg-slate-950/90 border border-white/15 text-[11px] font-black text-amber-300 uppercase tracking-wider">
+                    Cena ${String(idx + 1).padStart(2, '0')} / ${String(CENAS_APP.length).padStart(2, '0')}
+                  </span>
+                  <span class="px-3 py-1 rounded-full border ${esc(item.corBadge)} text-[11px] font-black uppercase tracking-wider">
+                    <i class="fa-solid ${esc(item.icone)} mr-1"></i> ${esc(item.categoria)}
+                  </span>
+                </div>
+                ${item.linkDemo ? `
+                  <a href="${esc(item.linkDemo)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs flex items-center gap-1.5 shadow transition">
+                    <i class="fa-solid fa-up-right-from-square text-[11px]"></i>
+                    <span>${esc(item.labelDemo || 'Abrir Módulo')}</span>
+                  </a>
+                ` : ''}
+              </div>
+
+              <div>
+                <h2 class="text-2xl sm:text-3xl xl:text-4xl font-black text-white leading-tight tracking-tight">${esc(item.titulo)}</h2>
+                <p class="text-sm sm:text-base xl:text-lg text-slate-300 mt-1.5 leading-relaxed">${esc(item.subtitulo)}</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 xl:gap-4 flex-1 items-stretch">
+              ${cardsHtml}
+            </div>
+          </div>
+
+          <!-- Trilha rápida das 10 cenas -->
+          <div class="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Navegação Rápida das Cenas:</span>
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar">
+              ${trilhaHtml}
+            </div>
+          </div>
+        `;
+      } else {
+        // Aba 2: O que Pode / Não Pode Fazer no Alojamento
+        const subToggleHtml = `
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10 shrink-0">
+            <div class="flex items-center gap-1.5 bg-slate-950/90 p-1 rounded-xl border border-white/10">
+              <button type="button" onclick="mudarSubModoRegras('apresentacao')" class="px-3 py-1.5 rounded-lg text-xs font-black transition ${subModoRegras === 'apresentacao' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
+                🎭 Prefeitinho Explicando
+              </button>
+              <button type="button" onclick="mudarSubModoRegras('quadro')" class="px-3 py-1.5 rounded-lg text-xs font-black transition ${subModoRegras === 'quadro' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
+                📋 Quadro Completo (Lado a Lado)
+              </button>
+            </div>
+            <span class="text-xs font-bold text-slate-300">
+              ✅ ${regrasAtivas.filter(r => r.tipo === 'pode').length} Deve Fazer • ❌ ${regrasAtivas.filter(r => r.tipo === 'naopode').length} Proibições
+            </span>
+          </div>
+        `;
+
+        if (subModoRegras === 'quadro') {
+          const podeLista = regrasAtivas.map((r, i) => ({ r, i })).filter(x => x.r.tipo === 'pode');
+          const naoLista = regrasAtivas.map((r, i) => ({ r, i })).filter(x => x.r.tipo === 'naopode');
+
+          const renderMiniCard = ({ r, i }, ehPode) => {
+            const ativo = i === idx;
+            const bordaBase = ehPode
+              ? (ativo ? 'border-emerald-400 bg-emerald-950/55 ring-2 ring-emerald-400/60' : 'border-emerald-500/30 bg-emerald-950/25 hover:border-emerald-400/70')
+              : (ativo ? 'border-rose-400 bg-rose-950/55 ring-2 ring-rose-400/60' : 'border-rose-500/30 bg-rose-950/25 hover:border-rose-400/70');
+            const corIco = ehPode ? 'text-emerald-400' : 'text-rose-400';
+            return `
+              <button type="button" onclick="selecionarRegraNoQuadro(${i})" class="w-full text-left p-3 rounded-xl border ${bordaBase} transition flex items-start gap-2.5 cursor-pointer">
+                <span class="w-8 h-8 rounded-lg bg-slate-950/80 ${corIco} flex items-center justify-center shrink-0 mt-0.5 text-sm">
+                  <i class="fa-solid ${esc(r.icone)}"></i>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs sm:text-sm font-black text-white leading-snug flex items-center gap-1.5 flex-wrap">
+                    <span>${esc(r.titulo)}</span>
+                    ${r.extraPainel ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-black">Painel</span>' : ''}
+                  </div>
+                  <p class="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-snug">${esc(r.resumo)}</p>
+                </div>
+              </button>
+            `;
+          };
+
+          area.innerHTML = `
+            <div class="slide-enter flex-1 min-h-0 flex flex-col gap-3">
+              ${subToggleHtml}
+              <p class="text-xs text-slate-300 font-medium shrink-0">
+                Toque em qualquer item abaixo para o Prefeitinho apontar, fazer a pose e explicar a regra!
+              </p>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
+                <div class="space-y-2">
+                  <h3 class="text-xs sm:text-sm font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5 sticky top-0 bg-slate-900/95 backdrop-blur-sm py-1.5 z-10 rounded-lg px-1">
+                    <span>✅ O que DEVE fazer no Alojamento</span>
+                  </h3>
+                  ${podeLista.map(x => renderMiniCard(x, true)).join('')}
+                </div>
+                <div class="space-y-2">
+                  <h3 class="text-xs sm:text-sm font-black uppercase tracking-wider text-rose-400 flex items-center gap-1.5 sticky top-0 bg-slate-900/95 backdrop-blur-sm py-1.5 z-10 rounded-lg px-1">
+                    <span>❌ O que NÃO PODE fazer (Proibido)</span>
+                  </h3>
+                  ${naoLista.map(x => renderMiniCard(x, false)).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          const ehPode = item.tipo === 'pode';
+          const bannerStyle = ehPode
+            ? 'bg-gradient-to-r from-emerald-600/25 to-teal-600/15 border-emerald-500/50 text-emerald-300'
+            : 'bg-gradient-to-r from-rose-600/25 to-amber-600/15 border-rose-500/50 text-rose-300';
+          const badgeSelo = ehPode ? '✅ PODE E DEVE FAZER' : '❌ NÃO PODE / PROIBIDO';
+          const boxIcone = ehPode
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50'
+            : 'bg-rose-500/20 text-rose-300 border-rose-400/50';
+
+          const pillsRegrasHtml = regrasAtivas.map((r, i) => {
+            const ativo = i === idx;
+            const corPill = r.tipo === 'pode'
+              ? (ativo ? 'bg-emerald-500 text-slate-950 font-black shadow' : 'bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-700/60 font-bold')
+              : (ativo ? 'bg-rose-500 text-white font-black shadow' : 'bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-700/60 font-bold');
+            return `<button type="button" onclick="irParaCena(${i})" class="px-2.5 py-1.5 rounded-xl text-xs transition cursor-pointer whitespace-nowrap ${corPill}">${r.tipo === 'pode' ? '✅' : '❌'} ${i + 1}</button>`;
+          }).join('');
+
+          area.innerHTML = `
+            <div class="slide-enter flex-1 min-h-0 flex flex-col justify-between gap-3">
+              ${subToggleHtml}
+
+              <div class="space-y-3 flex-1 flex flex-col justify-center">
+                <div class="p-4 sm:p-5 rounded-2xl border ${bannerStyle} flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-14 h-14 xl:w-16 xl:h-16 rounded-2xl border ${boxIcone} flex items-center justify-center text-2xl xl:text-3xl shrink-0">
+                      <i class="fa-solid ${esc(item.icone)}"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-black uppercase tracking-widest">${badgeSelo}</span>
+                        ${item.extraPainel ? '<span class="px-2 py-0.5 rounded bg-sky-500/25 text-sky-200 text-[10px] font-black uppercase">Extra do Painel</span>' : ''}
+                      </div>
+                      <h2 class="text-xl sm:text-3xl xl:text-4xl font-black text-white leading-tight mt-0.5">${esc(item.titulo)}</h2>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="text-sm sm:text-base xl:text-lg text-slate-100 font-semibold leading-relaxed bg-slate-950/65 p-4 rounded-2xl border border-white/10">
+                  ${esc(item.resumo)}
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 xl:gap-4">
+                  <div
+                    role="button"
+                    tabindex="0"
+                    data-spotlight-idx="0"
+                    onclick="focarCardApresentacao(0)"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focarCardApresentacao(0);}"
+                    class="spotlight-card cursor-pointer p-4 rounded-2xl bg-slate-950/80 border border-white/10 space-y-1.5"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-lightbulb"></i> Por que isso importa?
+                      </span>
+                      <span class="spotlight-tag hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black uppercase">👆 Foco</span>
+                    </div>
+                    <p class="text-xs sm:text-sm xl:text-[15px] text-slate-200 leading-relaxed">${esc(item.porque)}</p>
+                  </div>
+                  <div
+                    role="button"
+                    tabindex="0"
+                    data-spotlight-idx="1"
+                    onclick="focarCardApresentacao(1)"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focarCardApresentacao(1);}"
+                    class="spotlight-card cursor-pointer p-4 rounded-2xl bg-slate-950/80 border border-white/10 space-y-1.5"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-black uppercase tracking-wider text-teal-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-check"></i> Como agir no dia a dia?
+                      </span>
+                      <span class="spotlight-tag hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black uppercase">👆 Foco</span>
+                    </div>
+                    <p class="text-xs sm:text-sm xl:text-[15px] text-slate-200 leading-relaxed">${esc(item.comoAgir)}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Escolha uma regra:</span>
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar">
+                  ${pillsRegrasHtml}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      if (deveFalar) {
+        tocarNarracaoItem(item);
+      } else {
+        pararNarracaoAtual(false);
+        // Mantém pose inicial convidativa; em apresentando já aponta sutilmente para o primeiro bloco
+        const poseAtual = item.pose || (item.tipo === 'naopode' ? 'naopode' : (item.tipo === 'pode' ? 'pode' : 'apresentando'));
+        if (poseAtual === 'apresentando') {
+          aplicarSpotlightVisual(0);
+          puppetExec('pointAt', 0);
+        } else {
+          aplicarSpotlightVisual(null);
+          puppetExec('pointAt', null);
+        }
+      }
+    }
+
+    // ==================== MOTOR DE ÁUDIO HÍBRIDO (MP3 OFICIAL + VOZ PT-BR) ====================
+    function atualizarEstadoVisualFalando(falando, origemTexto = 'Pronto para apresentar') {
+      const balaoEl = document.getElementById('balaoFalaCard');
+      const eqEl = document.getElementById('barrasEqualizador');
+      const icoEl = document.getElementById('iconeStatusVozBadge');
+      const txtEl = document.getElementById('textoStatusVozBadge');
+      const badgeTipoEl = document.getElementById('badgeTipoAudioAtual');
+
+      if (balaoEl) {
+        balaoEl.classList.toggle('ring-2', falando);
+        balaoEl.classList.toggle('ring-amber-400/75', falando);
+      }
+      if (eqEl) {
+        eqEl.classList.toggle('hidden', !falando);
+        eqEl.classList.toggle('flex', falando);
+      }
+      if (icoEl) icoEl.classList.toggle('hidden', falando);
+      if (txtEl) txtEl.textContent = origemTexto;
+      if (badgeTipoEl && falando) badgeTipoEl.textContent = origemTexto;
+    }
+
+    function pararNarracaoAtual(manterAutoPlay = false) {
+      falaToken += 1;
+      if (timerAutoAvanco) {
+        clearTimeout(timerAutoAvanco);
+        timerAutoAvanco = null;
+      }
+      pararCicloSpotlight(false);
+      puppetExec('stopTalking');
+
+      if (audioHtmlAtual) {
+        try {
+          audioHtmlAtual.pause();
+          audioHtmlAtual.currentTime = 0;
+        } catch (e) {}
+        audioHtmlAtual = null;
+      }
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+      atualizarEstadoVisualFalando(false, vozAtiva ? 'Pronto (clique em Ouvir ou Play)' : 'Som desativado (Mudo)');
+      if (!manterAutoPlay && autoPlay) {
+        // controlado pelo chamador
+      }
+    }
+
+    function agendarAutoAvancoSeAtivo(tokenSnapshot, atrasoMs = 1600) {
+      if (!autoPlay || tokenSnapshot !== falaToken) return;
+      timerAutoAvanco = setTimeout(() => {
+        if (autoPlay && tokenSnapshot === falaToken) {
+          irProximoSlide();
+        }
+      }, atrasoMs);
+    }
+
+    function estimarDuracaoFalaMs(texto) {
+      const chars = String(texto || '').length;
+      const rate = Math.max(0.75, velocidadeVoz || 1.05);
+      return Math.max(4500, Math.round((chars * 62) / rate));
+    }
+
+    function falarViaSinteseNavegador(texto, tokenSnapshot) {
+      if (!vozAtiva || !('speechSynthesis' in window)) {
+        atualizarEstadoVisualFalando(false, vozAtiva ? 'Modo Leitura Visual' : 'Som desativado (Mudo)');
+        puppetExec('stopTalking');
+        pararCicloSpotlight(false);
+        if (autoPlay) {
+          const tempoLeitura = Math.max(6000, Math.min(12000, String(texto || '').length * 55));
+          agendarAutoAvancoSeAtivo(tokenSnapshot, tempoLeitura);
+        }
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(texto);
+        utter.lang = 'pt-BR';
+        utter.rate = velocidadeVoz;
+        utter.pitch = 1.03;
+
+        const vozes = window.speechSynthesis.getVoices() || [];
+        const vozPt = vozes.find(v => /pt[-_]BR/i.test(v.lang) && /google|microsoft|luciana|daniel|maria|antonio/i.test(v.name))
+          || vozes.find(v => /pt[-_]BR/i.test(v.lang))
+          || vozes.find(v => /^pt/i.test(v.lang));
+        if (vozPt) utter.voice = vozPt;
+
+        utter.onstart = () => {
+          if (tokenSnapshot !== falaToken) return;
+          atualizarEstadoVisualFalando(true, 'Prefeitinho falando (PT-BR)');
+          puppetExec('startTalking', null);
+          iniciarCicloSpotlight(estimarDuracaoFalaMs(texto));
+        };
+        utter.onboundary = (ev) => {
+          if (tokenSnapshot !== falaToken) return;
+          if (!ev || ev.name === 'word' || ev.name === 'sentence' || !ev.name) {
+            puppetExec('pulseSpeech', 170);
+          }
+        };
+        utter.onend = () => {
+          if (tokenSnapshot !== falaToken) return;
+          puppetExec('stopTalking');
+          pararCicloSpotlight(false);
+          atualizarEstadoVisualFalando(false, 'Fala concluída');
+          agendarAutoAvancoSeAtivo(tokenSnapshot, 1800);
+        };
+        utter.onerror = () => {
+          if (tokenSnapshot !== falaToken) return;
+          puppetExec('stopTalking');
+          pararCicloSpotlight(false);
+          atualizarEstadoVisualFalando(false, 'Toque em Ouvir para narrar');
+          agendarAutoAvancoSeAtivo(tokenSnapshot, 6500);
+        };
+
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        puppetExec('stopTalking');
+        pararCicloSpotlight(false);
+        atualizarEstadoVisualFalando(false, 'Modo Leitura Visual');
+        agendarAutoAvancoSeAtivo(tokenSnapshot, 6500);
+      }
+    }
+
+    function tocarNarracaoItem(item) {
+      pararNarracaoAtual(true);
+      garantirPuppetMontado();
+
+      const tokenSnapshot = falaToken;
+      const textoFala = item?.fala || item?.resumo || '';
+
+      if (!vozAtiva) {
+        atualizarEstadoVisualFalando(false, 'Som desativado (Mudo)');
+        if (autoPlay) {
+          const tempoLeitura = Math.max(6000, Math.min(12000, textoFala.length * 55));
+          iniciarCicloSpotlight(tempoLeitura);
+          agendarAutoAvancoSeAtivo(tokenSnapshot, tempoLeitura);
+        }
+        return;
+      }
+
+      // 1. Tenta primeiro arquivo MP3 oficial na pasta audios_apresentacao/
+      if (item && item.audioId) {
+        const audio = new Audio(`audios_apresentacao/${item.audioId}.mp3`);
+        audio.playbackRate = Math.min(1.5, Math.max(0.8, velocidadeVoz));
+        audioHtmlAtual = audio;
+        let fallbackDisparado = false;
+
+        const acionarFallback = () => {
+          if (fallbackDisparado || tokenSnapshot !== falaToken) return;
+          fallbackDisparado = true;
+          audioHtmlAtual = null;
+          falarViaSinteseNavegador(textoFala, tokenSnapshot);
+        };
+
+        audio.addEventListener('playing', () => {
+          if (tokenSnapshot !== falaToken) {
+            try { audio.pause(); } catch (e) {}
+            return;
+          }
+          atualizarEstadoVisualFalando(true, 'Voz Oficial (MP3)');
+          puppetExec('startTalking', audio);
+          const duracaoRealMs = (audio.duration && isFinite(audio.duration))
+            ? Math.round((audio.duration * 1000) / Math.max(0.8, audio.playbackRate || 1))
+            : estimarDuracaoFalaMs(textoFala);
+          iniciarCicloSpotlight(duracaoRealMs);
+        });
+
+        audio.addEventListener('ended', () => {
+          if (tokenSnapshot !== falaToken) return;
+          audioHtmlAtual = null;
+          puppetExec('stopTalking');
+          pararCicloSpotlight(false);
+          atualizarEstadoVisualFalando(false, 'Fala concluída (MP3)');
+          agendarAutoAvancoSeAtivo(tokenSnapshot, 1500);
+        });
+
+        audio.addEventListener('error', acionarFallback);
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(acionarFallback);
+        }
+        return;
+      }
+
+      falarViaSinteseNavegador(textoFala, tokenSnapshot);
+    }
+
+    function repetirFalaAtual() {
+      const lista = obterListaAtual();
+      const item = lista[obterIndiceAtual()];
+      if (!item) return;
+      if (!vozAtiva) alternarVoz();
+      tocarNarracaoItem(item);
+    }
+
+    function alternarAutoPlay() {
+      if (autoPlay) {
+        pausarAutoPlay();
+      } else {
+        autoPlay = true;
+        if (abaPrincipal === 'regras' && subModoRegras === 'quadro') {
+          subModoRegras = 'apresentacao';
+          renderizarConteudoAtual(false);
+        }
+        atualizarBotaoPlayPause();
+        const lista = obterListaAtual();
+        tocarNarracaoItem(lista[obterIndiceAtual()]);
+      }
+    }
+
+    function pausarAutoPlay() {
+      autoPlay = false;
+      pararNarracaoAtual(false);
+      atualizarBotaoPlayPause();
+    }
+
+    function atualizarBotaoPlayPause() {
+      const btn = document.getElementById('btnPlayPause');
+      const ico = document.getElementById('iconePlayPause');
+      const txt = document.getElementById('txtPlayPause');
+      if (!btn || !ico || !txt) return;
+      if (autoPlay) {
+        btn.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95';
+        ico.className = 'fa-solid fa-pause';
+        txt.textContent = 'Pausar';
+      } else {
+        btn.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95';
+        ico.className = 'fa-solid fa-play';
+        txt.textContent = 'Apresentar Auto';
+      }
+    }
+
+    function alternarVoz() {
+      vozAtiva = !vozAtiva;
+      const btn = document.getElementById('btnMutarVoz');
+      const ico = document.getElementById('iconeMutarVoz');
+      const txt = document.getElementById('txtMutarVoz');
+
+      if (btn && ico && txt) {
+        if (vozAtiva) {
+          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
+          ico.className = 'fa-solid fa-volume-high';
+          txt.textContent = 'Voz Ativa';
+        } else {
+          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-400 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
+          ico.className = 'fa-solid fa-volume-xmark';
+          txt.textContent = 'Mudo';
+          pararNarracaoAtual(autoPlay);
+        }
+      }
+    }
+
+    function alterarVelocidadeVoz(val) {
+      const n = parseFloat(val);
+      velocidadeVoz = isNaN(n) ? 1.05 : n;
+      if (audioHtmlAtual) {
+        audioHtmlAtual.playbackRate = Math.min(1.5, Math.max(0.8, velocidadeVoz));
+      }
+    }
+
+    function alternarLoopTv() {
+      loopTv = !loopTv;
+      const btn = document.getElementById('btnLoopTv');
+      if (btn) {
+        btn.className = loopTv
+          ? 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-500/25 text-sky-300 border border-sky-400/60 text-xs font-black flex items-center gap-1.5 transition active:scale-95'
+          : 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
+      }
+    }
+
+    function atualizarIconeTelaCheia() {
+      const ico = document.getElementById('iconeTelaCheia');
+      if (!ico) return;
+      ico.className = document.fullscreenElement ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+    }
+
+    function alternarTelaCheia() {
+      const docEl = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().then(atualizarIconeTelaCheia).catch(() => {});
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().then(atualizarIconeTelaCheia).catch(() => {});
+        }
+      }
+    }
+
+    document.addEventListener('fullscreenchange', atualizarIconeTelaCheia);
+
+    // Atalhos de Teclado + Swipe Touch no Celular
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target && e.target.tagName) || '')) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); irProximoSlide(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); irSlideAnterior(); }
+      else if (e.key === ' ') { e.preventDefault(); alternarAutoPlay(); }
+      else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); alternarVoz(); }
+      else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); alternarTelaCheia(); }
+    });
+
+    (function registrarSwipeMobile() {
+      let xInicio = 0;
+      let yInicio = 0;
+      const palco = document.getElementById('palcoSwipeArea');
+      if (!palco) return;
+      palco.addEventListener('touchstart', (e) => {
+        if (!e.touches || !e.touches[0]) return;
+        xInicio = e.touches[0].clientX;
+        yInicio = e.touches[0].clientY;
+      }, { passive: true });
+      palco.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || !e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - xInicio;
+        const dy = e.changedTouches[0].clientY - yInicio;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) irProximoSlide();
+          else irSlideAnterior();
+        }
+      }, { passive: true });
+    })();
+
+    // Pré-aquecer vozes do navegador (necessário no Chrome/Android/iOS)
+    if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => {
+          try { window.speechSynthesis.getVoices(); } catch (e) {}
+        };
+      } catch (e) {}
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      garantirPuppetMontado();
+
+      const params = new URLSearchParams(window.location.search);
+      const abaParam = String(params.get('aba') || '').toLowerCase();
+      const origemParam = String(params.get('origem') || '').toLowerCase();
+
+      const btnVoltar = document.getElementById('btnVoltarSistema');
+      const txtVoltar = document.getElementById('txtVoltarSistema');
+      if (origemParam === 'alojado') {
+        if (btnVoltar) btnVoltar.href = 'alojado.html';
+        if (txtVoltar) txtVoltar.textContent = 'Portal do Alojado';
+      }
+
+      if (abaParam === 'regras' || abaParam === 'pode' || abaParam === 'alojamento') {
+        mudarAbaPrincipal('regras');
+      } else if (abaParam === 'app' || abaParam === 'tour') {
+        mudarAbaPrincipal('app');
+      } else {
+        mudarAbaPrincipal('video');
+      }
+
+      carregarRegrasExtrasFirestore();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      pararNarracaoAtual(false);
+      puppetExec('destroy');
+    });
+  </script>
+</body>
+</html>

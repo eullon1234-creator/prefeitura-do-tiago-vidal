@@ -5,9 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Controle de Limpeza & Ouvidoria | GEL Engenharia</title>
   
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icon-limpeza-192.png">
+  <link rel="apple-touch-icon" href="icon-limpeza-192.png">
+  <link rel="manifest" href="manifest-limpeza.json">
   <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="GEL Limpeza">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -17,6 +22,8 @@
   <!-- Firebase SDKs compat v10 -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="campo_auth.js?v=6.5"></script>
 
   <style>
     body {
@@ -27,6 +34,25 @@
       border-color: #0d9488;
       background-color: rgba(13, 148, 136, 0.15);
       box-shadow: 0 4px 14px rgba(13, 148, 136, 0.25);
+    }
+    .servico-card {
+      position: relative;
+      min-height: 92px;
+      transition: transform 0.14s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+    .servico-card:active {
+      transform: scale(0.97);
+    }
+    .servico-check-badge {
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease, background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .servico-card[aria-checked="true"] .servico-check-badge {
+      transform: scale(1);
+      opacity: 1;
+    }
+    .servico-card[aria-checked="false"] .servico-check-badge {
+      transform: scale(0.82);
+      opacity: 0.45;
     }
     .avaliacao-chip.active {
       border-color: #0d9488;
@@ -41,12 +67,49 @@
       font-weight: 700;
       box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
     }
+    .chip-troca-item.active {
+      border-color: #f59e0b !important;
+      background-color: rgba(245, 158, 11, 0.2) !important;
+      color: #fde68a !important;
+      font-weight: 800;
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.18);
+    }
+    @media print {
+      body.imprimindo-plaquinha-digital > *:not(main) {
+        display: none !important;
+      }
+      body.imprimindo-plaquinha-digital main > *:not(#painelPlaquinhaAuditoria) {
+        display: none !important;
+      }
+      body.imprimindo-plaquinha-digital .no-print {
+        display: none !important;
+      }
+      body.imprimindo-plaquinha-digital,
+      body.imprimindo-plaquinha-digital main {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      body.imprimindo-plaquinha-digital #cardPlaquinhaDigitalOficial {
+        box-shadow: none !important;
+        border-width: 2px !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-teal-500 selection:text-slate-950 pb-8">
 
   <!-- Header Mobile Friendly (Identificação Oficial GEL) -->
-  <header class="bg-slate-950/90 backdrop-blur border-b border-slate-800 sticky top-0 z-30 px-4 py-3 shadow-md">
+  <header class="bg-slate-950/90 backdrop-blur border-b border-slate-800 sticky top-0 z-30 px-4 py-3 shadow-md" style="padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));">
     <div class="max-w-md mx-auto flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div class="h-11 px-2.5 py-1 rounded-xl bg-white flex items-center justify-center shadow-sm border border-slate-700/50 flex-shrink-0">
@@ -59,20 +122,25 @@
           </p>
         </div>
       </div>
-      <div class="text-right">
+      <div class="flex items-center gap-1.5">
+        <button type="button" data-pwa-install-btn onclick="window.PwaPortal && window.PwaPortal.instalar()" class="px-2.5 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[10px] font-black flex items-center gap-1 shadow-sm transition active:scale-95" title="Instalar App GEL Limpeza no Celular">
+          <i class="fa-solid fa-download"></i>
+          <span>App</span>
+        </button>
         <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-950 text-teal-300 border border-teal-800">
-          <span class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></span> QR Conectado
+          <span class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></span> QR
         </span>
       </div>
     </div>
   </header>
 
-  <!-- Barra de Alternância Rápida para Ronda de Sanitários/Bebedouros -->
+  <!-- Barra de Alternância Rápida para Menu Campo e Ronda de Sanitários/Bebedouros -->
   <div class="bg-slate-950/70 border-b border-slate-800/80 px-4 py-2">
-    <div class="max-w-md mx-auto flex items-center justify-between text-xs">
-      <span class="text-slate-400 flex items-center gap-1.5 text-[11px]">
-        <i class="fa-solid fa-house-chimney text-teal-400"></i> Ficha de Residência / Quarto
-      </span>
+    <div class="max-w-md mx-auto flex items-center justify-between text-xs gap-2">
+      <a href="campo.html" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-300 hover:text-amber-200 hover:underline">
+        <i class="fa-solid fa-helmet-safety text-amber-400"></i>
+        <span>Menu Campo</span>
+      </a>
       <a href="ronda.html" class="inline-flex items-center gap-1 text-[11px] font-bold text-teal-400 hover:text-teal-300 hover:underline">
         <span>Ir para Banheiros/Bebedouros</span>
         <i class="fa-solid fa-arrow-right text-[10px]"></i>
@@ -102,18 +170,23 @@
     <!-- Card de Identificação da Unidade (Casa na Cidade ou Quarto do Alojamento) -->
     <div class="bg-gradient-to-br from-slate-800 to-slate-850 p-4 rounded-2xl border border-slate-700/80 shadow-lg space-y-2">
       <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 min-w-0">
           <div id="iconeUnidadeBox" class="w-11 h-11 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center flex-shrink-0 text-xl border border-teal-500/30">
             <i id="iconeUnidade" class="fa-solid fa-house"></i>
           </div>
-          <div>
+          <div class="min-w-0">
             <span id="labelTipoUnidade" class="text-[10px] font-bold uppercase tracking-wider text-teal-400 block">Unidade Identificada</span>
-            <h2 id="displayCasaNome" class="text-base font-black text-white leading-tight">Carregando local...</h2>
+            <h2 id="displayCasaNome" class="text-base font-black text-white leading-tight truncate">Carregando local...</h2>
           </div>
         </div>
-        <span id="badgeQrIdentificado" class="text-[10px] px-2 py-0.5 rounded-md bg-emerald-950 text-emerald-300 font-bold border border-emerald-800 whitespace-nowrap">
-          <i class="fa-solid fa-qrcode mr-1"></i> QR Ativo
-        </span>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" id="btnTrocarLocalManual" onclick="abrirTrocaLocalManual()" class="hidden text-[10px] px-2 py-1 rounded-md bg-slate-900 hover:bg-slate-700 text-teal-300 font-bold border border-slate-700 whitespace-nowrap transition">
+            <i class="fa-solid fa-repeat mr-1"></i>Trocar
+          </button>
+          <span id="badgeQrIdentificado" class="hidden text-[10px] px-2 py-0.5 rounded-md bg-emerald-950 text-emerald-300 font-bold border border-emerald-800 whitespace-nowrap">
+            <i class="fa-solid fa-qrcode mr-1"></i> QR Ativo
+          </span>
+        </div>
       </div>
       <p id="displayCasaEndereco" class="text-xs text-slate-300 flex items-center gap-1.5 pt-1 border-t border-slate-700/50">
         <i class="fa-solid fa-location-dot text-rose-400"></i>
@@ -121,8 +194,8 @@
       </p>
 
       <!-- Dropdown alternativo se a unidade não tiver sido passada na URL -->
-      <div id="containerSelecaoCasa" class="hidden pt-2 space-y-2">
-        <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800">
+      <div id="containerSelecaoCasa" class="hidden pt-2 space-y-2.5">
+        <div id="grupoBotoesTipoLocal" class="grid grid-cols-2 gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800">
           <button type="button" id="btnFiltroSelCasa" onclick="alternarTipoSelecaoManual('casa')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-teal-600 text-white transition">
             🏡 Casa na Cidade
           </button>
@@ -131,11 +204,34 @@
           </button>
         </div>
 
-        <div id="boxSelectCasaManual">
-          <label for="selectCasaManual" class="block text-xs font-bold text-slate-300 mb-1">
-            Selecione a Casa na Cidade:
-          </label>
-          <select id="selectCasaManual" onchange="selecionarCasaManual(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-semibold outline-none focus:border-teal-500">
+        <div id="boxSelectCasaManual" class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="selectCasaManual" class="block text-xs font-bold text-slate-300">
+              Selecione a Casa na Cidade:
+            </label>
+            <span id="contadorCasasFiltradas" class="text-[10px] font-semibold text-slate-400"></span>
+          </div>
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              type="text"
+              id="inputBuscaCasaManual"
+              oninput="filtrarListaCasasManual(this.value)"
+              placeholder="Filtrar por nome, rua ou bairro..."
+              autocomplete="off"
+              class="w-full bg-slate-950/90 border border-slate-700 focus:border-teal-500 rounded-xl pl-8 pr-8 py-2 text-xs text-white font-semibold outline-none placeholder-slate-500 transition"
+            >
+            <button
+              type="button"
+              id="btnLimparBuscaCasa"
+              onclick="limparBuscaCasaManual()"
+              class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] flex items-center justify-center transition"
+              title="Limpar filtro"
+            >
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <select id="selectCasaManual" onchange="selecionarCasaManual(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white font-semibold outline-none focus:border-teal-500">
             <option value="">Carregando lista de casas...</option>
           </select>
         </div>
@@ -163,126 +259,106 @@
     </div>
 
     
-    <!-- IDENTIFICAÇÃO DO QUARTO / CASA ESCANEADO (DIRETO E SEM TABELAS) -->
-    <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+    <!-- IDENTIFICAÇÃO DO QUARTO / CASA ESCANEADO (EXIBIDO APENAS APÓS SELECIONAR LOCAL VÁLIDO) -->
+    <div id="cardStatusLocalEscaneado" class="hidden bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2 shadow-lg">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center text-lg flex-shrink-0 border border-teal-500/30">
           <i class="fa-solid fa-door-open"></i>
         </div>
         <div>
-          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Local Escaneado</span>
+          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Local Selecionado</span>
           <h2 id="plaquinhaIdentificacaoAparelho" class="text-sm sm:text-base font-black text-white uppercase leading-tight">
-            Aparelho / Acomodação
+            -
           </h2>
         </div>
       </div>
       <div>
-        <span id="badgeStatusCicloPlaquinha" class="px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5">
-          <i class="fa-solid fa-circle-check text-emerald-400"></i> <span id="textoStatusCicloPlaquinha">Em Dia (Ciclo 30d)</span>
+        <span id="badgeStatusCicloPlaquinha" class="px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wide bg-slate-700/60 text-slate-200 border border-slate-600/60 flex items-center gap-1.5">
+          <i class="fa-solid fa-clock text-slate-400"></i> <span id="textoStatusCicloPlaquinha">Consultando ciclo...</span>
         </span>
       </div>
     </div>
 
-    <!-- SELETOR DE MODO: EQUIPE DE LIMPEZA (COM SENHA) vs MORADOR / ALOJADO (SEM SENHA) -->
-    <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-950/90 border border-slate-800 rounded-2xl shadow-md">
+    <!-- SELETOR DE MODO 3-EM-1: MANUTENÇÃO (COM SENHA) | ALOJADO (RECLAMAR) | PLAQUINHA (AUDITORIA) -->
+    <div class="grid grid-cols-3 gap-1.5 p-1.5 bg-slate-950/90 border border-slate-800 rounded-2xl shadow-md">
       <button 
         type="button" 
         id="btnModoLimpeza" 
         onclick="trocarModoLimpeza('limpeza')" 
-        class="py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition bg-teal-600 text-white shadow-sm"
+        class="py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition bg-teal-600 text-white shadow-sm leading-tight"
       >
-        <i class="fa-solid fa-broom text-xs"></i>
-        <span>Equipe de Limpeza</span>
+        <i class="fa-solid fa-screwdriver-wrench text-xs"></i>
+        <span>Manutenção</span>
+        <span class="text-[9px] font-semibold opacity-85">Com Senha</span>
       </button>
 
       <button 
         type="button" 
         id="btnModoProblema" 
         onclick="trocarModoLimpeza('problema')" 
-        class="py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white hover:bg-slate-900"
+        class="py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition text-slate-300 hover:text-white hover:bg-slate-900 leading-tight"
       >
         <i class="fa-solid fa-bullhorn text-amber-400 text-xs"></i>
-        <span>Relatar Problema</span>
+        <span>Alojado</span>
+        <span class="text-[9px] font-semibold opacity-80">Reclamar</span>
+      </button>
+
+      <button 
+        type="button" 
+        id="btnModoPlaquinha" 
+        onclick="trocarModoLimpeza('plaquinha')" 
+        class="py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition text-slate-300 hover:text-white hover:bg-slate-900 leading-tight"
+      >
+        <i class="fa-solid fa-clipboard-list text-sky-400 text-xs"></i>
+        <span>Plaquinha</span>
+        <span class="text-[9px] font-semibold opacity-80">Auditoria</span>
       </button>
     </div>
 
-    <!-- BLOQUEIO DE SENHA DA EQUIPE DE LIMPEZA -->
+    <!-- AUTENTICAÇÃO DA EQUIPE DE LIMPEZA (FIREBASE AUTH + RBAC TEMPO REAL) -->
     <div id="containerSenhaLimpeza" class="bg-slate-800/90 backdrop-blur rounded-2xl p-4 sm:p-5 border border-teal-500/40 shadow-xl space-y-3.5">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center text-lg border border-teal-500/30 flex-shrink-0">
-          <i class="fa-solid fa-lock"></i>
+      <!-- Mount dinâmico do CampoAuth (Login / Solicitar Acesso / Aguardando Aprovação / Bloqueado) -->
+      <div id="campoAuthLimpezaMount"></div>
+
+      <!-- Aviso dedicado quando o usuário logado não tem permissão para a frente de limpeza -->
+      <div id="avisoSemPermissaoLimpeza" class="hidden py-3 text-center space-y-3.5">
+        <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-400 flex items-center justify-center mx-auto">
+          <i class="fa-solid fa-shield-halved text-2xl"></i>
         </div>
-        <div>
-          <h3 class="text-sm font-black text-white uppercase tracking-wide">Acesso da Equipe de Limpeza</h3>
-          <p class="text-[11px] text-slate-300 leading-snug">
-            Toque no teclado numérico ou digite o PIN fornecido pelo Prefeito.
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-[11px] text-slate-200 font-semibold">
+            <i class="fa-solid fa-user-check text-emerald-400 text-[10px]"></i>
+            <span id="semPermissaoNomeLimpeza">Colaborador</span>
+          </div>
+          <h3 class="text-sm font-black text-white pt-1">Frente Não Liberada</h3>
+          <p class="text-xs text-amber-200 font-semibold leading-relaxed">
+            O Prefeito ainda não liberou a frente de Casas / Alojamentos para sua conta.
+          </p>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Peça a liberação na aba <strong>Usuários &amp; Acessos</strong> ou volte ao menu GEL Campo para abrir suas frentes ativas.
           </p>
         </div>
-      </div>
-
-      <!-- Indicadores Visuais de Dígitos do PIN -->
-      <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800 text-center space-y-2">
-        <div class="flex justify-center items-center gap-2.5 py-1">
-          <span id="pinDot1" class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 bg-slate-900 transition-all"></span>
-          <span id="pinDot2" class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 bg-slate-900 transition-all"></span>
-          <span id="pinDot3" class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 bg-slate-900 transition-all"></span>
-          <span id="pinDot4" class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 bg-slate-900 transition-all"></span>
-          <span id="pinDot5" class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 bg-slate-900 transition-all"></span>
-          <span id="pinDot6" class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 bg-slate-900 transition-all"></span>
-        </div>
-
-        <div class="relative flex items-center">
-          <input 
-            type="password" 
-            id="inputSenhaEquipe" 
-            inputmode="numeric"
-            placeholder="Ou digite o PIN..." 
-            oninput="atualizarIndicadoresPinKeypad()"
-            onkeydown="if(event.key==='Enter'){event.preventDefault();validarSenhaEquipe();}"
-            class="w-full bg-slate-900 border border-slate-700 focus:border-teal-500 rounded-xl px-4 py-2 text-white font-mono font-bold text-center tracking-widest text-sm outline-none transition placeholder-slate-500"
-          >
-          <button 
-            type="button" 
-            onclick="validarSenhaEquipe()" 
-            class="ml-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 active:scale-95 text-white font-bold text-xs uppercase tracking-wider shadow-md transition flex items-center gap-1"
-          >
-            <i class="fa-solid fa-unlock-keyhole"></i> OK
+        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+          <a href="campo.html" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow transition">
+            <i class="fa-solid fa-helmet-safety"></i><span>Menu Campo</span>
+          </a>
+          <button type="button" onclick="sairContaEquipeLimpeza()" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-right-from-bracket"></i><span>Sair / Trocar Conta</span>
           </button>
         </div>
-
-        <p id="erroSenhaEquipe" class="hidden text-xs text-rose-400 font-bold mt-1.5 flex items-center justify-center gap-1">
-          <i class="fa-solid fa-circle-exclamation"></i> Senha incorreta! Solicite ao Prefeito da Obra.
-        </p>
       </div>
 
-      <!-- Keypad Numérico Virtual (Teclas de 52px para uso com uma mão só ou luva) -->
-      <div class="max-w-xs mx-auto grid grid-cols-3 gap-2 pt-1 select-none">
-        <button type="button" onclick="digitarPinKeypad('1')" class="min-h-[52px] h-13 rounded-2xl bg-slate-900 border border-slate-700/80 text-white font-black text-xl hover:bg-slate-800 active:bg-teal-600 active:scale-95 transition shadow-sm">1</button>
-        <button type="button" onclick="digitarPinKeypad('2')" class="min-h-[52px] h-13 rounded-2xl bg-slate-900 border border-slate-700/80 text-white font-black text-xl hover:bg-slate-800 active:bg-teal-600 active:scale-95 transition shadow-sm">2</button>
-        <button type="button" onclick="digitarPinKeypad('3')" class="min-h-[52px] h-13 rounded-2xl bg-slate-900 border border-slate-700/80 text-white font-black text-xl hover:bg-slate-800 active:bg-teal-600 active:scale-95 transition shadow-sm">3</button>
-        <button type="button" onclick="digitarPinKeypad('4')" class="min-h-[52px] h-13 rounded-2xl bg-slate-900 border border-slate-700/80 text-white font-black text-xl hover:bg-slate-800 active:bg-teal-600 active:scale-95 transition shadow-sm">4</button>
-        <button type="button" onclick="digitarPinKeypad('5')" class="min-h-[52px] h-13 rounded-2xl bg-slate-900 border border-slate-700/80 text-white font-black text-xl hover:bg-slate-800 active:bg-teal-600 active:scale-95 transition shadow-sm">5</button>
-        <button type="button" onclick="digitarPinKeypad('6')" class="min-h-[52px] h-13 rounded-2xl bg-slate-900 border border-slate-700/80 text-white font-black text-xl hover:bg-slate-800 active:bg-teal-600 active:scale-95 transition shadow-sm">6</button>
-        <button type="button" onclick="digitarPinKeypad('7')" class="min-h-[52px] h-13 rounded-2xl bg-slate-900 border border-slate-700/80 text-white font-black text-xl hover:bg-slate-800 active:bg-teal-600 active:scale-95 transition shadow-sm">7</button>
-        <button type="button" onclick="digitarPinKeypad('8')" class="min-h-[52px] h-13 rounded-2xl bg-slate-900 border border-slate-700/80 text-white font-black text-xl hover:bg-slate-800 active:bg-teal-600 active:scale-95 transition shadow-sm">8</button>
-        <button type="button" onclick="digitarPinKeypad('9')" class="min-h-[52px] h-13 rounded-2xl bg-slate-900 border border-slate-700/80 text-white font-black text-xl hover:bg-slate-800 active:bg-teal-600 active:scale-95 transition shadow-sm">9</button>
-        <button type="button" onclick="limparPinKeypad()" class="min-h-[52px] h-13 rounded-2xl bg-slate-950 border border-slate-800 text-slate-400 font-bold text-xs hover:text-white active:scale-95 transition">Limpar</button>
-        <button type="button" onclick="digitarPinKeypad('0')" class="min-h-[52px] h-13 rounded-2xl bg-slate-900 border border-slate-700/80 text-white font-black text-xl hover:bg-slate-800 active:bg-teal-600 active:scale-95 transition shadow-sm">0</button>
-        <button type="button" onclick="apagarPinKeypad()" class="min-h-[52px] h-13 rounded-2xl bg-slate-950 border border-slate-800 text-rose-400 hover:text-rose-300 text-base active:scale-95 transition" title="Apagar último"><i class="fa-solid fa-delete-left"></i></button>
-      </div>
-
-      <div class="flex items-center justify-between pt-2 border-t border-slate-700/60 text-xs">
-        <label class="flex items-center gap-2 text-slate-300 cursor-pointer select-none">
-          <input type="checkbox" id="checkLembrarSenhaHoje" checked class="rounded border-slate-600 text-teal-500 focus:ring-teal-500 bg-slate-900">
-          <span>Lembrar senha neste celular hoje</span>
-        </label>
-        <button type="button" onclick="trocarModoLimpeza('problema')" class="text-amber-400 hover:text-amber-300 font-bold underline text-[11px]">
-          Sou morador (Sem senha)
+      <div class="flex flex-wrap items-center justify-between pt-2.5 border-t border-slate-700/60 text-xs gap-2">
+        <button type="button" onclick="trocarModoLimpeza('problema')" class="text-amber-400 hover:text-amber-300 font-bold underline text-[11px] flex items-center gap-1">
+          <i class="fa-solid fa-bullhorn text-[10px]"></i> Sou Alojado (Reclamar)
+        </button>
+        <button type="button" onclick="trocarModoLimpeza('plaquinha')" class="text-sky-400 hover:text-sky-300 font-bold underline text-[11px] flex items-center gap-1">
+          <i class="fa-solid fa-clipboard-list text-[10px]"></i> Auditoria (Ver Plaquinha)
         </button>
       </div>
     </div>
 
-    <!-- MODO 1: Formulário de Registro de Limpeza (Liberado após Senha) -->
+    <!-- MODO 1: Formulário de Registro de Limpeza (Liberado após Login Autorizado) -->
     <form id="formLimpeza" onsubmit="salvarLimpezaPublica(event)" class="hidden bg-slate-800/80 backdrop-blur rounded-2xl p-4 sm:p-5 border border-slate-700/80 shadow-xl space-y-4">
       <input type="hidden" id="inputCasaId">
       <input type="hidden" id="inputCasaNome">
@@ -293,37 +369,117 @@
       <input type="hidden" id="inputTipo" value="rotina">
       <input type="hidden" id="inputAvaliacao" value="Excelente / Tudo Limpo">
 
-      <div class="flex items-center justify-between bg-emerald-950/50 border border-emerald-800/60 rounded-xl px-3 py-2 text-xs">
-        <span class="text-emerald-300 font-bold flex items-center gap-1.5">
-          <i class="fa-solid fa-shield-check text-emerald-400"></i> Equipe Autenticada
+      <div class="flex items-center justify-between gap-2 flex-wrap bg-emerald-950/50 border border-emerald-800/60 rounded-xl px-3 py-2 text-xs">
+        <span class="text-emerald-300 font-bold flex items-center gap-1.5 min-w-0">
+          <i class="fa-solid fa-user-shield text-emerald-400 flex-shrink-0"></i>
+          <span id="limpezaNomeOperadorBadge" class="truncate">Equipe Autenticada</span>
         </span>
-        <button type="button" onclick="bloquearSessaoEquipe()" class="text-[11px] text-amber-300 hover:text-amber-200 underline font-semibold flex items-center gap-1 transition">
-          <i class="fa-solid fa-lock text-[10px]"></i> Sair / Bloquear Senha
-        </button>
+        <div class="flex items-center gap-2.5 flex-shrink-0">
+          <a href="campo.html" class="text-[11px] text-teal-300 hover:text-teal-200 underline font-semibold flex items-center gap-1 transition">
+            <i class="fa-solid fa-helmet-safety text-[10px]"></i> Menu Campo
+          </a>
+          <button type="button" onclick="sairContaEquipeLimpeza()" class="text-[11px] text-amber-300 hover:text-amber-200 underline font-semibold flex items-center gap-1 transition">
+            <i class="fa-solid fa-right-from-bracket text-[10px]"></i> Sair
+          </button>
+        </div>
       </div>
 
-      <!-- Seleção do Tipo de Serviço -->
-      <div>
-        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-          <i class="fa-solid fa-list-check text-teal-400"></i> Qual serviço foi realizado? *
-        </label>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div onclick="escolherTipoServico('rotina')" id="cardTipoRotina" class="tipo-card active cursor-pointer border-2 border-teal-500 bg-teal-950/20 rounded-xl p-3 flex flex-col items-center text-center transition select-none">
-            <div class="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg mb-1.5">
-              <i class="fa-solid fa-broom"></i>
-            </div>
-            <span class="text-xs font-extrabold text-white">Limpeza Rotina</span>
-            <span class="text-[10px] text-slate-400 mt-0.5">Faxina Diária Geral</span>
+      <!-- Seleção Múltipla de Serviços Realizados (Grade Tátil 2x2) -->
+      <div class="space-y-2.5">
+        <div class="flex items-start justify-between gap-2 flex-wrap">
+          <div>
+            <label class="block text-xs font-black text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-list-check text-teal-400"></i>
+              <span>Qual serviço foi realizado? *</span>
+            </label>
+            <p class="text-[10px] text-slate-400 font-semibold mt-0.5">
+              Pode marcar mais de 1 serviço
+            </p>
           </div>
-
-          <div onclick="escolherTipoServico('ar_condicionado')" id="cardTipoAr" class="tipo-card cursor-pointer border-2 border-slate-700 bg-slate-900/60 rounded-xl p-3 flex flex-col items-center text-center transition select-none opacity-80 hover:opacity-100">
-            <div class="w-10 h-10 rounded-full bg-sky-500/20 text-sky-400 flex items-center justify-center text-lg mb-1.5">
-              <i class="fa-solid fa-snowflake"></i>
-            </div>
-            <span class="text-xs font-extrabold text-white">Ar Condicionado</span>
-            <span class="text-[10px] text-slate-400 mt-0.5">Higienização (30d)</span>
-          </div>
+          <span id="contadorServicosSelecionados" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-teal-500/20 text-teal-300 border border-teal-500/40 whitespace-nowrap">
+            <i class="fa-solid fa-check-double text-[9px]"></i>
+            <span>1 serviço selecionado</span>
+          </span>
         </div>
+
+        <div class="grid grid-cols-2 gap-2.5" role="group" aria-label="Serviços realizados">
+          <button
+            type="button"
+            id="cardTipoRotina"
+            role="checkbox"
+            aria-checked="true"
+            onclick="toggleServicoRealizado('rotina')"
+            class="servico-card tipo-card active cursor-pointer border-2 border-teal-500 bg-teal-950/35 shadow-md shadow-teal-950/40 rounded-2xl pt-3.5 pb-3 px-2.5 min-h-[92px] flex flex-col items-center justify-center text-center select-none"
+          >
+            <span id="checkServicoRotina" class="servico-check-badge absolute top-2 right-2 w-5 h-5 rounded-full bg-teal-500 text-slate-950 border border-teal-300 flex items-center justify-center text-[10px] shadow-sm">
+              <i class="fa-solid fa-check"></i>
+            </span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center justify-center text-base mb-1.5">
+              <span>🧹</span>
+            </div>
+            <span class="text-[11px] font-extrabold text-white leading-tight">Limpeza / Faxina Geral</span>
+            <span class="text-[10px] text-slate-300/80 mt-0.5 leading-snug">Faxina diária, piso e banheiro</span>
+          </button>
+
+          <button
+            type="button"
+            id="cardTipoAr"
+            role="checkbox"
+            aria-checked="false"
+            onclick="toggleServicoRealizado('ar_condicionado')"
+            class="servico-card tipo-card cursor-pointer border-2 border-slate-700 bg-slate-900/70 hover:border-slate-600 rounded-2xl pt-3.5 pb-3 px-2.5 min-h-[92px] flex flex-col items-center justify-center text-center select-none opacity-85 hover:opacity-100"
+          >
+            <span id="checkServicoAr" class="servico-check-badge absolute top-2 right-2 w-5 h-5 rounded-full bg-slate-950/80 text-transparent border border-slate-600 flex items-center justify-center text-[10px]">
+              <i class="fa-solid fa-check"></i>
+            </span>
+            <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/25 flex items-center justify-center text-base mb-1.5">
+              <span>❄️</span>
+            </div>
+            <span class="text-[11px] font-extrabold text-white leading-tight">Ar-Condicionado</span>
+            <span class="text-[10px] text-slate-400 mt-0.5 leading-snug">Filtro / Total / Corretiva</span>
+          </button>
+
+          <button
+            type="button"
+            id="cardTipoEnxoval"
+            role="checkbox"
+            aria-checked="false"
+            onclick="toggleServicoRealizado('enxoval')"
+            class="servico-card tipo-card cursor-pointer border-2 border-slate-700 bg-slate-900/70 hover:border-slate-600 rounded-2xl pt-3.5 pb-3 px-2.5 min-h-[92px] flex flex-col items-center justify-center text-center select-none opacity-85 hover:opacity-100"
+          >
+            <span id="checkServicoEnxoval" class="servico-check-badge absolute top-2 right-2 w-5 h-5 rounded-full bg-slate-950/80 text-transparent border border-slate-600 flex items-center justify-center text-[10px]">
+              <i class="fa-solid fa-check"></i>
+            </span>
+            <div class="w-9 h-9 rounded-xl bg-violet-500/15 text-violet-300 border border-violet-500/25 flex items-center justify-center text-base mb-1.5">
+              <span>🛏️</span>
+            </div>
+            <span class="text-[11px] font-extrabold text-white leading-tight">Troca de Enxoval</span>
+            <span class="text-[10px] text-slate-400 mt-0.5 leading-snug">Lençóis, fronhas e toalhas</span>
+          </button>
+
+          <button
+            type="button"
+            id="cardTipoManutencao"
+            role="checkbox"
+            aria-checked="false"
+            onclick="toggleServicoRealizado('manutencao')"
+            class="servico-card tipo-card cursor-pointer border-2 border-slate-700 bg-slate-900/70 hover:border-slate-600 rounded-2xl pt-3.5 pb-3 px-2.5 min-h-[92px] flex flex-col items-center justify-center text-center select-none opacity-85 hover:opacity-100"
+          >
+            <span id="checkServicoManutencao" class="servico-check-badge absolute top-2 right-2 w-5 h-5 rounded-full bg-slate-950/80 text-transparent border border-slate-600 flex items-center justify-center text-[10px]">
+              <i class="fa-solid fa-check"></i>
+            </span>
+            <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/25 flex items-center justify-center text-base mb-1.5">
+              <span>🔧</span>
+            </div>
+            <span class="text-[11px] font-extrabold text-white leading-tight">Troca / Reparo</span>
+            <span class="text-[10px] text-slate-400 mt-0.5 leading-snug">Lâmpada, torneira, peça trocada, elétrica</span>
+          </button>
+        </div>
+
+        <p id="avisoMinimoServico" class="hidden text-[11px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+          <i class="fa-solid fa-circle-info text-amber-400"></i>
+          <span>Mantenha pelo menos 1 serviço selecionado.</span>
+        </p>
       </div>
 
       
@@ -333,28 +489,70 @@
           <i class="fa-solid fa-screwdriver-wrench text-sky-400"></i> Tipo de Manutenção no Ar Condicionado *
         </label>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <label class="cursor-pointer p-2.5 rounded-xl border border-sky-500/50 bg-sky-950/30 flex items-center gap-2 text-xs font-bold text-white hover:bg-sky-900/40 transition">
-            <input type="radio" name="subtipo_ar" value="filtro" checked class="text-sky-500 focus:ring-sky-500">
+          <label data-subtipo-label="filtro" class="cursor-pointer p-2.5 rounded-xl border border-sky-500/60 bg-sky-950/40 flex items-center gap-2 text-xs font-bold text-white hover:bg-sky-900/40 transition">
+            <input type="radio" name="subtipo_ar" value="filtro" checked onchange="atualizarEstiloSubtipoAr()" class="text-sky-500 focus:ring-sky-500">
             <div>
               <div class="text-[11px] font-black text-sky-200">Limpeza de Filtro</div>
               <div class="text-[9px] text-slate-400 font-normal">Telas lavadas e desinfetadas</div>
             </div>
           </label>
-          <label class="cursor-pointer p-2.5 rounded-xl border border-slate-700 bg-slate-950/40 flex items-center gap-2 text-xs font-bold text-white hover:bg-sky-900/40 transition">
-            <input type="radio" name="subtipo_ar" value="total" class="text-sky-500 focus:ring-sky-500">
+          <label data-subtipo-label="total" class="cursor-pointer p-2.5 rounded-xl border border-slate-700 bg-slate-950/40 flex items-center gap-2 text-xs font-bold text-white hover:bg-sky-900/40 transition">
+            <input type="radio" name="subtipo_ar" value="total" onchange="atualizarEstiloSubtipoAr()" class="text-sky-500 focus:ring-sky-500">
             <div>
               <div class="text-[11px] font-black text-emerald-300">Higienização Total</div>
               <div class="text-[9px] text-slate-400 font-normal">Serpentina + Dreno + Bactericida</div>
             </div>
           </label>
-          <label class="cursor-pointer p-2.5 rounded-xl border border-slate-700 bg-slate-950/40 flex items-center gap-2 text-xs font-bold text-white hover:bg-sky-900/40 transition">
-            <input type="radio" name="subtipo_ar" value="corretiva" class="text-sky-500 focus:ring-sky-500">
+          <label data-subtipo-label="corretiva" class="cursor-pointer p-2.5 rounded-xl border border-slate-700 bg-slate-950/40 flex items-center gap-2 text-xs font-bold text-white hover:bg-sky-900/40 transition">
+            <input type="radio" name="subtipo_ar" value="corretiva" onchange="atualizarEstiloSubtipoAr()" class="text-sky-500 focus:ring-sky-500">
             <div>
               <div class="text-[11px] font-black text-amber-300">Corretiva / Reparo</div>
               <div class="text-[9px] text-slate-400 font-normal">Gás, dreno ou elétrica</div>
             </div>
           </label>
         </div>
+      </div>
+
+      <!-- Detalhes Opcionais de Troca / Reparo (Visível quando "Troca / Reparo" estiver marcado) -->
+      <div id="boxDetalheTrocaReparo" class="hidden p-3 rounded-xl bg-slate-900 border border-amber-500/40 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <label class="block text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-wrench text-amber-400"></i> O que foi trocado ou reparado? <span class="text-[10px] font-normal text-slate-400 normal-case">(Opcional)</span>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Troca de Lâmpada')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>💡</span><span class="truncate">Troca de Lâmpada</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Chuveiro / Torneira')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>🚿</span><span class="truncate">Chuveiro / Torneira</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Tomada / Disjuntor')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>⚡</span><span class="truncate">Tomada / Disjuntor</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Fechadura / Porta')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>🔑</span><span class="truncate">Fechadura / Porta</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Cama / Colchão')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>🛏️</span><span class="truncate">Cama / Colchão</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Peça / Controle Ar')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>❄️</span><span class="truncate">Peça / Controle Ar</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Janela / Tela')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>🪟</span><span class="truncate">Janela / Tela</span>
+          </button>
+          <button type="button" onclick="toggleChipTrocaReparo(this, 'Outro Item')" class="chip-troca-item px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-200 hover:border-amber-500/60 text-left transition flex items-center gap-1.5">
+            <span>🔧</span><span class="truncate">Outro Item</span>
+          </button>
+        </div>
+        <input
+          type="text"
+          id="inputItemTrocadoExtra"
+          maxlength="240"
+          placeholder="Ex: Trocada lâmpada LED 15W e reparada fechadura..."
+          class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-white text-xs outline-none transition placeholder-slate-500"
+        >
       </div>
 
       <!-- Se for Alojamento / Bloco: Seleção do Quarto -->
@@ -381,17 +579,19 @@
         </div>
       </div>
 
-      <!-- Nome da Responsável / Faxineira -->
+      <!-- Nome da Responsável / Faxineira (Preenchido Automaticamente pela Conta Autenticada) -->
       <div>
-        <label for="inputResponsavel" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-          <i class="fa-solid fa-user-check text-emerald-400"></i> Seu Nome Completo *
+        <label for="inputResponsavel" class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5 flex items-center justify-between gap-1.5">
+          <span class="flex items-center gap-1.5"><i class="fa-solid fa-user-check text-emerald-400"></i> Responsável Autenticado *</span>
+          <span class="text-[10px] font-semibold text-emerald-400 normal-case">Conta verificada</span>
         </label>
         <input 
           type="text" 
           id="inputResponsavel" 
           required 
-          placeholder="Ex: Maria Auxiliadora, Ana Paula..." 
-          class="w-full bg-slate-900 border border-slate-700 focus:border-teal-500 rounded-xl px-3.5 py-2.5 text-white font-semibold text-sm outline-none transition placeholder-slate-500 focus:ring-1 focus:ring-teal-500"
+          readonly
+          placeholder="Preenchido automaticamente pelo login..." 
+          class="w-full bg-slate-900/70 border border-emerald-700/60 rounded-xl px-3.5 py-2.5 text-emerald-200 font-bold text-sm outline-none cursor-not-allowed"
         >
       </div>
 
@@ -450,7 +650,8 @@
         <textarea 
           id="inputObservacoes" 
           rows="2" 
-          placeholder="Ex: Quarto limpo, banheiro higienizado, filtro do ar lavado..." 
+          maxlength="1200"
+          placeholder="Ex: Quarto limpo, banheiro higienizado, filtro do ar lavado, enxoval trocado..." 
           class="w-full bg-slate-900 border border-slate-700 focus:border-teal-500 rounded-xl px-3.5 py-2.5 text-white text-xs outline-none transition placeholder-slate-500 focus:ring-1 focus:ring-teal-500 resize-none"
         ></textarea>
       </div>
@@ -600,6 +801,175 @@
       </div>
     </form>
 
+    <!-- MODO 3: PLAQUINHA DIGITAL DE AUDITORIA DO QUARTO / LOCAL (SEM SENHA) -->
+    <section id="painelPlaquinhaAuditoria" class="hidden space-y-3.5">
+      <!-- Barra de Sincronização & Ações da Auditoria -->
+      <div class="no-print flex items-center justify-between gap-2 bg-slate-900/95 border border-slate-800 rounded-2xl px-3.5 py-2.5 shadow-md">
+        <div id="statusSyncPlaquinhaAuditoria" class="text-[11px] text-slate-300 font-semibold flex items-center gap-1.5 min-w-0 truncate">
+          <i class="fa-solid fa-cloud-check text-sky-400"></i>
+          <span>Histórico salvo na plaquinha</span>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" id="btnAtualizarPlaquinhaAuditoria" onclick="recarregarPlaquinhaAuditoria()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-[11px] font-bold flex items-center gap-1 transition active:scale-95" title="Atualizar dados da nuvem">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>Atualizar</span>
+          </button>
+          <button type="button" onclick="imprimirPlaquinhaDigital()" class="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm transition active:scale-95" title="Imprimir ou Salvar PDF da Plaquinha">
+            <i class="fa-solid fa-print"></i>
+            <span>Imprimir / PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- CARD OFICIAL DA PLAQUINHA (ESTILO ETIQUETA INSTITUCIONAL GEL / NR-18 & NR-24) -->
+      <div id="cardPlaquinhaDigitalOficial" class="bg-white text-slate-900 border-2 border-blue-900 rounded-2xl overflow-hidden shadow-2xl">
+        <!-- Faixa Decorativa Topo -->
+        <div class="h-1.5 w-full bg-gradient-to-r from-blue-950 via-amber-500 to-teal-600"></div>
+
+        <!-- Cabeçalho Oficial -->
+        <div class="p-3.5 sm:p-4 border-b-2 border-blue-900 bg-slate-50/70 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="h-10 px-2 py-1 rounded-xl bg-white border border-slate-300 flex items-center justify-center shadow-xs flex-shrink-0">
+              <img src="logo_gel_oficial.png" alt="Logo GEL" class="h-7 w-auto object-contain" onerror="this.src='logo_gel_cropped.png'">
+            </div>
+            <div class="min-w-0">
+              <h3 id="plaquinhaTituloEquipamento" class="text-xs sm:text-sm font-black uppercase tracking-wide text-blue-950 leading-tight">
+                PLAQUINHA OFICIAL DE CONTROLE &amp; AUDITORIA
+              </h3>
+              <p id="plaquinhaSubtituloLocal" class="text-[10px] font-bold text-slate-600 uppercase truncate mt-0.5">
+                GEL ENGENHARIA • CANTEIRO TABOCA 2 • NR-18 &amp; NR-24
+              </p>
+            </div>
+          </div>
+          <span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 text-[9px] font-black uppercase tracking-wider flex-shrink-0">
+            NR-18 &amp; NR-24
+          </span>
+        </div>
+
+        <!-- Faixa de Identificação do Quarto / Local -->
+        <div class="bg-blue-950 text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[9px] font-bold uppercase tracking-widest text-amber-300 block">Unidade Auditada</span>
+            <h4 id="plaquinhaAuditoriaLocalNome" class="text-sm sm:text-base font-black uppercase tracking-wide truncate">
+              SELECIONE UM QUARTO OU LOCAL
+            </h4>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[9px] font-black uppercase tracking-wider flex items-center gap-1 flex-shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Tempo Real
+          </span>
+        </div>
+
+        <!-- 3 Mini-Cards KPI do Quarto -->
+        <div class="p-3 bg-slate-100/80 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <!-- KPI 1: Ar-Condicionado -->
+          <div class="bg-white rounded-xl p-2.5 border border-sky-200 shadow-xs space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-black uppercase text-sky-900 flex items-center gap-1">
+                <span>❄️</span> Ar-Condicionado
+              </span>
+              <span id="plaqKpiArStatus" class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200">
+                --
+              </span>
+            </div>
+            <p id="plaqKpiArDetalhe" class="text-[10px] text-slate-600 font-medium leading-snug">
+              Consultando histórico (30d)...
+            </p>
+          </div>
+
+          <!-- KPI 2: Limpeza / Faxina -->
+          <div class="bg-white rounded-xl p-2.5 border border-teal-200 shadow-xs space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-black uppercase text-teal-900 flex items-center gap-1">
+                <span>🧹</span> Limpeza / Faxina
+              </span>
+              <span id="plaqKpiLimpezaStatus" class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200">
+                --
+              </span>
+            </div>
+            <p id="plaqKpiLimpezaDetalhe" class="text-[10px] text-slate-600 font-medium leading-snug">
+              Consultando faxina...
+            </p>
+          </div>
+
+          <!-- KPI 3: Trocas, Enxoval & Reparos -->
+          <div class="bg-white rounded-xl p-2.5 border border-amber-200 shadow-xs space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-black uppercase text-amber-900 flex items-center gap-1">
+                <span>🔧</span> Trocas &amp; Enxoval
+              </span>
+              <span id="plaqKpiTrocasTotal" class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-100 text-amber-900 border border-amber-300">
+                0 reg.
+              </span>
+            </div>
+            <p id="plaqKpiTrocasDetalhe" class="text-[10px] text-slate-600 font-medium leading-snug">
+              Nenhuma troca registrada.
+            </p>
+          </div>
+        </div>
+
+        <!-- Barra de Filtros da Plaquinha (Não sai na impressão) -->
+        <div class="no-print px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto">
+          <button type="button" id="tabPlaquinhaTodos" onclick="alternarAbaPlaquinha('todos')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-blue-900 text-white shadow-xs whitespace-nowrap">
+            <span>📋 Tudo</span>
+            <span id="cntPlaqTodos" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px]">0</span>
+          </button>
+          <button type="button" id="tabPlaquinhaAr" onclick="alternarAbaPlaquinha('ar')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300 whitespace-nowrap">
+            <span>❄️ Ar</span>
+            <span id="cntPlaqAr" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px]">0</span>
+          </button>
+          <button type="button" id="tabPlaquinhaRotina" onclick="alternarAbaPlaquinha('limpeza')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300 whitespace-nowrap">
+            <span>🧹 Limpeza</span>
+            <span id="cntPlaqRotina" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px]">0</span>
+          </button>
+          <button type="button" id="tabPlaquinhaEnxoval" onclick="alternarAbaPlaquinha('enxoval')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300 whitespace-nowrap">
+            <span>🛏️ Enxoval</span>
+            <span id="cntPlaqEnxoval" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px]">0</span>
+          </button>
+          <button type="button" id="tabPlaquinhaTroca" onclick="alternarAbaPlaquinha('troca')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300 whitespace-nowrap">
+            <span>🔧 Trocas/Reparos</span>
+            <span id="cntPlaqTroca" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px]">0</span>
+          </button>
+        </div>
+
+        <!-- Tabela Oficial Pautada (NR-18 & NR-24) -->
+        <div class="p-3">
+          <div class="overflow-x-auto rounded-lg border border-blue-900">
+            <table class="w-full border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-blue-950 text-white font-black uppercase tracking-wider text-[9px] text-center">
+                  <th class="border border-blue-900 px-1.5 py-2 w-8">Nº</th>
+                  <th class="border border-blue-900 px-2 py-2 whitespace-nowrap">DATA / HORA</th>
+                  <th class="border border-blue-900 px-2.5 py-2 text-left">SERVIÇOS &amp; TROCAS REALIZADAS</th>
+                  <th class="border border-blue-900 px-2 py-2 whitespace-nowrap">ASSINATURA</th>
+                </tr>
+              </thead>
+              <tbody id="plaquinhaTbodyHistorico">
+                <!-- Populado dinamicamente com histórico real do quarto -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Rodapé Institucional da Plaquinha -->
+        <div class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-600 font-semibold">
+          <span>Prefeitura de Canteiro • GEL Engenharia • NR-18 &amp; NR-24</span>
+          <span id="plaquinhaRodapeDataConsulta" class="text-slate-500">Consulta: --</span>
+        </div>
+      </div>
+
+      <!-- Atalhos Rápidos Abaixo da Plaquinha -->
+      <div class="no-print grid grid-cols-2 gap-2">
+        <button type="button" onclick="trocarModoLimpeza('limpeza')" class="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow transition active:scale-95">
+          <i class="fa-solid fa-screwdriver-wrench"></i>
+          <span>Sou da Equipe (Registrar)</span>
+        </button>
+        <button type="button" onclick="trocarModoLimpeza('problema')" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow transition active:scale-95">
+          <i class="fa-solid fa-bullhorn"></i>
+          <span>Sou Alojado (Reclamar)</span>
+        </button>
+      </div>
+    </section>
+
     <!-- Tela de Conclusão / Sucesso Limpeza -->
     <div id="telaSucesso" class="hidden bg-slate-800/90 backdrop-blur rounded-2xl p-6 border border-teal-500/50 shadow-2xl text-center space-y-4">
       <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto text-3xl border-2 border-emerald-500 shadow-md">
@@ -637,9 +1007,12 @@
         </div>
       </div>
 
-      <div class="pt-2">
+      <div class="pt-2 space-y-2">
         <button onclick="fazerOutroRegistro()" class="w-full py-2.5 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold text-xs transition">
           <i class="fa-solid fa-rotate-left mr-1.5"></i> Registrar Outro Serviço Neste Local
+        </button>
+        <button type="button" onclick="trocarModoLimpeza('plaquinha')" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 shadow">
+          <i class="fa-solid fa-clipboard-list"></i> Ver na Plaquinha Digital (Auditoria)
         </button>
       </div>
     </div>
@@ -708,9 +1081,63 @@
     let firestoreDb = null;
     let listaCasasDisponiveis = [];
     let casaCarregada = null;
-    let senhaEquipeConfigurada = "1234";
     let modoAtual = "limpeza"; // 'limpeza' ou 'problema'
     let senhaLiberadaNestaSessao = false;
+    let perfilAtualLimpeza = null;
+    let campoAuthControllerLimpeza = null;
+    let jaDesbloqueouUmaVezLimpeza = false;
+    let urlTipoLocalSolicitado = ""; // 'casa' | 'alojamento' | ''
+    let veioDeQrCodeUnidade = false;
+    let timerHistoricoQuartoManual = null;
+    let timerAvisoMinimoServico = null;
+
+    const SERVICOS_DISPONIVEIS = [
+      {
+        key: "rotina",
+        cardId: "cardTipoRotina",
+        checkId: "checkServicoRotina",
+        nome: "Limpeza / Faxina Geral",
+        activeCardClass: "servico-card tipo-card active cursor-pointer border-2 border-teal-500 bg-teal-950/35 shadow-md shadow-teal-950/40 rounded-2xl pt-3.5 pb-3 px-2.5 min-h-[92px] flex flex-col items-center justify-center text-center select-none",
+        activeCheckClass: "servico-check-badge absolute top-2 right-2 w-5 h-5 rounded-full bg-teal-500 text-slate-950 border border-teal-300 flex items-center justify-center text-[10px] shadow-sm"
+      },
+      {
+        key: "ar_condicionado",
+        cardId: "cardTipoAr",
+        checkId: "checkServicoAr",
+        nome: "Ar-Condicionado",
+        activeCardClass: "servico-card tipo-card active cursor-pointer border-2 border-sky-500 bg-sky-950/35 shadow-md shadow-sky-950/40 rounded-2xl pt-3.5 pb-3 px-2.5 min-h-[92px] flex flex-col items-center justify-center text-center select-none",
+        activeCheckClass: "servico-check-badge absolute top-2 right-2 w-5 h-5 rounded-full bg-sky-500 text-slate-950 border border-sky-300 flex items-center justify-center text-[10px] shadow-sm"
+      },
+      {
+        key: "enxoval",
+        cardId: "cardTipoEnxoval",
+        checkId: "checkServicoEnxoval",
+        nome: "Troca de Enxoval",
+        activeCardClass: "servico-card tipo-card active cursor-pointer border-2 border-violet-500 bg-violet-950/35 shadow-md shadow-violet-950/40 rounded-2xl pt-3.5 pb-3 px-2.5 min-h-[92px] flex flex-col items-center justify-center text-center select-none",
+        activeCheckClass: "servico-check-badge absolute top-2 right-2 w-5 h-5 rounded-full bg-violet-500 text-slate-950 border border-violet-300 flex items-center justify-center text-[10px] shadow-sm"
+      },
+      {
+        key: "manutencao",
+        cardId: "cardTipoManutencao",
+        checkId: "checkServicoManutencao",
+        nome: "Troca / Reparo",
+        activeCardClass: "servico-card tipo-card active cursor-pointer border-2 border-amber-500 bg-amber-950/35 shadow-md shadow-amber-950/40 rounded-2xl pt-3.5 pb-3 px-2.5 min-h-[92px] flex flex-col items-center justify-center text-center select-none",
+        activeCheckClass: "servico-check-badge absolute top-2 right-2 w-5 h-5 rounded-full bg-amber-500 text-slate-950 border border-amber-300 flex items-center justify-center text-[10px] shadow-sm"
+      }
+    ];
+    const INACTIVE_SERVICO_CARD_CLASS = "servico-card tipo-card cursor-pointer border-2 border-slate-700 bg-slate-900/70 hover:border-slate-600 rounded-2xl pt-3.5 pb-3 px-2.5 min-h-[92px] flex flex-col items-center justify-center text-center select-none opacity-85 hover:opacity-100";
+    const INACTIVE_SERVICO_CHECK_CLASS = "servico-check-badge absolute top-2 right-2 w-5 h-5 rounded-full bg-slate-950/80 text-transparent border border-slate-600 flex items-center justify-center text-[10px]";
+    let servicosSelecionados = new Set(["rotina"]);
+    let itensTrocaSelecionados = new Set();
+
+    function isIOSDevice() {
+      try {
+        const ua = navigator.userAgent || '';
+        return /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      } catch (e) {
+        return false;
+      }
+    }
 
     // Inicialização do Firebase
     try {
@@ -718,7 +1145,12 @@
         firebase.initializeApp(firebaseConfig);
       }
       firestoreDb = firebase.firestore();
-      firestoreDb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+      try {
+        firestoreDb.settings({ experimentalAutoDetectLongPolling: true, merge: true });
+      } catch (eSet) {}
+      if (!isIOSDevice()) {
+        firestoreDb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+      }
     } catch (e) {
       console.warn("Aviso Firebase:", e);
     }
@@ -736,27 +1168,9 @@
       return `${y}-${m}-${day}`;
     }
 
-    // Carregar senha configurada pelo Prefeito e WhatsApp
+    // Carregar contato WhatsApp do Prefeito para a Ouvidoria Pública
     async function carregarConfiguracoesSeguranca() {
-      try {
-        const cacheConf = localStorage.getItem('ronda_config_cache');
-        if (cacheConf) {
-          const parsed = JSON.parse(cacheConf);
-          if (parsed && parsed.senha_equipe) {
-            senhaEquipeConfigurada = String(parsed.senha_equipe).trim();
-          }
-        }
-      } catch (e) {}
-
       if (firestoreDb) {
-        try {
-          const doc = await firestoreDb.collection('ronda_config').doc('geral').get();
-          if (doc.exists && doc.data().senha_equipe) {
-            senhaEquipeConfigurada = String(doc.data().senha_equipe).trim();
-            localStorage.setItem('ronda_config_cache', JSON.stringify(doc.data()));
-          }
-        } catch (e) {}
-
         try {
           const docZap = await firestoreDb.collection('configuracoes').doc('prefeitura_contato').get();
           if (docZap.exists && docZap.data().whatsapp_prefeito) {
@@ -768,133 +1182,243 @@
           }
         } catch (e) {}
       }
+    }
 
-      // Verificar se a senha já foi validada hoje neste aparelho
+    function aplicarPerfilOperadorLimpeza(perfil) {
+      const nomeReal = (perfil && (perfil.nome || perfil.username)) ? String(perfil.nome || perfil.username).trim() : '';
+      const badgeEl = document.getElementById('limpezaNomeOperadorBadge');
+      if (badgeEl) {
+        badgeEl.textContent = nomeReal ? nomeReal : 'Equipe Autenticada';
+      }
+      const inpResp = document.getElementById('inputResponsavel');
+      if (inpResp) {
+        inpResp.value = nomeReal;
+        inpResp.readOnly = true;
+      }
+    }
+
+    async function sairContaEquipeLimpeza() {
       try {
-        const salvoHoje = localStorage.getItem('equipe_limpeza_auth_' + getDataHojeLocal());
-        if (salvoHoje && salvoHoje === senhaEquipeConfigurada) {
+        if (window.CampoAuth && typeof window.CampoAuth.logout === 'function') {
+          await window.CampoAuth.logout();
+        }
+      } catch (err) {
+        console.warn('Erro ao sair da conta de limpeza:', err);
+      }
+    }
+
+    function iniciarAutenticacaoCampoLimpeza() {
+      if (!window.CampoAuth || typeof window.CampoAuth.mountInlineAuthBox !== 'function') {
+        console.error('[Limpeza] campo_auth.js não carregado corretamente.');
+        return;
+      }
+      if (campoAuthControllerLimpeza) return;
+
+      campoAuthControllerLimpeza = window.CampoAuth.mountInlineAuthBox('campoAuthLimpezaMount', {
+        frente: 'limpeza',
+        tituloFrente: 'Casas / Alojamentos (Limpeza & Ar)',
+        onUnlocked: (perfil) => {
           senhaLiberadaNestaSessao = true;
+          perfilAtualLimpeza = perfil;
+
+          const mountEl = document.getElementById('campoAuthLimpezaMount');
+          const avisoEl = document.getElementById('avisoSemPermissaoLimpeza');
+          if (mountEl) mountEl.classList.remove('hidden');
+          if (avisoEl) avisoEl.classList.add('hidden');
+
+          aplicarPerfilOperadorLimpeza(perfil);
+          aplicarPermissoesTipoLocal(perfil);
+
+          if (!jaDesbloqueouUmaVezLimpeza) {
+            jaDesbloqueouUmaVezLimpeza = true;
+            dispararFeedbackTati('scan');
+            const cId = document.getElementById('inputCasaId')?.value || '';
+            const qId = document.getElementById('inputQuartoId')?.value || '';
+            const bNome = document.getElementById('inputBlocoNome')?.value || '';
+            if (cId || qId || bNome) {
+              carregarHistoricoPlaquinhaLimpeza(cId || null, qId || null, bNome || null);
+            }
+          }
+
+          atualizarVisibilidadeModo();
+        },
+        onLocked: (reason, info) => {
+          senhaLiberadaNestaSessao = false;
+          perfilAtualLimpeza = null;
+          jaDesbloqueouUmaVezLimpeza = false;
+
+          aplicarPerfilOperadorLimpeza(null);
+          aplicarPermissoesTipoLocal(null);
+
+          const mountEl = document.getElementById('campoAuthLimpezaMount');
+          const avisoEl = document.getElementById('avisoSemPermissaoLimpeza');
+          if (reason === 'no_front_access') {
+            const p = info && info.perfil ? info.perfil : null;
+            const nomeTxt = p && p.nome ? p.nome : 'Colaborador';
+            const userTxt = p && p.username ? ` (@${p.username})` : '';
+            const nomeEl = document.getElementById('semPermissaoNomeLimpeza');
+            if (nomeEl) nomeEl.textContent = nomeTxt + userTxt;
+            if (mountEl) mountEl.classList.add('hidden');
+            if (avisoEl) avisoEl.classList.remove('hidden');
+          } else {
+            if (mountEl) mountEl.classList.remove('hidden');
+            if (avisoEl) avisoEl.classList.add('hidden');
+          }
+
           atualizarVisibilidadeModo();
         }
-      } catch (e) {}
+      });
+    }
+
+    function usuarioPodeCasas(perfil) {
+      if (!perfil || perfil.status !== 'ativo') return false;
+      if (perfil.role === 'master') return true;
+      if (window.CampoAuth && typeof window.CampoAuth.hasFrontAccess === 'function' && window.CampoAuth.hasFrontAccess(perfil, 'casas')) {
+        return true;
+      }
+      return Boolean(perfil.permissoesModulos && perfil.permissoesModulos.casas_cidade === 'editar');
+    }
+
+    function usuarioPodeAlojamentos(perfil) {
+      if (!perfil || perfil.status !== 'ativo') return false;
+      if (perfil.role === 'master') return true;
+      if (window.CampoAuth && typeof window.CampoAuth.hasFrontAccess === 'function' && window.CampoAuth.hasFrontAccess(perfil, 'alojamentos')) {
+        return true;
+      }
+      return Boolean(perfil.permissoesModulos && perfil.permissoesModulos.blocos === 'editar');
+    }
+
+    function aplicarPermissoesTipoLocal(perfil) {
+      const grupo = document.getElementById('grupoBotoesTipoLocal');
+      const btnCasa = document.getElementById('btnFiltroSelCasa');
+      const btnQuarto = document.getElementById('btnFiltroSelQuarto');
+      if (!btnCasa || !btnQuarto) return;
+
+      // No modo Ouvidoria pública (morador sem login) ou usuário não autenticado, ambos os tipos ficam disponíveis
+      if (modoAtual === 'problema' || !perfil || perfil.status !== 'ativo') {
+        btnCasa.classList.remove('hidden');
+        btnQuarto.classList.remove('hidden');
+        if (grupo) {
+          grupo.classList.remove('grid-cols-1');
+          grupo.classList.add('grid-cols-2');
+        }
+        return;
+      }
+
+      const podeCasa = usuarioPodeCasas(perfil);
+      const podeAloj = usuarioPodeAlojamentos(perfil);
+
+      if (podeCasa && !podeAloj) {
+        btnCasa.classList.remove('hidden');
+        btnQuarto.classList.add('hidden');
+        if (grupo) {
+          grupo.classList.remove('grid-cols-2');
+          grupo.classList.add('grid-cols-1');
+        }
+        if (!veioDeQrCodeUnidade) {
+          alternarTipoSelecaoManual('casa');
+        }
+      } else if (podeAloj && !podeCasa) {
+        btnCasa.classList.add('hidden');
+        btnQuarto.classList.remove('hidden');
+        if (grupo) {
+          grupo.classList.remove('grid-cols-2');
+          grupo.classList.add('grid-cols-1');
+        }
+        if (!veioDeQrCodeUnidade) {
+          alternarTipoSelecaoManual('alojamento');
+        }
+      } else {
+        btnCasa.classList.remove('hidden');
+        btnQuarto.classList.remove('hidden');
+        if (grupo) {
+          grupo.classList.remove('grid-cols-1');
+          grupo.classList.add('grid-cols-2');
+        }
+        const localJaEscolhido = Boolean(document.getElementById('inputCasaId')?.value);
+        if (!veioDeQrCodeUnidade && !localJaEscolhido && (urlTipoLocalSolicitado === 'casa' || urlTipoLocalSolicitado === 'alojamento')) {
+          alternarTipoSelecaoManual(urlTipoLocalSolicitado);
+        }
+      }
     }
 
     function trocarModoLimpeza(novoModo) {
-      modoAtual = novoModo;
+      modoAtual = (novoModo === 'problema' || novoModo === 'plaquinha') ? novoModo : 'limpeza';
       const btnLimp = document.getElementById('btnModoLimpeza');
       const btnProb = document.getElementById('btnModoProblema');
+      const btnPlaq = document.getElementById('btnModoPlaquinha');
 
-      document.getElementById('telaSucesso').classList.add('hidden');
-      document.getElementById('telaSucessoProblema').classList.add('hidden');
+      document.getElementById('telaSucesso')?.classList.add('hidden');
+      document.getElementById('telaSucessoProblema')?.classList.add('hidden');
 
-      if (novoModo === 'limpeza') {
-        btnLimp.className = "py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition bg-teal-600 text-white shadow-sm";
-        btnProb.className = "py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white hover:bg-slate-900";
-      } else {
-        btnProb.className = "py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition bg-amber-500 text-slate-950 shadow-sm";
-        btnLimp.className = "py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white hover:bg-slate-900";
-      }
+      const baseInativo = "py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition text-slate-300 hover:text-white hover:bg-slate-900 leading-tight";
+      if (btnLimp) btnLimp.className = modoAtual === 'limpeza'
+        ? "py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition bg-teal-600 text-white shadow-sm leading-tight"
+        : baseInativo;
+      if (btnProb) btnProb.className = modoAtual === 'problema'
+        ? "py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition bg-amber-500 text-slate-950 shadow-sm leading-tight"
+        : baseInativo;
+      if (btnPlaq) btnPlaq.className = modoAtual === 'plaquinha'
+        ? "py-2 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition bg-blue-600 text-white shadow-sm leading-tight"
+        : baseInativo;
+
+      aplicarPermissoesTipoLocal(perfilAtualLimpeza);
       atualizarVisibilidadeModo();
+
+      if (modoAtual === 'plaquinha') {
+        const cId = document.getElementById('inputCasaId')?.value || '';
+        const qId = document.getElementById('inputQuartoId')?.value || '';
+        const bNome = document.getElementById('inputBlocoNome')?.value || '';
+        if (cId || qId || bNome) {
+          carregarHistoricoPlaquinhaLimpeza(cId || null, qId || null, bNome || null);
+        } else {
+          renderizarTabelaPlaquinha();
+        }
+      }
     }
 
     function atualizarVisibilidadeModo() {
       const boxSenha = document.getElementById('containerSenhaLimpeza');
       const formLimp = document.getElementById('formLimpeza');
       const formProb = document.getElementById('formOcorrenciaLocal');
+      const painelPlaq = document.getElementById('painelPlaquinhaAuditoria');
+      const telaSuc = document.getElementById('telaSucesso');
+      const telaSucProb = document.getElementById('telaSucessoProblema');
+      const barraThumb = document.getElementById('barraFixaThumbLimpeza');
+      const labelThumb = document.getElementById('labelBarraFixaThumb');
 
-      if (modoAtual === 'problema') {
-        boxSenha.classList.add('hidden');
-        formLimp.classList.add('hidden');
-        formProb.classList.remove('hidden');
+      if (modoAtual === 'plaquinha') {
+        if (boxSenha) boxSenha.classList.add('hidden');
+        if (formLimp) formLimp.classList.add('hidden');
+        if (formProb) formProb.classList.add('hidden');
+        if (telaSuc) telaSuc.classList.add('hidden');
+        if (telaSucProb) telaSucProb.classList.add('hidden');
+        if (painelPlaq) painelPlaq.classList.remove('hidden');
+        if (barraThumb) barraThumb.classList.add('hidden');
+      } else if (modoAtual === 'problema') {
+        if (painelPlaq) painelPlaq.classList.add('hidden');
+        if (boxSenha) boxSenha.classList.add('hidden');
+        if (formLimp) formLimp.classList.add('hidden');
+        const emSucessoProb = Boolean(telaSucProb && !telaSucProb.classList.contains('hidden'));
+        if (formProb && !emSucessoProb) formProb.classList.remove('hidden');
+        if (barraThumb) barraThumb.classList.toggle('hidden', emSucessoProb);
+        if (labelThumb) labelThumb.textContent = 'Enviar Observação ao Prefeito';
       } else {
-        formProb.classList.add('hidden');
+        if (painelPlaq) painelPlaq.classList.add('hidden');
+        if (formProb) formProb.classList.add('hidden');
         if (senhaLiberadaNestaSessao) {
-          boxSenha.classList.add('hidden');
-          formLimp.classList.remove('hidden');
+          if (boxSenha) boxSenha.classList.add('hidden');
+          const emSucessoLimp = Boolean(telaSuc && !telaSuc.classList.contains('hidden'));
+          if (formLimp && !emSucessoLimp) formLimp.classList.remove('hidden');
+          if (barraThumb) barraThumb.classList.toggle('hidden', emSucessoLimp);
+          if (labelThumb) labelThumb.textContent = 'Confirmar Registro de Limpeza';
         } else {
-          boxSenha.classList.remove('hidden');
-          formLimp.classList.add('hidden');
+          if (boxSenha) boxSenha.classList.remove('hidden');
+          if (formLimp) formLimp.classList.add('hidden');
+          if (telaSuc) telaSuc.classList.add('hidden');
+          if (barraThumb) barraThumb.classList.add('hidden');
         }
       }
-    }
-
-    
-    // FUNÇÕES DO KEYPAD NUMÉRICO VIRTUAL (USABILIDADE DE CAMPO / ERGONOMIA)
-    function digitarPinKeypad(digito) {
-      const inp = document.getElementById('inputSenhaEquipe');
-      if (!inp) return;
-      if (inp.value.length >= 8) return;
-      inp.value += String(digito);
-      atualizarIndicadoresPinKeypad();
-      if (typeof dispararFeedbackTati === 'function') dispararFeedbackTati(30);
-
-      // Se atingir tamanho da senha e for correta, libera instantaneamente!
-      if (inp.value === senhaEquipeConfigurada) {
-        validarSenhaEquipe();
-      }
-    }
-
-    function apagarPinKeypad() {
-      const inp = document.getElementById('inputSenhaEquipe');
-      if (!inp) return;
-      inp.value = inp.value.slice(0, -1);
-      atualizarIndicadoresPinKeypad();
-      if (typeof dispararFeedbackTati === 'function') dispararFeedbackTati(25);
-    }
-
-    function limparPinKeypad() {
-      const inp = document.getElementById('inputSenhaEquipe');
-      if (!inp) return;
-      inp.value = '';
-      atualizarIndicadoresPinKeypad();
-      const erroEl = document.getElementById('erroSenhaEquipe');
-      if (erroEl) erroEl.classList.add('hidden');
-    }
-
-    function atualizarIndicadoresPinKeypad() {
-      const inp = document.getElementById('inputSenhaEquipe');
-      const len = inp ? inp.value.length : 0;
-      for (let i = 1; i <= 6; i++) {
-        const dot = document.getElementById('pinDot' + i);
-        if (dot) {
-          if (i <= len) {
-            dot.className = 'w-3.5 h-3.5 rounded-full border-2 border-teal-400 bg-teal-400 transition-all scale-110';
-          } else {
-            dot.className = 'w-3.5 h-3.5 rounded-full border-2 border-slate-600 bg-slate-900 transition-all';
-          }
-        }
-      }
-    }
-
-    function validarSenhaEquipe() {
-      const digitada = (document.getElementById('inputSenhaEquipe').value || '').trim();
-      const erroEl = document.getElementById('erroSenhaEquipe');
-
-      if (digitada === senhaEquipeConfigurada) {
-        senhaLiberadaNestaSessao = true;
-        erroEl.classList.add('hidden');
-        dispararFeedbackTati('scan');
-        if (document.getElementById('checkLembrarSenhaHoje')?.checked) {
-          try {
-            localStorage.setItem('equipe_limpeza_auth_' + getDataHojeLocal(), digitada);
-          } catch (e) {}
-        }
-        atualizarVisibilidadeModo();
-      } else {
-        dispararFeedbackTati('alerta');
-        erroEl.classList.remove('hidden');
-        document.getElementById('inputSenhaEquipe').select();
-      }
-    }
-
-    function bloquearSessaoEquipe() {
-      try {
-        localStorage.removeItem('equipe_limpeza_auth_' + getDataHojeLocal());
-      } catch (e) {}
-      senhaLiberadaNestaSessao = false;
-      const inp = document.getElementById('inputSenhaEquipe');
-      if (inp) inp.value = '';
-      atualizarVisibilidadeModo();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -903,6 +1427,7 @@
       document.getElementById('inputHora').value = agora.toTimeString().slice(0, 5);
 
       carregarConfiguracoesSeguranca();
+      iniciarAutenticacaoCampoLimpeza();
 
       const urlParams = new URLSearchParams(window.location.search);
       let urlCasaId = urlParams.get('casa_id') || urlParams.get('casa');
@@ -912,6 +1437,12 @@
       const urlTipo = urlParams.get('tipo');
       const urlAcao = urlParams.get('acao');
       const urlModo = urlParams.get('modo');
+      const rawTipoLocal = String(urlParams.get('tipo_local') || '').trim().toLowerCase();
+      if (rawTipoLocal === 'casa' || rawTipoLocal === 'casas' || rawTipoLocal === 'casa_cidade') {
+        urlTipoLocalSolicitado = 'casa';
+      } else if (rawTipoLocal === 'alojamento' || rawTipoLocal === 'alojamentos' || rawTipoLocal === 'quarto' || rawTipoLocal === 'bloco') {
+        urlTipoLocalSolicitado = 'alojamento';
+      }
 
       // Processar parâmetro genérico ?id=... de forma inteligente
       const rawId = urlParams.get('id') || urlParams.get('ID');
@@ -935,6 +1466,7 @@
 
       // Se houver parâmetros de Casa ou Quarto válidos, NUNCA redirecionar para ronda
       const isAlvoLimpeza = Boolean(urlCasaId || urlQuartoId || urlQuartoNum || urlBloco || urlBlocoId);
+      veioDeQrCodeUnidade = isAlvoLimpeza;
 
       if (!isAlvoLimpeza) {
         // Se por engano o leitor abriu limpeza.html com QR Code de Ronda / Sanitário / Bebedouro, redirecionar imediatamente
@@ -951,8 +1483,13 @@
         }
       }
 
-      if (urlModo === 'problema' || urlModo === 'ocorrencia') {
+      atualizarUIServicosSelecionados();
+
+      const urlModoLower = String(urlModo || '').trim().toLowerCase();
+      if (urlModoLower === 'problema' || urlModoLower === 'ocorrencia') {
         trocarModoLimpeza('problema');
+      } else if (urlModoLower === 'plaquinha' || urlModoLower === 'auditoria' || urlModoLower === 'historico') {
+        trocarModoLimpeza('plaquinha');
       }
 
       if (urlCasaId && urlCasaId.startsWith('bloco_')) {
@@ -965,8 +1502,167 @@
         aplicarDadosBlocoAlojamento(urlBloco.replace(/^bloco_/i, ''));
       } else {
         carregarCasa(urlCasaId);
+        if (!urlCasaId && urlTipoLocalSolicitado === 'alojamento') {
+          alternarTipoSelecaoManual('alojamento');
+        }
       }
     });
+
+    function atualizarVisibilidadeCardLocal(mostrar) {
+      const card = document.getElementById('cardStatusLocalEscaneado');
+      if (!card) return;
+      card.classList.toggle('hidden', !mostrar);
+    }
+
+    function resetarLocalNaoSelecionado(tipoPreferido = 'casa') {
+      casaCarregada = null;
+      const inpCasaId = document.getElementById('inputCasaId');
+      const inpCasaNome = document.getElementById('inputCasaNome');
+      const inpTipoLocal = document.getElementById('inputTipoLocal');
+      const inpQuartoId = document.getElementById('inputQuartoId');
+      const inpQuartoNum = document.getElementById('inputQuartoNumero');
+      const inpBloco = document.getElementById('inputBlocoNome');
+
+      if (inpCasaId) inpCasaId.value = '';
+      if (inpCasaNome) inpCasaNome.value = '';
+      if (inpTipoLocal) inpTipoLocal.value = tipoPreferido === 'alojamento' ? 'alojamento' : 'casa';
+      if (inpQuartoId) inpQuartoId.value = '';
+      if (inpQuartoNum) inpQuartoNum.value = '';
+      if (inpBloco) inpBloco.value = '';
+
+      const lblTipo = document.getElementById('labelTipoUnidade');
+      const dispNome = document.getElementById('displayCasaNome');
+      const dispEnd = document.getElementById('displayCasaEndereco');
+      const icone = document.getElementById('iconeUnidade');
+      const badgeQr = document.getElementById('badgeQrIdentificado');
+      const btnTrocar = document.getElementById('btnTrocarLocalManual');
+      const contSel = document.getElementById('containerSelecaoCasa');
+
+      if (tipoPreferido === 'alojamento') {
+        if (lblTipo) lblTipo.textContent = 'Alojamento do Canteiro';
+        if (dispNome) dispNome.textContent = 'Informe o Quarto Abaixo';
+        if (dispEnd) dispEnd.innerHTML = '<i class="fa-solid fa-building-user text-sky-400"></i> Escolha o bloco e digite o número do quarto:';
+        if (icone) icone.className = 'fa-solid fa-bed';
+      } else {
+        if (lblTipo) lblTipo.textContent = 'Unidade para Atendimento';
+        if (dispNome) dispNome.textContent = 'Selecione o Local Abaixo';
+        if (dispEnd) dispEnd.innerHTML = '<i class="fa-solid fa-circle-info text-amber-400"></i> Escolha a residência ou quarto que está atendendo:';
+        if (icone) icone.className = 'fa-solid fa-house';
+      }
+
+      if (badgeQr) badgeQr.classList.add('hidden');
+      if (btnTrocar) btnTrocar.classList.add('hidden');
+      if (contSel) contSel.classList.remove('hidden');
+      atualizarVisibilidadeCardLocal(false);
+    }
+
+    function normalizarTextoBusca(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    }
+
+    function escapeHtmlAttr(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderizarOpcoesCasasManual(termoFiltro) {
+      const selEl = document.getElementById('selectCasaManual');
+      const contEl = document.getElementById('contadorCasasFiltradas');
+      const inputBusca = document.getElementById('inputBuscaCasaManual');
+      const btnLimpar = document.getElementById('btnLimparBuscaCasa');
+      if (!selEl) return;
+
+      const termoAtual = typeof termoFiltro === 'string'
+        ? termoFiltro
+        : (inputBusca ? inputBusca.value : '');
+      const termoNorm = normalizarTextoBusca(termoAtual);
+
+      if (btnLimpar) {
+        btnLimpar.classList.toggle('hidden', !termoAtual.trim());
+      }
+
+      const todas = Array.isArray(listaCasasDisponiveis) ? listaCasasDisponiveis : [];
+      const ordenadas = [...todas].sort((a, b) =>
+        String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR', { numeric: true })
+      );
+      const filtradas = termoNorm
+        ? ordenadas.filter(c => {
+            const alvo = normalizarTextoBusca(`${c.nome || ''} ${c.endereco || ''} ${c.bairro || ''} ${c.cep || ''} ${c.id || ''}`);
+            return alvo.includes(termoNorm);
+          })
+        : ordenadas;
+
+      const valorAnterior = selEl.value || (casaCarregada ? casaCarregada.id : '');
+
+      if (todas.length === 0) {
+        selEl.innerHTML = '<option value="">Carregando lista de casas...</option>';
+        if (contEl) contEl.textContent = '';
+        return;
+      }
+
+      if (filtradas.length === 0) {
+        selEl.innerHTML = '<option value="">Nenhuma casa encontrada para este filtro...</option>';
+        if (contEl) contEl.textContent = `0 de ${todas.length}`;
+        return;
+      }
+
+      const labelPadrao = termoNorm
+        ? `Selecione uma casa (${filtradas.length} encontrada${filtradas.length > 1 ? 's' : ''})...`
+        : 'Selecione uma casa...';
+
+      selEl.innerHTML = `<option value="">${labelPadrao}</option>` +
+        filtradas.map(c => {
+          const endResumo = [c.endereco, c.bairro].filter(Boolean).join(' • ');
+          const rotulo = endResumo ? `${c.nome || c.id} — ${endResumo}` : (c.nome || c.id);
+          return `<option value="${escapeHtmlAttr(c.id)}">${escapeHtmlAttr(rotulo)}</option>`;
+        }).join('');
+
+      if (valorAnterior && filtradas.some(c => c.id === valorAnterior)) {
+        selEl.value = valorAnterior;
+      }
+
+      if (contEl) {
+        contEl.textContent = termoNorm
+          ? `${filtradas.length} de ${todas.length}`
+          : `${todas.length} casa${todas.length > 1 ? 's' : ''}`;
+      }
+    }
+
+    function filtrarListaCasasManual(termo) {
+      renderizarOpcoesCasasManual(termo);
+    }
+
+    function limparBuscaCasaManual() {
+      const inputBusca = document.getElementById('inputBuscaCasaManual');
+      if (inputBusca) {
+        inputBusca.value = '';
+        inputBusca.focus();
+      }
+      renderizarOpcoesCasasManual('');
+    }
+
+    function abrirTrocaLocalManual() {
+      const contSel = document.getElementById('containerSelecaoCasa');
+      if (contSel) contSel.classList.remove('hidden');
+      const btnTrocar = document.getElementById('btnTrocarLocalManual');
+      if (btnTrocar) btnTrocar.classList.add('hidden');
+      const tipoAtual = document.getElementById('inputTipoLocal')?.value || 'casa';
+      if (tipoAtual === 'casa') {
+        const inputBusca = document.getElementById('inputBuscaCasaManual');
+        if (inputBusca) inputBusca.focus();
+      } else {
+        const inputQ = document.getElementById('inputQuartoManualNum');
+        if (inputQ) inputQ.focus();
+      }
+    }
 
     function aplicarDadosBlocoAlojamento(blocoNome) {
       document.getElementById('inputTipoLocal').value = 'alojamento';
@@ -980,6 +1676,12 @@
       document.getElementById('iconeUnidade').className = 'fa-solid fa-hotel';
       document.getElementById('badgeQrIdentificado').classList.remove('hidden');
       document.getElementById('badgeQrIdentificado').innerHTML = `<i class="fa-solid fa-qrcode mr-1"></i> QR Bloco Ativo`;
+      const btnTrocar = document.getElementById('btnTrocarLocalManual');
+      if (btnTrocar) btnTrocar.classList.add('hidden');
+
+      const elIdent = document.getElementById('plaquinhaIdentificacaoAparelho');
+      if (elIdent) elIdent.textContent = String(blocoNome).toUpperCase();
+      atualizarVisibilidadeCardLocal(true);
       
       document.getElementById('boxComodoOcorrencia').classList.add('hidden');
       document.getElementById('boxQuartoOcorrenciaAlojamento').classList.remove('hidden');
@@ -993,7 +1695,7 @@
       if (input) input.value = 'Todos (Bloco Inteiro)';
     }
 
-    function aplicarDadosQuartoAlojamento(quartoId, quartoNum, blocoNome) {
+    function aplicarDadosQuartoAlojamento(quartoId, quartoNum, blocoNome, pularBuscaHistorico = false) {
       const idLimpo = String(quartoId || '').replace(/^quarto_/i, '').trim();
       const numLimpo = String(quartoNum || idLimpo).replace(/^quarto_/i, '').trim();
       const idUnificado = `quarto_${idLimpo}`;
@@ -1014,36 +1716,78 @@
       document.getElementById('boxQuartoOcorrenciaAlojamento').classList.add('hidden');
       document.getElementById('boxQuartoAtendidoLimpeza').classList.add('hidden');
       document.getElementById('containerSelecaoCasa').classList.add('hidden');
-      document.getElementById('badgeQrIdentificado').classList.remove('hidden');
-      carregarHistoricoPlaquinhaLimpeza(idUnificado, idLimpo, blocoNome);
+      document.getElementById('badgeQrIdentificado').classList.toggle('hidden', !veioDeQrCodeUnidade);
+      const btnTrocar = document.getElementById('btnTrocarLocalManual');
+      if (btnTrocar) btnTrocar.classList.add('hidden');
+
+      const elIdent = document.getElementById('plaquinhaIdentificacaoAparelho');
+      if (elIdent) elIdent.textContent = nomeFormatado.toUpperCase();
+      atualizarVisibilidadeCardLocal(true);
+
+      if (!pularBuscaHistorico) {
+        carregarHistoricoPlaquinhaLimpeza(idUnificado, idLimpo, blocoNome);
+      }
     }
 
     function alternarTipoSelecaoManual(tipo) {
+      if (modoAtual === 'limpeza' && senhaLiberadaNestaSessao && perfilAtualLimpeza) {
+        const podeCasa = usuarioPodeCasas(perfilAtualLimpeza);
+        const podeAloj = usuarioPodeAlojamentos(perfilAtualLimpeza);
+        if (tipo === 'alojamento' && !podeAloj && podeCasa) tipo = 'casa';
+        if (tipo === 'casa' && !podeCasa && podeAloj) tipo = 'alojamento';
+      }
+
       const btnCasa = document.getElementById('btnFiltroSelCasa');
       const btnQuarto = document.getElementById('btnFiltroSelQuarto');
       const boxCasa = document.getElementById('boxSelectCasaManual');
       const boxQuarto = document.getElementById('boxSelectQuartoManual');
 
       if (tipo === 'alojamento') {
-        btnQuarto.className = "py-1.5 px-2 rounded-lg text-[11px] font-bold bg-teal-600 text-white transition";
-        btnCasa.className = "py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition";
-        boxCasa.classList.add('hidden');
-        boxQuarto.classList.remove('hidden');
-        aplicarQuartoManual();
+        if (btnQuarto) btnQuarto.className = `${btnQuarto.classList.contains('hidden') ? 'hidden ' : ''}py-1.5 px-2 rounded-lg text-[11px] font-bold bg-teal-600 text-white transition`;
+        if (btnCasa) btnCasa.className = `${btnCasa.classList.contains('hidden') ? 'hidden ' : ''}py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition`;
+        if (boxCasa) boxCasa.classList.add('hidden');
+        if (boxQuarto) boxQuarto.classList.remove('hidden');
+        const numAtual = (document.getElementById('inputQuartoManualNum')?.value || '').trim();
+        if (numAtual) {
+          aplicarQuartoManual();
+        } else {
+          resetarLocalNaoSelecionado('alojamento');
+        }
       } else {
-        btnCasa.className = "py-1.5 px-2 rounded-lg text-[11px] font-bold bg-teal-600 text-white transition";
-        btnQuarto.className = "py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition";
-        boxQuarto.classList.add('hidden');
-        boxCasa.classList.remove('hidden');
+        if (btnCasa) btnCasa.className = `${btnCasa.classList.contains('hidden') ? 'hidden ' : ''}py-1.5 px-2 rounded-lg text-[11px] font-bold bg-teal-600 text-white transition`;
+        if (btnQuarto) btnQuarto.className = `${btnQuarto.classList.contains('hidden') ? 'hidden ' : ''}py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition`;
+        if (boxQuarto) boxQuarto.classList.add('hidden');
+        if (boxCasa) boxCasa.classList.remove('hidden');
+        const casaSelId = document.getElementById('selectCasaManual')?.value || '';
+        if (casaSelId) {
+          selecionarCasaManual(casaSelId);
+        } else {
+          resetarLocalNaoSelecionado('casa');
+        }
       }
     }
 
     function aplicarQuartoManual() {
-      const bloco = document.getElementById('selectBlocoManual').value || 'Bloco 1';
-      const num = (document.getElementById('inputQuartoManualNum').value || '').trim();
-      if (!num) return;
-      aplicarDadosQuartoAlojamento(`${bloco}_${num}`, num, bloco);
+      const bloco = document.getElementById('selectBlocoManual')?.value || 'Bloco 1';
+      const num = (document.getElementById('inputQuartoManualNum')?.value || '').trim();
+      if (!num) {
+        if (timerHistoricoQuartoManual) {
+          clearTimeout(timerHistoricoQuartoManual);
+          timerHistoricoQuartoManual = null;
+        }
+        resetarLocalNaoSelecionado('alojamento');
+        return;
+      }
+      aplicarDadosQuartoAlojamento(`${bloco}_${num}`, num, bloco, true);
       document.getElementById('containerSelecaoCasa').classList.remove('hidden');
+      const badgeQr = document.getElementById('badgeQrIdentificado');
+      if (badgeQr) badgeQr.classList.add('hidden');
+
+      if (timerHistoricoQuartoManual) clearTimeout(timerHistoricoQuartoManual);
+      const idLimpo = `${bloco}_${num}`;
+      timerHistoricoQuartoManual = setTimeout(() => {
+        carregarHistoricoPlaquinhaLimpeza(`quarto_${idLimpo}`, idLimpo, bloco);
+      }, 350);
     }
 
     function carregarCasa(casaId) {
@@ -1084,18 +1828,10 @@
       if (casaCarregada) {
         aplicarDadosCasa(casaCarregada);
       } else {
-        document.getElementById('displayCasaNome').textContent = 'Selecione o Local Abaixo';
-        document.getElementById('displayCasaEndereco').innerHTML = '<i class="fa-solid fa-circle-info text-amber-400"></i> Escolha a residência ou quarto que está atendendo:';
-        document.getElementById('containerSelecaoCasa').classList.remove('hidden');
-        document.getElementById('badgeQrIdentificado').classList.add('hidden');
+        resetarLocalNaoSelecionado('casa');
       }
 
-      const selEl = document.getElementById('selectCasaManual');
-      if (selEl && listaCasasDisponiveis.length > 0) {
-        selEl.innerHTML = '<option value="">Selecione uma casa...</option>' + 
-          listaCasasDisponiveis.map(c => `<option value="${c.id}">${c.nome} - ${c.endereco || ''}</option>`).join('');
-        if (casaCarregada) selEl.value = casaCarregada.id;
-      }
+      renderizarOpcoesCasasManual();
 
       // Sincronização em segundo plano (background) com Firestore
       if (firestoreDb && navigator.onLine) {
@@ -1106,6 +1842,7 @@
             if (remotas.length > 0) {
               listaCasasDisponiveis = remotas;
               localStorage.setItem('casas_cidade_cache', JSON.stringify(listaCasasDisponiveis));
+              renderizarOpcoesCasasManual();
               if (casaId) {
                 const atualizada = remotas.find(c => c.id === casaId);
                 if (atualizada) {
@@ -1138,11 +1875,19 @@
       `;
       document.getElementById('iconeUnidade').className = 'fa-solid fa-house';
       document.getElementById('boxComodoOcorrencia').classList.remove('hidden');
+      document.getElementById('boxQuartoOcorrenciaAlojamento').classList.add('hidden');
+      document.getElementById('boxQuartoAtendidoLimpeza').classList.add('hidden');
       document.getElementById('containerSelecaoCasa').classList.add('hidden');
-      document.getElementById('badgeQrIdentificado').classList.remove('hidden');
+      document.getElementById('badgeQrIdentificado').classList.toggle('hidden', !veioDeQrCodeUnidade);
+      const btnTrocar = document.getElementById('btnTrocarLocalManual');
+      if (btnTrocar) btnTrocar.classList.toggle('hidden', veioDeQrCodeUnidade);
 
       const selEl = document.getElementById('selectCasaManual');
       if (selEl) selEl.value = c.id;
+
+      const elIdent = document.getElementById('plaquinhaIdentificacaoAparelho');
+      if (elIdent) elIdent.textContent = String(c.nome || 'Residência').toUpperCase();
+      atualizarVisibilidadeCardLocal(true);
 
       if (typeof carregarHistoricoPlaquinhaLimpeza === 'function') {
         carregarHistoricoPlaquinhaLimpeza(c.id, null, null);
@@ -1179,6 +1924,10 @@
     }
 
     function selecionarCasaManual(id) {
+      if (!id) {
+        resetarLocalNaoSelecionado('casa');
+        return;
+      }
       const c = listaCasasDisponiveis.find(x => x.id === id);
       if (c) {
         casaCarregada = c;
@@ -1186,18 +1935,179 @@
       }
     }
 
-    function escolherTipoServico(tipo) {
-      document.getElementById('inputTipo').value = tipo;
-      const cardRotina = document.getElementById('cardTipoRotina');
-      const cardAr = document.getElementById('cardTipoAr');
-
-      if (tipo === 'rotina') {
-        cardRotina.className = 'tipo-card active cursor-pointer border-2 border-teal-500 bg-teal-950/20 rounded-xl p-3 flex flex-col items-center text-center transition select-none';
-        cardAr.className = 'tipo-card cursor-pointer border-2 border-slate-700 bg-slate-900/60 rounded-xl p-3 flex flex-col items-center text-center transition select-none opacity-80 hover:opacity-100';
+    function toggleChipTrocaReparo(btn, nomeItem) {
+      if (!nomeItem) return;
+      if (itensTrocaSelecionados.has(nomeItem)) {
+        itensTrocaSelecionados.delete(nomeItem);
+        if (btn) btn.classList.remove('active');
       } else {
-        cardRotina.className = 'tipo-card cursor-pointer border-2 border-slate-700 bg-slate-900/60 rounded-xl p-3 flex flex-col items-center text-center transition select-none opacity-80 hover:opacity-100';
-        cardAr.className = 'tipo-card active cursor-pointer border-2 border-sky-500 bg-sky-950/20 rounded-xl p-3 flex flex-col items-center text-center transition select-none';
+        itensTrocaSelecionados.add(nomeItem);
+        if (btn) btn.classList.add('active');
       }
+      dispararFeedbackTati('scan');
+    }
+
+    function limparDetalhesTrocaReparo() {
+      itensTrocaSelecionados.clear();
+      document.querySelectorAll('.chip-troca-item').forEach(el => el.classList.remove('active'));
+      const inpExtra = document.getElementById('inputItemTrocadoExtra');
+      if (inpExtra) inpExtra.value = '';
+    }
+
+    function toggleServicoRealizado(chave) {
+      if (!SERVICOS_DISPONIVEIS.some(s => s.key === chave)) return;
+      const avisoEl = document.getElementById('avisoMinimoServico');
+
+      if (servicosSelecionados.has(chave)) {
+        if (servicosSelecionados.size <= 1) {
+          dispararFeedbackTati('alerta');
+          if (avisoEl) {
+            avisoEl.classList.remove('hidden');
+            if (timerAvisoMinimoServico) clearTimeout(timerAvisoMinimoServico);
+            timerAvisoMinimoServico = setTimeout(() => {
+              avisoEl.classList.add('hidden');
+            }, 2600);
+          }
+          return;
+        }
+        servicosSelecionados.delete(chave);
+      } else {
+        servicosSelecionados.add(chave);
+      }
+
+      if (avisoEl) avisoEl.classList.add('hidden');
+      dispararFeedbackTati('scan');
+      atualizarUIServicosSelecionados();
+    }
+
+    function escolherTipoServico(tipo) {
+      const chaveValida = SERVICOS_DISPONIVEIS.some(s => s.key === tipo) ? tipo : 'rotina';
+      servicosSelecionados = new Set([chaveValida]);
+      const avisoEl = document.getElementById('avisoMinimoServico');
+      if (avisoEl) avisoEl.classList.add('hidden');
+      atualizarUIServicosSelecionados();
+    }
+
+    function atualizarEstiloSubtipoAr() {
+      const rad = document.querySelector('input[name="subtipo_ar"]:checked');
+      const val = rad ? rad.value : 'filtro';
+      document.querySelectorAll('[data-subtipo-label]').forEach(lbl => {
+        const isSelected = lbl.getAttribute('data-subtipo-label') === val;
+        lbl.className = isSelected
+          ? 'cursor-pointer p-2.5 rounded-xl border border-sky-500/60 bg-sky-950/40 flex items-center gap-2 text-xs font-bold text-white hover:bg-sky-900/40 transition'
+          : 'cursor-pointer p-2.5 rounded-xl border border-slate-700 bg-slate-950/40 flex items-center gap-2 text-xs font-bold text-white hover:bg-sky-900/40 transition';
+      });
+    }
+
+    function atualizarUIServicosSelecionados() {
+      if (servicosSelecionados.size === 0) {
+        servicosSelecionados.add('rotina');
+      }
+
+      SERVICOS_DISPONIVEIS.forEach(s => {
+        const ativo = servicosSelecionados.has(s.key);
+        const card = document.getElementById(s.cardId);
+        const check = document.getElementById(s.checkId);
+        if (card) {
+          card.setAttribute('aria-checked', ativo ? 'true' : 'false');
+          card.className = ativo ? s.activeCardClass : INACTIVE_SERVICO_CARD_CLASS;
+        }
+        if (check) {
+          check.className = ativo ? s.activeCheckClass : INACTIVE_SERVICO_CHECK_CLASS;
+        }
+      });
+
+      const temAr = servicosSelecionados.has('ar_condicionado');
+      const temTroca = servicosSelecionados.has('manutencao');
+      const inputTipo = document.getElementById('inputTipo');
+      if (inputTipo) {
+        inputTipo.value = temAr ? 'ar_condicionado' : 'rotina';
+      }
+
+      const boxSubtipoAr = document.getElementById('boxSubtipoAr');
+      if (boxSubtipoAr) {
+        boxSubtipoAr.classList.toggle('hidden', !temAr);
+      }
+      if (temAr) {
+        atualizarEstiloSubtipoAr();
+      }
+
+      const boxTroca = document.getElementById('boxDetalheTrocaReparo');
+      if (boxTroca) {
+        boxTroca.classList.toggle('hidden', !temTroca);
+      }
+
+      const qtd = servicosSelecionados.size;
+      const contEl = document.getElementById('contadorServicosSelecionados');
+      if (contEl) {
+        contEl.innerHTML = `<i class="fa-solid fa-check-double text-[9px]"></i> <span>${qtd} ${qtd === 1 ? 'serviço selecionado' : 'serviços selecionados'}</span>`;
+        contEl.className = qtd > 1
+          ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 whitespace-nowrap'
+          : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-teal-500/20 text-teal-300 border border-teal-500/40 whitespace-nowrap';
+      }
+    }
+
+    function obterResumoServicosSelecionados() {
+      if (servicosSelecionados.size === 0) {
+        servicosSelecionados.add('rotina');
+      }
+      const temAr = servicosSelecionados.has('ar_condicionado');
+      let subtipoAr = '';
+      if (temAr) {
+        const rad = document.querySelector('input[name="subtipo_ar"]:checked');
+        const val = rad ? rad.value : 'filtro';
+        subtipoAr = (val === 'filtro' || val === 'total' || val === 'corretiva') ? val : 'filtro';
+      }
+
+      const subtipoTexto = subtipoAr === 'total'
+        ? 'Higienização Total'
+        : (subtipoAr === 'corretiva' ? 'Corretiva / Reparo' : 'Limpeza de Filtro');
+
+      const nomes = [];
+      SERVICOS_DISPONIVEIS.forEach(s => {
+        if (!servicosSelecionados.has(s.key)) return;
+        if (s.key === 'ar_condicionado') {
+          nomes.push(`Ar-Condicionado (${subtipoTexto})`);
+        } else if (s.key === 'manutencao') {
+          const itensLista = Array.from(itensTrocaSelecionados);
+          const extraTxt = (document.getElementById('inputItemTrocadoExtra')?.value || '').trim();
+          let detalheTroca = '';
+          if (itensLista.length > 0 && extraTxt) {
+            detalheTroca = `${itensLista.join(', ')} — ${extraTxt}`;
+          } else if (itensLista.length > 0) {
+            detalheTroca = itensLista.join(', ');
+          } else if (extraTxt) {
+            detalheTroca = extraTxt;
+          }
+          nomes.push(detalheTroca ? `Troca / Reparo (${detalheTroca})` : s.nome);
+        } else {
+          nomes.push(s.nome);
+        }
+      });
+
+      const tipoFirestore = temAr ? 'ar_condicionado' : 'rotina';
+      const precisaPrefixo = servicosSelecionados.size > 1 ||
+        servicosSelecionados.has('enxoval') ||
+        servicosSelecionados.has('manutencao');
+
+      let descTipo = nomes.join(' + ');
+      if (servicosSelecionados.size === 1) {
+        if (servicosSelecionados.has('rotina')) {
+          descTipo = 'Limpeza / Faxina Geral';
+        } else if (temAr) {
+          if (subtipoAr === 'filtro') descTipo = 'Limpeza de Filtro de Ar';
+          else if (subtipoAr === 'total') descTipo = 'Higienização Total de Ar (Ciclo 30d)';
+          else if (subtipoAr === 'corretiva') descTipo = 'Manutenção Corretiva de Ar';
+        }
+      }
+
+      return {
+        tipoFirestore,
+        subtipoAr,
+        nomes,
+        precisaPrefixo,
+        descTipo
+      };
     }
 
     function escolherAvaliacao(btn, valor) {
@@ -1235,16 +2145,24 @@
         salvarOcorrenciaLocalPublica(null, 'app');
       } else {
         const formLimp = document.getElementById('formLimpeza');
-        if (formLimp && !formLimp.classList.contains('hidden')) {
+        if (senhaLiberadaNestaSessao && formLimp && !formLimp.classList.contains('hidden')) {
           salvarLimpezaPublica();
         } else {
-          validarSenhaEquipe();
+          const boxAuth = document.getElementById('containerSenhaLimpeza');
+          if (boxAuth) boxAuth.scrollIntoView({ behavior: 'smooth' });
         }
       }
     }
 
     async function salvarLimpezaPublica(e) {
       if (e) e.preventDefault();
+
+      if (!senhaLiberadaNestaSessao || !perfilAtualLimpeza) {
+        dispararFeedbackTati('alerta');
+        alert('Faça login com sua conta de campo autorizada para registrar a limpeza.');
+        atualizarVisibilidadeModo();
+        return;
+      }
 
       // Proteção anti-duplo clique (debounce)
       if (isSubmetendoLimpeza) return;
@@ -1257,7 +2175,7 @@
       let quartoNumero = document.getElementById('inputQuartoNumero').value || '';
       const blocoNome = document.getElementById('inputBlocoNome').value || '';
       const tipo = document.getElementById('inputTipo').value || 'rotina';
-      const responsavel = (document.getElementById('inputResponsavel')?.value || '').trim();
+      const responsavel = ((perfilAtualLimpeza && (perfilAtualLimpeza.nome || perfilAtualLimpeza.username)) || document.getElementById('inputResponsavel')?.value || '').trim();
       const data = document.getElementById('inputData')?.value || getDataHojeLocal();
       const hora = document.getElementById('inputHora')?.value || getHoraAgoraLocal();
       const avaliacao = document.getElementById('inputAvaliacao')?.value || 'Excelente / Tudo Limpo';
@@ -1305,35 +2223,40 @@
       const agora = new Date();
       const protocolo = 'LIMP-' + Math.floor(100000 + Math.random() * 900000);
       const dataHoraStr = `${data}T${hora}:00`;
-      let subtipoAr = '';
-      if (tipo === 'ar_condicionado') {
-        const rad = document.querySelector('input[name="subtipo_ar"]:checked');
-        subtipoAr = rad ? rad.value : 'filtro';
+      const resumoServicos = obterResumoServicosSelecionados();
+      const tipoFinal = resumoServicos.tipoFirestore; // estritamente 'ar_condicionado' ou 'rotina'
+      const subtipoAr = resumoServicos.subtipoAr; // 'filtro' | 'total' | 'corretiva' quando ar, senão ''
+      const descTipo = resumoServicos.descTipo;
+
+      // Garantir compatibilidade estrita com firestore.rules (vLm: observacoes <= 1500 chars)
+      let observacoesFinal = observacoes;
+      if (resumoServicos.precisaPrefixo) {
+        const prefixoServicos = `[Serviços: ${resumoServicos.nomes.join(' + ')}]`;
+        observacoesFinal = observacoes ? `${prefixoServicos} ${observacoes}` : prefixoServicos;
       }
-      let descTipo = tipo === 'rotina' ? 'Limpeza de Rotina (Diária)' : 'Higienização de Ar Condicionado';
-      if (subtipoAr === 'filtro') descTipo = 'Limpeza de Filtro de Ar';
-      else if (subtipoAr === 'total') descTipo = 'Higienização Total de Ar (Ciclo 30d)';
-      else if (subtipoAr === 'corretiva') descTipo = 'Manutenção Corretiva de Ar';
+      if (observacoesFinal.length > 1500) {
+        observacoesFinal = observacoesFinal.slice(0, 1500);
+      }
 
       const registro = {
         id: protocolo,
-        casa_id: casaId,
-        casa_nome: casaNome,
-        tipo_local: tipoLocal,
-        quarto_id: quartoId ? String(quartoId) : '',
-        quarto_numero: quartoNumero ? String(quartoNumero) : '',
-        bloco_nome: blocoNome || '',
-        tipo: tipo,
+        casa_id: String(casaId).slice(0, 150),
+        casa_nome: String(casaNome).slice(0, 250),
+        tipo_local: String(tipoLocal).slice(0, 100),
+        quarto_id: quartoId ? String(quartoId).slice(0, 120) : '',
+        quarto_numero: quartoNumero ? String(quartoNumero).slice(0, 250) : '',
+        bloco_nome: blocoNome ? String(blocoNome).slice(0, 100) : '',
+        tipo: tipoFinal,
         subtipo: subtipoAr,
-        data: data,
-        hora: hora,
-        data_hora: dataHoraStr,
-        responsavel: responsavel,
-        avaliacao: avaliacao || 'Normal',
-        observacoes: observacoes || '',
+        data: String(data).slice(0, 150),
+        hora: String(hora).slice(0, 100),
+        data_hora: String(dataHoraStr).slice(0, 100),
+        responsavel: String(responsavel).slice(0, 150),
+        avaliacao: String(avaliacao || 'Normal').slice(0, 120),
+        observacoes: observacoesFinal,
         origem: 'QR Code (Equipe Autenticada)',
         criado_em: agora.toISOString(),
-        criado_por: responsavel
+        criado_por: String(responsavel).slice(0, 150)
       };
 
       try {
@@ -1360,14 +2283,14 @@
             try {
               const logId = 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
               const logObj = {
-                id: logId,
-                data_hora: `${formatarDataSeguraBR(data)} ${hora}`,
+                id: String(logId).slice(0, 80),
+                data_hora: `${formatarDataSeguraBR(data)} ${hora}`.slice(0, 80),
                 timestamp: agora.toISOString(),
-                usuario: String(responsavel),
+                usuario: String(responsavel).slice(0, 150),
                 modulo: tipoLocal === 'alojamento' ? 'alojamentos' : 'casas',
                 acao: 'LIMPEZA',
-                entidade: String(casaNome),
-                detalhes: `${descTipo} realizada por ${responsavel} via QR Code. Estado: ${avaliacao}. Obs: ${observacoes || 'Nenhuma'}`
+                entidade: String(casaNome).slice(0, 200),
+                detalhes: `${descTipo} realizada por ${responsavel} via QR Code. Estado: ${avaliacao}. Obs: ${observacoesFinal || 'Nenhuma'}`.slice(0, 2000)
               };
               firestoreDb.collection('auditoria_logs').doc(logId).set(logObj).catch(() => {});
             } catch (err) {}
@@ -1419,6 +2342,7 @@
         if (formLimp) formLimp.classList.add('hidden');
         const telaSuc = document.getElementById('telaSucesso');
         if (telaSuc) telaSuc.classList.remove('hidden');
+        atualizarVisibilidadeModo();
 
         dispararFeedbackTati('sucesso');
         atualizarBarraStatusConexao();
@@ -1675,6 +2599,7 @@
 
       document.getElementById('formOcorrenciaLocal').classList.add('hidden');
       document.getElementById('telaSucessoProblema').classList.remove('hidden');
+      atualizarVisibilidadeModo();
 
       btnApp.disabled = false;
       btnZap.disabled = false;
@@ -1688,52 +2613,147 @@
       document.getElementById('inputData').value = getDataHojeLocal(agora);
       document.getElementById('inputHora').value = agora.toTimeString().slice(0, 5);
       document.getElementById('inputObservacoes').value = '';
-      escolherTipoServico('ar_condicionado');
+      limparDetalhesTrocaReparo();
+      escolherTipoServico('rotina');
 
       const btn = document.getElementById('btnConfirmar');
       btn.disabled = false;
       btn.innerHTML = '<i class="fa-solid fa-check text-base mr-1"></i><span>Confirmar Registro de Limpeza</span>';
 
+      aplicarPerfilOperadorLimpeza(perfilAtualLimpeza);
       document.getElementById('telaSucesso').classList.add('hidden');
-      document.getElementById('formLimpeza').classList.remove('hidden');
+      atualizarVisibilidadeModo();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function novaOcorrenciaReset() {
       document.getElementById('inputDescricaoOcorrencia').value = '';
       document.getElementById('telaSucessoProblema').classList.add('hidden');
-      document.getElementById('formOcorrenciaLocal').classList.remove('hidden');
+      atualizarVisibilidadeModo();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   
     // ========================================================
     // PLAQUINHA DIGITAL DE MANUTENÇÃO & HIGIENIZAÇÃO (GEL)
     // ========================================================
-    let abaPlaquinhaAtual = 'ar'; // 'ar' ou 'rotina'
+    let abaPlaquinhaAtual = 'todos'; // 'todos' | 'ar' | 'limpeza' | 'enxoval' | 'troca'
     let historicoPlaquinhaAtual = [];
 
-    function alternarAbaPlaquinha(aba) {
-      abaPlaquinhaAtual = aba;
-      const tabAr = document.getElementById('tabPlaquinhaAr');
-      const tabRotina = document.getElementById('tabPlaquinhaRotina');
-      const tit = document.getElementById('plaquinhaTituloEquipamento');
+    function normalizarNumeroQuartoComparacao(val) {
+      const s = String(val || '').replace(/^quarto_/i, '').trim().toLowerCase();
+      if (!s) return '';
+      return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s;
+    }
 
-      if (aba === 'ar') {
-        if (tabAr) {
-          tabAr.className = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-black transition flex items-center justify-center gap-1.5 bg-blue-600 text-white shadow-xs';
+    function normalizarBlocoComparacao(val) {
+      return normalizarTextoBusca(String(val || '').replace(/^bloco_/i, ''));
+    }
+
+    function registroPertenceAoLocal(reg, alvo) {
+      if (!reg || !alvo) return false;
+      const rCasaId = String(reg.casa_id || '').trim();
+      const rQuartoId = String(reg.quarto_id || '').replace(/^quarto_/i, '').trim();
+      const rQuartoNumNorm = normalizarNumeroQuartoComparacao(reg.quarto_numero || rQuartoId);
+      const rBlocoNorm = normalizarBlocoComparacao(reg.bloco_nome || '');
+
+      if (alvo.isQuarto) {
+        if (alvo.casaId && rCasaId && rCasaId === alvo.casaId) return true;
+        if (alvo.quartoId && rQuartoId && rQuartoId === alvo.quartoId) return true;
+        if (alvo.quartoNumNorm && rQuartoNumNorm && rQuartoNumNorm === alvo.quartoNumNorm) {
+          if (!alvo.blocoNorm || !rBlocoNorm || rBlocoNorm === alvo.blocoNorm) return true;
         }
-        if (tabRotina) {
-          tabRotina.className = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-black transition flex items-center justify-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300';
-        }
-        if (tit) tit.textContent = 'CONTROLE DE MANUTENÇÃO DE AR CONDICIONADO';
+        return false;
+      }
+
+      if (alvo.isBloco) {
+        if (alvo.casaId && rCasaId === alvo.casaId) return true;
+        if (alvo.blocoNorm && rBlocoNorm && rBlocoNorm === alvo.blocoNorm) return true;
+        return false;
+      }
+
+      if (alvo.casaId && rCasaId && rCasaId === alvo.casaId) return true;
+      return false;
+    }
+
+    function parseServicosEObservacao(reg) {
+      const obsRaw = String(reg?.observacoes || '').trim();
+      const matchPref = obsRaw.match(/^\[Serviços:\s*([^\]]+)\]\s*(.*)$/i);
+      const servicosItens = [];
+      let obsLimpa = obsRaw;
+
+      if (matchPref) {
+        const partes = matchPref[1].split(/\s*\+\s*/).map(p => p.trim()).filter(Boolean);
+        servicosItens.push(...partes);
+        obsLimpa = String(matchPref[2] || '').trim();
+      } else if (reg?.tipo === 'ar_condicionado') {
+        if (reg.subtipo === 'total') servicosItens.push('Ar-Condicionado (Higienização Total)');
+        else if (reg.subtipo === 'corretiva') servicosItens.push('Ar-Condicionado (Corretiva / Reparo)');
+        else servicosItens.push('Ar-Condicionado (Limpeza de Filtro)');
       } else {
-        if (tabAr) {
-          tabAr.className = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-black transition flex items-center justify-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300';
+        servicosItens.push('Limpeza / Faxina Geral');
+      }
+
+      const txtTudo = (servicosItens.join(' ') + ' ' + obsLimpa).toLowerCase();
+      const temAr = reg?.tipo === 'ar_condicionado' || servicosItens.some(s => /ar-condicionado|\bar\b/i.test(s));
+      const temLimpeza = reg?.tipo === 'rotina' && (servicosItens.some(s => /limpeza|faxina/i.test(s)) || !matchPref);
+      const temEnxoval = servicosItens.some(s => /enxoval|len[çc]ol|toalha/i.test(s)) || /enxoval/i.test(txtTudo);
+      const temTroca = servicosItens.some(s => /troca\s*\/\s*reparo|reparo|pe[çc]a|l[âa]mpada|torneira|fechadura/i.test(s)) || reg?.subtipo === 'corretiva';
+
+      return { servicosItens, obsLimpa, temAr, temLimpeza, temEnxoval, temTroca };
+    }
+
+    function renderBadgeServicoPlaquinha(texto, reg) {
+      const tLower = String(texto || '').toLowerCase();
+      if (tLower.includes('ar-condicionado') || tLower.includes('filtro') || tLower.includes('higienização total')) {
+        if (tLower.includes('total') || reg?.subtipo === 'total') {
+          return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300">❄️ ${escapeHtmlAttr(texto)}</span>`;
         }
-        if (tabRotina) {
-          tabRotina.className = 'flex-1 py-1.5 px-2 rounded-lg text-xs font-black transition flex items-center justify-center gap-1.5 bg-teal-600 text-white shadow-xs';
+        if (tLower.includes('corretiva') || reg?.subtipo === 'corretiva') {
+          return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-100 text-amber-900 border border-amber-300">❄️ ${escapeHtmlAttr(texto)}</span>`;
         }
-        if (tit) tit.textContent = 'CONTROLE DE HIGIENIZAÇÃO & LIMPEZA DE ALOJAMENTO';
+        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-sky-100 text-sky-900 border border-sky-300">❄️ ${escapeHtmlAttr(texto)}</span>`;
+      }
+      if (tLower.includes('enxoval')) {
+        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-violet-100 text-violet-900 border border-violet-300">🛏️ ${escapeHtmlAttr(texto)}</span>`;
+      }
+      if (tLower.includes('troca') || tLower.includes('reparo')) {
+        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-100 text-amber-900 border border-amber-300">🔧 ${escapeHtmlAttr(texto)}</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-teal-100 text-teal-900 border border-teal-300">🧹 ${escapeHtmlAttr(texto)}</span>`;
+    }
+
+    function alternarAbaPlaquinha(aba) {
+      abaPlaquinhaAtual = (['todos', 'ar', 'limpeza', 'enxoval', 'troca'].includes(aba)) ? aba : 'todos';
+
+      const mapaBotoes = [
+        { key: 'todos', id: 'tabPlaquinhaTodos', ativoClass: 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-blue-900 text-white shadow-xs whitespace-nowrap' },
+        { key: 'ar', id: 'tabPlaquinhaAr', ativoClass: 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-sky-600 text-white shadow-xs whitespace-nowrap' },
+        { key: 'limpeza', id: 'tabPlaquinhaRotina', ativoClass: 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-teal-600 text-white shadow-xs whitespace-nowrap' },
+        { key: 'enxoval', id: 'tabPlaquinhaEnxoval', ativoClass: 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-violet-600 text-white shadow-xs whitespace-nowrap' },
+        { key: 'troca', id: 'tabPlaquinhaTroca', ativoClass: 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-amber-600 text-white shadow-xs whitespace-nowrap' }
+      ];
+      const inativoClass = 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition flex items-center gap-1.5 bg-white text-slate-700 hover:bg-slate-200 border border-slate-300 whitespace-nowrap';
+
+      mapaBotoes.forEach(item => {
+        const el = document.getElementById(item.id);
+        if (!el) return;
+        const ativo = abaPlaquinhaAtual === item.key;
+        el.className = ativo ? item.ativoClass : inativoClass;
+        const badge = el.querySelector('span:last-child');
+        if (badge) {
+          badge.className = ativo
+            ? 'px-1.5 py-0.2 rounded-full bg-white/25 text-white text-[10px]'
+            : 'px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px]';
+        }
+      });
+
+      const tit = document.getElementById('plaquinhaTituloEquipamento');
+      if (tit) {
+        if (abaPlaquinhaAtual === 'ar') tit.textContent = 'CONTROLE DE MANUTENÇÃO DE AR-CONDICIONADO';
+        else if (abaPlaquinhaAtual === 'limpeza') tit.textContent = 'CONTROLE DE LIMPEZA & FAXINA DO LOCAL';
+        else if (abaPlaquinhaAtual === 'enxoval') tit.textContent = 'CONTROLE DE TROCA DE ENXOVAL';
+        else if (abaPlaquinhaAtual === 'troca') tit.textContent = 'CONTROLE DE TROCAS DE PEÇAS & REPAROS';
+        else tit.textContent = 'PLAQUINHA OFICIAL DE CONTROLE & AUDITORIA';
       }
 
       renderizarTabelaPlaquinha();
@@ -1742,106 +2762,285 @@
     function irParaFormularioNovaManutencao() {
       const containerSenha = document.getElementById('containerSenhaLimpeza');
       const formLimpeza = document.getElementById('formLimpeza') || document.getElementById('formRegistroLimpeza');
-      
+
       trocarModoLimpeza('limpeza');
 
       if (formLimpeza && !formLimpeza.classList.contains('hidden')) {
         formLimpeza.scrollIntoView({ behavior: 'smooth' });
-        const inputNome = document.getElementById('inputResponsavel');
-        if (inputNome) inputNome.focus();
       } else if (containerSenha) {
         containerSenha.scrollIntoView({ behavior: 'smooth' });
-        const inputSenha = document.getElementById('inputSenhaEquipe');
-        if (inputSenha) inputSenha.focus();
+        const firstInput = containerSenha.querySelector('input:not([type="hidden"])');
+        if (firstInput) firstInput.focus();
       }
     }
 
-    async function carregarHistoricoPlaquinhaLimpeza(casaId, quartoId, blocoNome) {
-      let registros = [];
+    function recarregarPlaquinhaAuditoria() {
+      const btn = document.getElementById('btnAtualizarPlaquinhaAuditoria');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Buscando...</span>';
+      }
+      dispararFeedbackTati('scan');
+      const cId = document.getElementById('inputCasaId')?.value || '';
+      const qId = document.getElementById('inputQuartoId')?.value || '';
+      const bNome = document.getElementById('inputBlocoNome')?.value || '';
+      carregarHistoricoPlaquinhaLimpeza(cId || null, qId || null, bNome || null).finally(() => {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i><span>Atualizar</span>';
+        }
+      });
+    }
 
-      // 1. Tentar ler do cache local
+    function imprimirPlaquinhaDigital() {
+      document.body.classList.add('imprimindo-plaquinha-digital');
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('imprimindo-plaquinha-digital');
+      }, 1200);
+    }
+
+    async function carregarHistoricoPlaquinhaLimpeza(casaId, quartoId, blocoNome) {
+      const qIdLimpo = String(quartoId || document.getElementById('inputQuartoId')?.value || '').replace(/^quarto_/i, '').trim();
+      const qNumInput = String(document.getElementById('inputQuartoNumero')?.value || qIdLimpo || '').replace(/^quarto_/i, '').trim();
+      const bNomeFinal = String(blocoNome || document.getElementById('inputBlocoNome')?.value || '').trim();
+      const cIdFinal = String(casaId || document.getElementById('inputCasaId')?.value || '').trim();
+      const tipoLocalAtual = String(document.getElementById('inputTipoLocal')?.value || '').trim();
+
+      const isQuarto = Boolean(qIdLimpo || qNumInput || String(cIdFinal).startsWith('quarto_'));
+      const isBloco = !isQuarto && Boolean(String(cIdFinal).startsWith('bloco_') || (tipoLocalAtual === 'alojamento' && bNomeFinal));
+
+      const alvo = {
+        isQuarto,
+        isBloco,
+        casaId: cIdFinal,
+        quartoId: qIdLimpo,
+        quartoNumNorm: normalizarNumeroQuartoComparacao(qNumInput || qIdLimpo),
+        blocoNorm: normalizarBlocoComparacao(bNomeFinal)
+      };
+
+      const statusSyncEl = document.getElementById('statusSyncPlaquinhaAuditoria');
+      if (statusSyncEl && navigator.onLine) {
+        statusSyncEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-sky-400"></i><span>Sincronizando plaquinha na nuvem...</span>';
+      }
+
+      const mapaPorId = new Map();
+
+      // 1. Ler registros locais estritamente correspondentes a este quarto/casa
       try {
         const cached = localStorage.getItem('casas_limpezas_cache');
         if (cached) {
           const todos = JSON.parse(cached);
-          registros = todos.filter(r => {
-            if (quartoId && r.quarto_id && String(r.quarto_id) === String(quartoId)) return true;
-            if (blocoNome && r.bloco_nome && String(r.bloco_nome).toLowerCase() === String(blocoNome).toLowerCase()) return true;
-            if (casaId && r.casa_id && String(r.casa_id) === String(casaId)) return true;
-            return false;
+          (Array.isArray(todos) ? todos : []).forEach(r => {
+            if (registroPertenceAoLocal(r, alvo)) {
+              const key = String(r.id || r.protocolo || `${r.data}_${r.hora}_${r.tipo}`);
+              mapaPorId.set(key, r);
+            }
           });
         }
       } catch (e) {}
 
-      // 2. Tentar sincronizar da nuvem Firestore se online
-      if (typeof firestoreDb !== 'undefined' && firestoreDb && navigator.onLine) {
+      let veioDaNuvem = false;
+      let erroPermissaoNuvem = false;
+
+      // 2. Buscar em paralelo na nuvem Firestore
+      if (typeof firestoreDb !== 'undefined' && firestoreDb && navigator.onLine && (cIdFinal || qIdLimpo || bNomeFinal)) {
         try {
-          let query = firestoreDb.collection('casas_limpezas');
-          if (quartoId) {
-            query = query.where('quarto_id', '==', String(quartoId));
-          } else if (casaId && !String(casaId).startsWith('bloco_')) {
-            query = query.where('casa_id', '==', String(casaId));
-          } else if (blocoNome) {
-            query = query.where('bloco_nome', '==', String(blocoNome));
+          const col = firestoreDb.collection('casas_limpezas');
+          const queries = [];
+
+          if (isQuarto) {
+            if (qIdLimpo) {
+              queries.push(col.where('quarto_id', '==', String(qIdLimpo)).limit(50).get());
+              queries.push(col.where('casa_id', '==', `quarto_${qIdLimpo}`).limit(50).get());
+            }
+            if (cIdFinal && cIdFinal !== `quarto_${qIdLimpo}`) {
+              queries.push(col.where('casa_id', '==', String(cIdFinal)).limit(50).get());
+            }
+            if (qNumInput && qNumInput !== qIdLimpo) {
+              queries.push(col.where('quarto_numero', '==', String(qNumInput)).limit(50).get());
+            }
+            if (bNomeFinal) {
+              queries.push(col.where('bloco_nome', '==', String(bNomeFinal)).limit(100).get());
+            }
+          } else if (cIdFinal && !String(cIdFinal).startsWith('bloco_')) {
+            queries.push(col.where('casa_id', '==', String(cIdFinal)).limit(50).get());
+          } else if (bNomeFinal) {
+            queries.push(col.where('bloco_nome', '==', String(bNomeFinal)).limit(80).get());
           }
-          const snap = await query.limit(30).get();
-          if (!snap.empty) {
-            const remotos = [];
-            snap.forEach(doc => remotos.push({ id: doc.id, ...doc.data() }));
-            registros = remotos;
+
+          if (queries.length > 0) {
+            const results = await Promise.allSettled(queries);
+            results.forEach(res => {
+              if (res.status === 'fulfilled') {
+                veioDaNuvem = true;
+                res.value.forEach(doc => {
+                  const dataDoc = { id: doc.id, ...doc.data() };
+                  if (registroPertenceAoLocal(dataDoc, alvo)) {
+                    mapaPorId.set(String(dataDoc.id), dataDoc);
+                  }
+                });
+              } else if (res.reason && String(res.reason.code || res.reason.message || '').includes('permission-denied')) {
+                erroPermissaoNuvem = true;
+              }
+            });
           }
         } catch (err) {
           console.warn('Aviso ao carregar histórico da plaquinha no Firestore:', err);
+          if (String(err?.code || err?.message || '').includes('permission-denied')) {
+            erroPermissaoNuvem = true;
+          }
         }
       }
 
-      // Ordenar por data mais recente primeiro
-      registros.sort((a, b) => new Date(b.data_hora || b.criado_em || 0) - new Date(a.data_hora || a.criado_em || 0));
+      const registros = Array.from(mapaPorId.values());
+      registros.sort((a, b) => new Date(b.data_hora || b.criado_em || b.data || 0) - new Date(a.data_hora || a.criado_em || a.data || 0));
       historicoPlaquinhaAtual = registros;
 
-      // Atualizar Identificação do Aparelho no topo da Plaquinha
+      // Atualizar identificação do local nos cards e na plaquinha
       const elIdent = document.getElementById('plaquinhaIdentificacaoAparelho');
+      const elAudLocal = document.getElementById('plaquinhaAuditoriaLocalNome');
       const elSub = document.getElementById('plaquinhaSubtituloLocal');
       const nomeUnidade = document.getElementById('displayCasaNome')?.textContent || 'Alojamento';
 
-      if (elIdent) {
-        elIdent.textContent = nomeUnidade.toUpperCase();
-      }
+      if (elIdent) elIdent.textContent = nomeUnidade.toUpperCase();
+      if (elAudLocal) elAudLocal.textContent = nomeUnidade.toUpperCase();
       if (elSub) {
-        elSub.textContent = blocoNome ? `${blocoNome.toUpperCase()} • CANTEIRO TABOCA 2` : 'CANTEIRO TABOCA 2';
+        elSub.textContent = bNomeFinal
+          ? `GEL ENGENHARIA • ${bNomeFinal.toUpperCase()} • CANTEIRO TABOCA 2`
+          : 'GEL ENGENHARIA • CANTEIRO TABOCA 2 • NR-18 & NR-24';
+      }
+
+      const rodapeDataEl = document.getElementById('plaquinhaRodapeDataConsulta');
+      if (rodapeDataEl) {
+        rodapeDataEl.textContent = `Consulta: ${new Date().toLocaleString('pt-BR')}`;
+      }
+
+      if (statusSyncEl) {
+        if (erroPermissaoNuvem && !veioDaNuvem) {
+          statusSyncEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400"></i><span>Aguardando liberação das regras na nuvem — exibindo cache local (${registros.length})</span>`;
+        } else if (veioDaNuvem) {
+          statusSyncEl.innerHTML = `<i class="fa-solid fa-cloud-check text-emerald-400"></i><span>Nuvem em tempo real • <strong>${registros.length}</strong> registro${registros.length === 1 ? '' : 's'}</span>`;
+        } else {
+          statusSyncEl.innerHTML = `<i class="fa-solid fa-database text-amber-300"></i><span>Cache do aparelho • <strong>${registros.length}</strong> registro${registros.length === 1 ? '' : 's'}</span>`;
+        }
       }
 
       atualizarBadgeCicloPlaquinha(registros);
+      atualizarKpisEConsultasPlaquinha(registros);
       renderizarTabelaPlaquinha();
+    }
+
+    function atualizarKpisEConsultasPlaquinha(registros) {
+      const lista = Array.isArray(registros) ? registros : [];
+      const parsedList = lista.map(r => ({ reg: r, info: parseServicosEObservacao(r) }));
+
+      const qtdTodos = parsedList.length;
+      const arList = parsedList.filter(x => x.info.temAr);
+      const limpList = parsedList.filter(x => x.info.temLimpeza);
+      const enxList = parsedList.filter(x => x.info.temEnxoval);
+      const trocaList = parsedList.filter(x => x.info.temTroca);
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('cntPlaqTodos', qtdTodos);
+      setTxt('cntPlaqAr', arList.length);
+      setTxt('cntPlaqRotina', limpList.length);
+      setTxt('cntPlaqEnxoval', enxList.length);
+      setTxt('cntPlaqTroca', trocaList.length);
+
+      // KPI 1: Ar-Condicionado (ciclo 30d)
+      const kArSt = document.getElementById('plaqKpiArStatus');
+      const kArDet = document.getElementById('plaqKpiArDetalhe');
+      if (arList.length === 0) {
+        if (kArSt) {
+          kArSt.textContent = 'Pendente';
+          kArSt.className = 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-300';
+        }
+        if (kArDet) kArDet.textContent = 'Aguardando 1ª higienização do ar (ciclo 30d).';
+      } else {
+        const ult = arList[0].reg;
+        const dUlt = new Date((ult.data || String(ult.criado_em || '').slice(0, 10)) + 'T00:00:00');
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+        const diffDias = isNaN(dUlt.getTime()) ? 0 : Math.max(0, Math.floor((hoje - dUlt) / 86400000));
+        const prox = !isNaN(dUlt.getTime()) ? new Date(dUlt.getTime() + 30 * 86400000) : null;
+        const proxStr = prox ? formatarDataSeguraBR(getDataHojeLocal(prox)) : '--/--/----';
+
+        if (diffDias <= 24) {
+          if (kArSt) { kArSt.textContent = `Em Dia (${diffDias}d)`; kArSt.className = 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-300'; }
+        } else if (diffDias <= 30) {
+          if (kArSt) { kArSt.textContent = `Atenção (${diffDias}d)`; kArSt.className = 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-300'; }
+        } else {
+          if (kArSt) { kArSt.textContent = `Vencido (${diffDias}d)`; kArSt.className = 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-rose-100 text-rose-800 border border-rose-300'; }
+        }
+        if (kArDet) kArDet.textContent = `Última: ${formatarDataSeguraBR(ult.data)} • Próx: ${proxStr}`;
+      }
+
+      // KPI 2: Limpeza / Faxina
+      const kLimpSt = document.getElementById('plaqKpiLimpezaStatus');
+      const kLimpDet = document.getElementById('plaqKpiLimpezaDetalhe');
+      if (limpList.length === 0) {
+        if (kLimpSt) {
+          kLimpSt.textContent = 'Sem reg.';
+          kLimpSt.className = 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200';
+        }
+        if (kLimpDet) kLimpDet.textContent = 'Nenhuma faxina registrada ainda.';
+      } else {
+        const ult = limpList[0].reg;
+        const hojeStr = getDataHojeLocal();
+        const isHoje = ult.data === hojeStr;
+        if (kLimpSt) {
+          kLimpSt.textContent = isHoje ? 'Feita Hoje' : formatarDataSeguraBR(ult.data);
+          kLimpSt.className = isHoje
+            ? 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-300'
+            : 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-teal-100 text-teal-800 border border-teal-300';
+        }
+        if (kLimpDet) {
+          kLimpDet.textContent = `${formatarDataSeguraBR(ult.data)} às ${ult.hora || '--:--'} • ${ult.responsavel || 'Equipe'}`;
+        }
+      }
+
+      // KPI 3: Trocas, Enxoval & Reparos
+      const intervencoes = parsedList.filter(x => x.info.temEnxoval || x.info.temTroca);
+      setTxt('plaqKpiTrocasTotal', `${intervencoes.length} reg.`);
+      const kTrDet = document.getElementById('plaqKpiTrocasDetalhe');
+      if (kTrDet) {
+        if (intervencoes.length === 0) {
+          kTrDet.textContent = 'Nenhuma troca ou reparo registrado.';
+        } else {
+          const ultTr = intervencoes[0];
+          const resumoTags = ultTr.info.servicosItens.filter(s => !/faxina|limpeza \/ faxina/i.test(s)).join(', ') || 'Troca / Enxoval';
+          kTrDet.textContent = `${formatarDataSeguraBR(ultTr.reg.data)}: ${resumoTags}`.slice(0, 75);
+        }
+      }
     }
 
     function atualizarBadgeCicloPlaquinha(registros) {
       const badge = document.getElementById('badgeStatusCicloPlaquinha');
-      const texto = document.getElementById('textoStatusCicloPlaquinha');
-      if (!badge || !texto) return;
+      if (!badge) return;
 
       const manutencoesAr = (registros || []).filter(r => r.tipo === 'ar_condicionado');
       if (manutencoesAr.length === 0) {
         badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1';
-        badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-600"></i> <span>Aguardando 1ª Limpeza</span>';
+        badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-600"></i> <span id="textoStatusCicloPlaquinha">Aguardando 1ª Limpeza Ar</span>';
         return;
       }
 
       const ult = manutencoesAr[0];
-      const dataUlt = new Date(ult.data || ult.criado_em);
+      const dataUlt = new Date((ult.data || String(ult.criado_em || '').slice(0, 10)) + 'T00:00:00');
       const hoje = new Date();
-      const diffMs = hoje - dataUlt;
-      const diffDias = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      hoje.setHours(0, 0, 0, 0);
+      const diffDias = isNaN(dataUlt.getTime()) ? 0 : Math.max(0, Math.floor((hoje - dataUlt) / (1000 * 60 * 60 * 24)));
 
       if (diffDias <= 24) {
         badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1';
-        badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> <span>Em Dia (${diffDias}d atrás)</span>`;
+        badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> <span id="textoStatusCicloPlaquinha">Em Dia (${diffDias}d atrás)</span>`;
       } else if (diffDias <= 30) {
         badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1';
-        badge.innerHTML = `<i class="fa-solid fa-clock text-amber-600"></i> <span>Atenção (${diffDias}d - Próximo)</span>`;
+        badge.innerHTML = `<i class="fa-solid fa-clock text-amber-600"></i> <span id="textoStatusCicloPlaquinha">Atenção (${diffDias}d - Próximo)</span>`;
       } else {
         badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-rose-100 text-rose-800 border border-rose-300 flex items-center gap-1';
-        badge.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-600"></i> <span>Vencido (${diffDias}d - Limpar)</span>`;
+        badge.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-600"></i> <span id="textoStatusCicloPlaquinha">Vencido (${diffDias}d - Limpar)</span>`;
       }
     }
 
@@ -1863,53 +3062,71 @@
       if (!tbody) return;
 
       const filtrados = (historicoPlaquinhaAtual || []).filter(r => {
-        if (abaPlaquinhaAtual === 'ar') return r.tipo === 'ar_condicionado';
-        return r.tipo !== 'ar_condicionado';
+        if (abaPlaquinhaAtual === 'todos') return true;
+        const info = parseServicosEObservacao(r);
+        if (abaPlaquinhaAtual === 'ar') return info.temAr;
+        if (abaPlaquinhaAtual === 'limpeza') return info.temLimpeza;
+        if (abaPlaquinhaAtual === 'enxoval') return info.temEnxoval;
+        if (abaPlaquinhaAtual === 'troca') return info.temTroca;
+        return true;
       });
 
       let html = '';
-      const totalExibir = Math.max(filtrados.length, 5); // Garantir mínimo de 5 linhas estilo plaquinha física
+
+      if (filtrados.length === 0) {
+        html += `
+          <tr>
+            <td colspan="4" class="border border-blue-900 px-3 py-4 text-center bg-slate-50 text-slate-600">
+              <div class="font-bold text-xs text-slate-700">Nenhum registro encontrado nesta categoria ainda.</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">Assim que a equipe registrar um serviço neste quarto, ele aparecerá aqui automaticamente.</div>
+            </td>
+          </tr>
+        `;
+      }
+
+      const totalExibir = Math.max(filtrados.length, 4);
 
       for (let i = 0; i < totalExibir; i++) {
         const reg = filtrados[i];
         const numSeq = String(i + 1).padStart(2, '0');
 
         if (reg) {
-          // Linha preenchida com dados reais
-          let tipoTag = '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-blue-100 text-blue-900 border border-blue-300">L. DE FILTRO</span>';
-          if (reg.subtipo === 'total' || (reg.observacoes && reg.observacoes.toLowerCase().includes('total'))) {
-            tipoTag = '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300">HIGIENIZAÇÃO TOTAL</span>';
-          } else if (reg.subtipo === 'corretiva' || (reg.observacoes && reg.observacoes.toLowerCase().includes('reparo'))) {
-            tipoTag = '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300">CORRETIVA / GÁS</span>';
-          } else if (reg.tipo === 'rotina') {
-            tipoTag = '<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-teal-100 text-teal-900 border border-teal-300">FAXINA DE ROTINA</span>';
-          }
-
-          const dataBr = reg.data ? reg.data.split('-').reverse().join('/') : '--/--/----';
-          const horaStr = reg.hora || (reg.data_hora ? reg.data_hora.substring(11, 16) : '08:00');
+          const info = parseServicosEObservacao(reg);
+          const badgesHtml = info.servicosItens.map(s => renderBadgeServicoPlaquinha(s, reg)).join(' ');
+          const dataBr = formatarDataSeguraBR(reg.data);
+          const horaStr = reg.hora || (reg.data_hora ? String(reg.data_hora).substring(11, 16) : '--:--');
           const mesStr = formatarMesAbreviado(reg.data);
-          const assinatura = reg.responsavel || reg.criado_por || 'Técnico GEL';
+          const assinatura = reg.responsavel || reg.criado_por || 'Equipe GEL';
+          const protocoloTxt = reg.id ? `#${String(reg.id).slice(0, 14)}` : '';
+          const avalTxt = reg.avaliacao ? String(reg.avaliacao).trim() : '';
 
           html += `
-            <tr class="hover:bg-blue-50/50 transition">
-              <td class="border border-blue-900 px-1.5 py-1.5 text-center font-bold text-slate-800 bg-slate-50">${numSeq}</td>
-              <td class="border border-blue-900 px-2 py-1.5 text-center font-bold text-slate-900 whitespace-nowrap">${dataBr}</td>
-              <td class="border border-blue-900 px-1.5 py-1.5 text-center font-semibold text-slate-700">${horaStr}</td>
-              <td class="border border-blue-900 px-2.5 py-1.5 font-bold text-slate-900">${tipoTag}</td>
-              <td class="border border-blue-900 px-1.5 py-1.5 text-center font-bold text-slate-600">${mesStr}</td>
-              <td class="border border-blue-900 px-2 py-1.5 text-center font-serif italic font-bold text-blue-900 whitespace-nowrap">${assinatura}</td>
+            <tr class="hover:bg-blue-50/50 transition align-top">
+              <td class="border border-blue-900 px-1.5 py-2 text-center font-bold text-slate-800 bg-slate-50">${numSeq}</td>
+              <td class="border border-blue-900 px-2 py-2 text-center whitespace-nowrap">
+                <div class="font-black text-slate-900">${escapeHtmlAttr(dataBr)}</div>
+                <div class="text-[10px] font-semibold text-slate-600">${escapeHtmlAttr(horaStr)} • ${escapeHtmlAttr(mesStr)}</div>
+              </td>
+              <td class="border border-blue-900 px-2.5 py-2 text-left space-y-1">
+                <div class="flex flex-wrap gap-1">${badgesHtml}</div>
+                ${info.obsLimpa ? `<p class="text-[10px] text-slate-700 leading-snug font-medium">${escapeHtmlAttr(info.obsLimpa)}</p>` : ''}
+                <div class="flex flex-wrap items-center gap-2 text-[9px] text-slate-500">
+                  ${avalTxt ? `<span><strong>Estado:</strong> ${escapeHtmlAttr(avalTxt)}</span>` : ''}
+                  ${protocoloTxt ? `<span class="font-mono text-slate-400">${escapeHtmlAttr(protocoloTxt)}</span>` : ''}
+                </div>
+              </td>
+              <td class="border border-blue-900 px-2 py-2 text-center font-serif italic font-bold text-blue-900">
+                ${escapeHtmlAttr(assinatura)}
+              </td>
             </tr>
           `;
         } else {
-          // Linha pontilhada / em branco para preenchimento manual (igual à foto da etiqueta física)
           html += `
             <tr class="text-slate-400 bg-white">
-              <td class="border border-blue-900 px-1.5 py-1 text-center font-mono text-[10px] bg-slate-50 text-slate-400">${numSeq}</td>
-              <td class="border border-blue-900 px-2 py-1 text-center border-dashed text-[10px]">--/--/----</td>
-              <td class="border border-blue-900 px-1.5 py-1 text-center border-dashed text-[10px]">--:--</td>
-              <td class="border border-blue-900 px-2.5 py-1 text-slate-300 text-[10px] italic">--------------------------------</td>
-              <td class="border border-blue-900 px-1.5 py-1 text-center border-dashed text-[10px]">----</td>
-              <td class="border border-blue-900 px-2 py-1 text-center border-dashed text-[10px]">----------------</td>
+              <td class="border border-blue-900 px-1.5 py-1.5 text-center font-mono text-[10px] bg-slate-50 text-slate-400">${numSeq}</td>
+              <td class="border border-blue-900 px-2 py-1.5 text-center border-dashed text-[10px]">--/--/----</td>
+              <td class="border border-blue-900 px-2.5 py-1.5 text-slate-300 text-[10px] italic">------------------------------------------------</td>
+              <td class="border border-blue-900 px-2 py-1.5 text-center border-dashed text-[10px]">----------------</td>
             </tr>
           `;
         }
@@ -1931,5 +3148,6 @@
     </div>
   </aside>
 
+  <script src="pwa_portal.js?v=6.2" data-app-name="GEL Limpeza" data-app-sub="Casas na Cidade, Alojamentos & Ar-Condicionado" data-app-icon="icon-limpeza-192.png" data-accent="emerald"></script>
 </body>
 </html>

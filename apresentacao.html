@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Apresentação (Em Desenvolvimento) • Prefeitinho GEL | Obra Taboca 2</title>
+  <title>Integração & Apresentação Oficial • Prefeitinho GEL | Obra Taboca 2</title>
 
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -121,20 +121,24 @@
           <div class="flex items-center gap-1.5">
             <h1 class="text-xs sm:text-sm font-black uppercase tracking-wide text-white truncate">Prefeitura de Canteiro</h1>
             <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-black uppercase shrink-0">Taboca 2</span>
-            <span class="inline-block px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/50 text-[9px] font-black uppercase shrink-0">🚧 Em Desenvolvimento</span>
+            <span class="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 text-[9px] font-black uppercase shrink-0"><i class="fa-solid fa-tv"></i> Modo Telão</span>
           </div>
         </div>
       </div>
 
       <!-- Abas Principais -->
       <div class="flex items-center gap-1 bg-slate-900/90 p-0.5 rounded-xl border border-white/10 order-3 sm:order-2 w-full sm:w-auto justify-center">
-        <button type="button" id="tabBtnApp" onclick="mudarAbaPrincipal('app')" class="flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 bg-amber-500 text-slate-950 shadow transition">
-          <i class="fa-solid fa-clapperboard"></i>
-          <span>Conheça o App (10)</span>
+        <button type="button" id="tabBtnVideo" onclick="mudarAbaPrincipal('video')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 shadow transition">
+          <i class="fa-solid fa-film"></i>
+          <span>Vídeo Integração</span>
         </button>
-        <button type="button" id="tabBtnRegras" onclick="mudarAbaPrincipal('regras')" class="flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition">
+        <button type="button" id="tabBtnRegras" onclick="mudarAbaPrincipal('regras')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition">
           <i class="fa-solid fa-scale-balanced text-emerald-400"></i>
           <span>Pode ✅ / Não Pode ❌</span>
+        </button>
+        <button type="button" id="tabBtnApp" onclick="mudarAbaPrincipal('app')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition">
+          <i class="fa-solid fa-clapperboard text-sky-400"></i>
+          <span>Tour App (10)</span>
         </button>
       </div>
 
@@ -154,7 +158,66 @@
 
   <!-- ==================== PALCO WIDESCREEN FULLSCREEN (EDGE-TO-EDGE) ==================== -->
   <main id="palcoSwipeArea" class="flex-1 w-full min-h-0 px-3 sm:px-5 lg:px-7 py-2 sm:py-3 flex flex-col relative z-10 overflow-y-auto lg:overflow-hidden custom-scrollbar">
-    <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[37%_minmax(0,1fr)] gap-3 lg:gap-5 items-stretch">
+
+    <!-- MODO CINEMA / TELÃO: VÍDEO OFICIAL DE INTEGRAÇÃO (PODE / NÃO PODE) -->
+    <section id="palcoVideoIntegracao" class="hidden flex-1 min-h-0 flex flex-col justify-between gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/75 backdrop-blur-md border border-white/10 rounded-2xl px-4 py-2.5 shadow-lg shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 text-slate-950 flex items-center justify-center text-lg shadow shrink-0">
+            <i class="fa-solid fa-film"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-black uppercase tracking-wider">HD 16:9 • Áudio Oficial PT-BR</span>
+              <span class="text-[11px] font-bold text-amber-300">Pronto para Telão / Projetor</span>
+            </div>
+            <h2 class="text-sm sm:text-base xl:text-lg font-black text-white truncate">Vídeo de Integração: O que PODE ✅ e NÃO PODE ❌ no Alojamento</h2>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="abrirVideoTelaCheia()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95">
+            <i class="fa-solid fa-expand"></i>
+            <span>Projetar no Telão</span>
+          </button>
+          <a href="videos_apresentacao/video_integracao_alojamento.mp4" download="Integracao_Alojamento_GEL_Taboca2.mp4" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-bold text-xs flex items-center gap-1.5 shadow transition active:scale-95">
+            <i class="fa-solid fa-download"></i>
+            <span>Baixar MP4</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Player 16:9 Cinematográfico -->
+      <div class="flex-1 min-h-[260px] flex items-center justify-center bg-slate-950/90 rounded-3xl border-2 border-amber-400/35 shadow-[0_24px_80px_rgba(0,0,0,0.7)] overflow-hidden relative p-1 sm:p-2">
+        <video
+          id="videoIntegracaoPlayer"
+          controls
+          playsinline
+          preload="metadata"
+          poster="videos_apresentacao/poster_integracao.jpg"
+          class="w-full h-full max-h-[68vh] lg:max-h-full object-contain rounded-2xl bg-black"
+        >
+          <source src="videos_apresentacao/video_integracao_alojamento.mp4" type="video/mp4">
+          Seu navegador não suporta reprodução de vídeo MP4. Use o botão "Baixar MP4" acima.
+        </video>
+      </div>
+
+      <!-- Capítulos Rápidos + Alternar para Prefeitinho ao Vivo -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/75 backdrop-blur-md border border-white/10 rounded-2xl px-4 py-2 shrink-0">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">Capítulos:</span>
+          <button type="button" onclick="pularVideoPara(0)" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-400/40 text-[11px] font-bold transition">👋 Abertura (0:00)</button>
+          <button type="button" onclick="pularVideoPara(15.5)" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/40 text-[11px] font-bold transition">✅ Pode Fazer (0:15)</button>
+          <button type="button" onclick="pularVideoPara(100.3)" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-400/40 text-[11px] font-bold transition">❌ Proibições (1:40)</button>
+          <button type="button" onclick="pularVideoPara(188.3)" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/40 text-[11px] font-bold transition">📱 QR Code & Encerramento (3:08)</button>
+          <button type="button" onclick="mudarAbaPrincipal('regras')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/15 text-[11px] font-bold transition">🎭 Prefeitinho ao Vivo</button>
+        </div>
+        <span class="text-[11px] text-slate-400 font-semibold hidden md:inline">
+          Dica: clique em <strong class="text-amber-300">Projetar no Telão</strong> para exibir em tela cheia com áudio no auditório.
+        </span>
+      </div>
+    </section>
+
+    <div id="palcoGridInterativo" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[37%_minmax(0,1fr)] gap-3 lg:gap-5 items-stretch">
 
       <!-- COLUNA ESQUERDA (~37%): APRESENTADOR VIVO NO PALCO ABERTO + LEGENDA -->
       <section class="relative flex flex-col justify-between min-h-[380px] lg:min-h-0 lg:h-full">
@@ -230,7 +293,7 @@
   </main>
 
   <!-- ==================== BARRA INFERIOR HUD TRANSLÚCIDA (PLAYER) ==================== -->
-  <footer class="ios-safe-bottom bg-slate-950/75 backdrop-blur-md border-t border-white/10 px-3 sm:px-6 pt-1.5 z-30 shrink-0 shadow-2xl">
+  <footer id="rodapePlayerInterativo" class="ios-safe-bottom bg-slate-950/75 backdrop-blur-md border-t border-white/10 px-3 sm:px-6 pt-1.5 z-30 shrink-0 shadow-2xl">
     <div class="w-full space-y-1.5">
       <!-- Barra de Progresso -->
       <div class="w-full h-1 bg-slate-800/90 rounded-full overflow-hidden">
@@ -833,21 +896,69 @@
       else indiceRegra = idxSeguro;
     }
 
-    function mudarAbaPrincipal(novaAba) {
-      abaPrincipal = (novaAba === 'regras') ? 'regras' : 'app';
-      const btnApp = document.getElementById('tabBtnApp');
-      const btnRegras = document.getElementById('tabBtnRegras');
+    function abrirVideoTelaCheia() {
+      const vid = document.getElementById('videoIntegracaoPlayer');
+      if (!vid) return;
+      try {
+        if (vid.paused) vid.play().catch(() => {});
+        if (vid.requestFullscreen) vid.requestFullscreen().catch(() => {});
+        else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
+      } catch (e) {}
+    }
 
-      if (btnApp) {
-        btnApp.className = abaPrincipal === 'app'
-          ? 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 bg-amber-500 text-slate-950 shadow transition'
-          : 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition';
+    function pularVideoPara(segundos) {
+      const vid = document.getElementById('videoIntegracaoPlayer');
+      if (!vid) return;
+      try {
+        vid.currentTime = Math.max(0, Number(segundos) || 0);
+        vid.play().catch(() => {});
+      } catch (e) {}
+    }
+
+    function mudarAbaPrincipal(novaAba) {
+      if (novaAba === 'video' || novaAba === 'integracao') abaPrincipal = 'video';
+      else if (novaAba === 'regras') abaPrincipal = 'regras';
+      else abaPrincipal = 'app';
+
+      const btnVideo = document.getElementById('tabBtnVideo');
+      const btnRegras = document.getElementById('tabBtnRegras');
+      const btnApp = document.getElementById('tabBtnApp');
+      const palcoVideo = document.getElementById('palcoVideoIntegracao');
+      const palcoGrid = document.getElementById('palcoGridInterativo');
+      const rodape = document.getElementById('rodapePlayerInterativo');
+      const videoEl = document.getElementById('videoIntegracaoPlayer');
+
+      const baseBtn = 'flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 transition';
+      if (btnVideo) {
+        btnVideo.className = abaPrincipal === 'video'
+          ? `${baseBtn} bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 shadow`
+          : `${baseBtn} text-slate-300 hover:text-white hover:bg-slate-800`;
       }
       if (btnRegras) {
         btnRegras.className = abaPrincipal === 'regras'
-          ? 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 bg-emerald-500 text-slate-950 shadow transition'
-          : 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition';
+          ? `${baseBtn} bg-emerald-500 text-slate-950 shadow`
+          : `${baseBtn} text-slate-300 hover:text-white hover:bg-slate-800`;
       }
+      if (btnApp) {
+        btnApp.className = abaPrincipal === 'app'
+          ? `${baseBtn} bg-sky-500 text-slate-950 shadow`
+          : `${baseBtn} text-slate-300 hover:text-white hover:bg-slate-800`;
+      }
+
+      if (abaPrincipal === 'video') {
+        pausarAutoPlay();
+        if (palcoVideo) palcoVideo.classList.remove('hidden');
+        if (palcoGrid) palcoGrid.classList.add('hidden');
+        if (rodape) rodape.classList.add('hidden');
+        return;
+      }
+
+      if (videoEl && !videoEl.paused) {
+        try { videoEl.pause(); } catch (e) {}
+      }
+      if (palcoVideo) palcoVideo.classList.add('hidden');
+      if (palcoGrid) palcoGrid.classList.remove('hidden');
+      if (rodape) rodape.classList.remove('hidden');
 
       renderizarConteudoAtual(true);
     }
@@ -1557,8 +1668,10 @@
 
       if (abaParam === 'regras' || abaParam === 'pode' || abaParam === 'alojamento') {
         mudarAbaPrincipal('regras');
-      } else {
+      } else if (abaParam === 'app' || abaParam === 'tour') {
         mudarAbaPrincipal('app');
+      } else {
+        mudarAbaPrincipal('video');
       }
 
       carregarRegrasExtrasFirestore();
