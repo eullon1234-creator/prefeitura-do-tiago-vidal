@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Integração & Apresentação Oficial • Prefeitinho GEL | Obra Taboca 2</title>
+  <title>Apresentação Oficial • Prefeitura de Canteiro</title>
 
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -16,72 +16,66 @@
   <!-- FontAwesome 6 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-  <!-- Firebase SDKs compat v10 (para sincronizar regras extras do painel do Prefeito) -->
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-
   <style>
     html, body {
       min-height: 100vh;
       min-height: 100dvh;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       -webkit-tap-highlight-color: transparent;
-      background: linear-gradient(155deg, #020617 0%, #091326 48%, #0f172a 100%);
+      background: linear-gradient(155deg, #020617 0%, #091326 52%, #0f172a 100%);
       color: #f8fafc;
     }
 
-    .ios-safe-top {
-      padding-top: calc(0.45rem + env(safe-area-inset-top, 0px));
-    }
-    .ios-safe-bottom {
-      padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px));
-    }
+    .ios-safe-top { padding-top: calc(0.45rem + env(safe-area-inset-top, 0px)); }
+    .ios-safe-bottom { padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px)); }
 
-    /* Fundo de Palco Profissional */
-    .stage-floor-grid {
+    .stage-grid {
       background-image:
-        radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.14), transparent 68%),
+        radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.14), transparent 65%),
         linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-      background-size: 100% 100%, 48px 48px, 48px 48px;
+      background-size: 100% 100%, 44px 44px, 44px 44px;
     }
 
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.65); }
+      50% { transform: scale(1.015); box-shadow: 0 0 0 12px rgba(251, 191, 36, 0); }
+    }
+    @keyframes beaconPing {
+      0% { transform: scale(1); opacity: 0.9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    @keyframes calloutEnter {
+      0% { opacity: 0; transform: translateY(8px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
     @keyframes eqBar {
-      0%, 100% { transform: scaleY(0.28); }
+      0%, 100% { transform: scaleY(0.25); }
       50% { transform: scaleY(1); }
     }
-    @keyframes slideFadeIn {
-      0% { opacity: 0; transform: translateY(10px); }
-      100% { opacity: 1; transform: translateY(0px); }
-    }
-    @keyframes spotlightPulse {
-      0%, 100% { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.75), 0 18px 40px -10px rgba(251, 191, 36, 0.28); }
-      50% { box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.95), 0 22px 48px -8px rgba(251, 191, 36, 0.42); }
-    }
 
-    .slide-enter {
-      animation: slideFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    .hotspot-active-box {
+      animation: pulseRing 1.9s ease-in-out infinite;
+      transition: all 0.45s cubic-bezier(0.16, 1, 0.3, 1);
     }
-
-    .spotlight-card {
-      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease, border-color 0.28s ease, background-color 0.28s ease, box-shadow 0.28s ease;
+    .hotspot-dim-mask {
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.52);
     }
-    .spotlight-card-ativo {
-      transform: translateY(-4px) scale(1.02);
-      opacity: 1 !important;
-      border-color: rgba(251, 191, 36, 0.9) !important;
-      animation: spotlightPulse 1.8s ease-in-out infinite;
+    .beacon-ping::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 2px solid currentColor;
+      animation: beaconPing 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
     }
-    .spotlight-card-dim {
-      opacity: 0.72;
-    }
-    .spotlight-card-dim:hover {
-      opacity: 0.96;
+    .callout-float {
+      animation: calloutEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     .eq-bar {
-      width: 3.5px;
-      height: 15px;
+      width: 3px;
+      height: 14px;
       border-radius: 9999px;
       transform-origin: bottom;
       animation: eqBar 0.55s ease-in-out infinite;
@@ -89,66 +83,67 @@
     .eq-bar:nth-child(2) { animation-delay: 0.12s; }
     .eq-bar:nth-child(3) { animation-delay: 0.24s; }
     .eq-bar:nth-child(4) { animation-delay: 0.08s; }
-    .eq-bar:nth-child(5) { animation-delay: 0.2s; }
 
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
 
     @media (prefers-reduced-motion: reduce) {
-      .eq-bar, .spotlight-card-ativo, .slide-enter { animation: none !important; }
+      .hotspot-active-box, .beacon-ping::after, .callout-float, .eq-bar { animation: none !important; }
     }
   </style>
 </head>
 <body class="w-screen min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden flex flex-col text-slate-100 selection:bg-amber-400 selection:text-slate-950 relative overflow-x-hidden">
 
-  <!-- Iluminação de Estúdio (Fundo Cinematográfico) -->
+  <!-- Fundo de Estúdio -->
   <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-    <div class="absolute inset-0 stage-floor-grid opacity-70"></div>
-    <div class="absolute -top-28 left-[14%] w-[460px] h-[460px] rounded-full bg-sky-500/12 blur-[110px]"></div>
-    <div class="absolute -bottom-32 right-[12%] w-[560px] h-[420px] rounded-full bg-indigo-500/12 blur-[120px]"></div>
+    <div class="absolute inset-0 stage-grid opacity-80"></div>
+    <div class="absolute -top-32 left-[18%] w-[520px] h-[520px] rounded-full bg-sky-500/10 blur-[120px]"></div>
+    <div class="absolute -bottom-32 right-[12%] w-[520px] h-[420px] rounded-full bg-amber-500/10 blur-[120px]"></div>
   </div>
 
-  <!-- ==================== CABEÇALHO HUD TRANSLÚCIDO COMPACTO ==================== -->
-  <header class="ios-safe-top bg-slate-950/75 backdrop-blur-md border-b border-white/10 px-3 sm:px-6 pb-1.5 z-30 shrink-0 shadow-lg">
+  <!-- ==================== CABEÇALHO LIMPO (SEM LOGO / SEM NOME DE EMPRESA) ==================== -->
+  <header class="ios-safe-top bg-slate-950/80 backdrop-blur-md border-b border-white/10 px-3 sm:px-5 pb-2 z-30 shrink-0 shadow-lg">
     <div class="w-full flex flex-wrap items-center justify-between gap-2">
-      <!-- Identidade GEL -->
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="h-8 px-2 py-0.5 rounded-lg bg-white border border-slate-300 flex items-center justify-center shadow-xs shrink-0">
-          <img src="logo_gel_oficial.png" alt="Logo GEL Engenharia" class="h-5 w-auto object-contain" onerror="this.src='logo_gel_cropped.png'">
+      <!-- Identidade Neutra -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center text-base font-black shadow shrink-0">
+          <i class="fa-solid fa-city"></i>
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-2">
             <h1 class="text-xs sm:text-sm font-black uppercase tracking-wide text-white truncate">Prefeitura de Canteiro</h1>
-            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-black uppercase shrink-0">Taboca 2</span>
-            <span class="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 text-[9px] font-black uppercase shrink-0"><i class="fa-solid fa-tv"></i> Modo Telão</span>
+            <span class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 text-[9px] font-black uppercase shrink-0">
+              <i class="fa-solid fa-tv"></i> Modo Telão
+            </span>
           </div>
+          <p class="text-[10px] text-slate-400 font-semibold truncate">Apresentação Interativa do Sistema • Prints Reais & Destaques</p>
         </div>
       </div>
 
       <!-- Abas Principais -->
-      <div class="flex items-center gap-1 bg-slate-900/90 p-0.5 rounded-xl border border-white/10 order-3 sm:order-2 w-full sm:w-auto justify-center">
-        <button type="button" id="tabBtnVideo" onclick="mudarAbaPrincipal('video')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 shadow transition">
-          <i class="fa-solid fa-film"></i>
-          <span>Vídeo Integração</span>
+      <div class="flex items-center gap-1 bg-slate-900/95 p-1 rounded-xl border border-white/10 order-3 sm:order-2 w-full sm:w-auto justify-center">
+        <button type="button" id="tabBtnTour" onclick="mudarAbaPrincipal('tour')" class="flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 shadow transition">
+          <i class="fa-solid fa-display"></i>
+          <span>Tour do App (14 Prints)</span>
         </button>
-        <button type="button" id="tabBtnRegras" onclick="mudarAbaPrincipal('regras')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition">
-          <i class="fa-solid fa-scale-balanced text-emerald-400"></i>
-          <span>Pode ✅ / Não Pode ❌</span>
-        </button>
-        <button type="button" id="tabBtnApp" onclick="mudarAbaPrincipal('app')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition">
-          <i class="fa-solid fa-clapperboard text-sky-400"></i>
-          <span>Tour App (10)</span>
+        <button type="button" id="tabBtnVideo" onclick="mudarAbaPrincipal('video')" class="flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800 transition">
+          <i class="fa-solid fa-film text-emerald-400"></i>
+          <span>Vídeo: Pode ✅ / Não Pode ❌</span>
         </button>
       </div>
 
-      <!-- Ações Rápidas Topo -->
+      <!-- Ações Rápidas -->
       <div class="flex items-center gap-1.5 order-2 sm:order-3 shrink-0">
-        <button type="button" id="btnTelaCheia" onclick="alternarTelaCheia()" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Modo Tela Cheia (Tecla F)">
+        <button type="button" onclick="abrirModalRoteiroFishAudio()" class="px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/35 text-violet-200 border border-violet-400/40 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Ver e copiar todos os textos para gerar a voz no Fish Audio">
+          <i class="fa-solid fa-microphone-lines"></i>
+          <span class="hidden xl:inline">Textos Fish Audio</span>
+        </button>
+        <button type="button" id="btnTelaCheia" onclick="alternarTelaCheia()" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Tela Cheia (Tecla F)">
           <i id="iconeTelaCheia" class="fa-solid fa-expand"></i>
           <span class="hidden md:inline">Tela Cheia</span>
         </button>
-        <a id="btnVoltarSistema" href="index.html" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+        <a id="btnVoltarSistema" href="index.html" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
           <i class="fa-solid fa-arrow-left"></i>
           <span id="txtVoltarSistema">Painel</span>
         </a>
@@ -156,20 +151,114 @@
     </div>
   </header>
 
-  <!-- ==================== PALCO WIDESCREEN FULLSCREEN (EDGE-TO-EDGE) ==================== -->
-  <main id="palcoSwipeArea" class="flex-1 w-full min-h-0 px-3 sm:px-5 lg:px-7 py-2 sm:py-3 flex flex-col relative z-10 overflow-y-auto lg:overflow-hidden custom-scrollbar">
+  <!-- ==================== PALCO PRINCIPAL ==================== -->
+  <main id="palcoSwipeArea" class="flex-1 w-full min-h-0 px-3 sm:px-5 py-2.5 flex flex-col relative z-10 overflow-y-auto lg:overflow-hidden custom-scrollbar">
 
-    <!-- MODO CINEMA / TELÃO: VÍDEO OFICIAL DE INTEGRAÇÃO (PODE / NÃO PODE) -->
+    <!-- ABA 1: TOUR COMPLETO DO APP COM PRINTS REAIS & DESTAQUES SINCRONIZADOS -->
+    <section id="palcoTourPrints" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_350px] xl:grid-cols-[minmax(0,1fr)_390px] gap-3.5 items-stretch">
+
+      <!-- COLUNA PRINCIPAL: PRINT REAL DO APP + CAMADA DE DESTAQUES (CÍRCULO / FOCO / LEGENDA) -->
+      <div class="min-h-[300px] lg:min-h-0 flex flex-col bg-slate-950/75 border border-white/10 rounded-3xl p-2 sm:p-3 shadow-[0_24px_70px_rgba(0,0,0,0.55)] overflow-hidden">
+        <!-- Barra superior da tela do print -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-2 pb-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="badgeSlideNum" class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-black uppercase tracking-wider shrink-0">
+              Tela 01 / 14
+            </span>
+            <span id="badgeSlideCategoria" class="text-xs font-extrabold text-slate-200 truncate">
+              Dashboard Geral
+            </span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btnToggleFocoEscuro" onclick="alternarFocoEscuro()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[11px] font-bold flex items-center gap-1.5 transition" title="Escurecer o fundo ao redor do botão em destaque">
+              <i class="fa-solid fa-bullseye"></i>
+              <span class="hidden sm:inline">Holofote Ativo</span>
+            </button>
+            <button type="button" onclick="focarHotspot(-1)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10 text-[11px] font-bold flex items-center gap-1 transition" title="Ver a tela inteira sem destaque">
+              <i class="fa-solid fa-eye"></i>
+              <span class="hidden sm:inline">Tela Limpa</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Moldura de precisão 1440:860 contendo a imagem real + overlays em % exata -->
+        <div class="flex-1 min-h-0 flex items-center justify-center overflow-hidden rounded-2xl bg-slate-950 p-1">
+          <div id="printViewport" class="relative w-full max-h-full aspect-[1440/860] rounded-xl overflow-hidden border border-white/15 shadow-2xl select-none bg-slate-900">
+            <img id="slideScreenshotImg" src="prints_apresentacao/print_01_dashboard.jpg" alt="Print real do sistema" class="w-full h-full object-cover block">
+            <!-- Camada de destaques (círculos, retângulos brilhantes e legenda flutuante) -->
+            <div id="hotspotOverlayLayer" class="absolute inset-0 overflow-hidden"></div>
+          </div>
+        </div>
+
+        <!-- Trilha rápida dos 14 prints -->
+        <div class="pt-2 px-1 flex items-center justify-between gap-2 shrink-0">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 hidden sm:inline">Telas:</span>
+          <div id="trilhaSlidesContainer" class="flex items-center gap-1 overflow-x-auto pb-0.5 custom-scrollbar flex-1 justify-start sm:justify-end"></div>
+        </div>
+      </div>
+
+      <!-- COLUNA DIREITA: DETALHAMENTO DOS DESTAQUES + NARRAÇÃO -->
+      <aside class="min-h-0 lg:h-full flex flex-col justify-between gap-3 bg-slate-900/75 backdrop-blur-md border border-white/10 rounded-3xl p-4 shadow-2xl overflow-hidden">
+        <!-- Título e resumo da tela -->
+        <div class="space-y-1.5 shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <span id="badgeModuloTag" class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[10px] font-black uppercase tracking-wider">
+              Visão Executiva
+            </span>
+            <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-950/80 border border-white/10 text-[10px] font-bold text-slate-300">
+              <div id="barrasEqualizador" class="hidden items-end gap-0.5 h-3.5">
+                <span class="eq-bar bg-amber-400"></span>
+                <span class="eq-bar bg-emerald-400"></span>
+                <span class="eq-bar bg-sky-400"></span>
+                <span class="eq-bar bg-amber-400"></span>
+              </div>
+              <i id="iconeStatusVoz" class="fa-solid fa-volume-high text-amber-400"></i>
+              <span id="textoStatusVoz">Voz Google PT-BR</span>
+            </div>
+          </div>
+          <h2 id="slideTitulo" class="text-lg xl:text-xl font-black text-white leading-tight">Dashboard Geral</h2>
+          <p id="slideSubtitulo" class="text-xs text-slate-300 leading-relaxed">Visão completa em tempo real.</p>
+        </div>
+
+        <!-- Lista interativa de destaques (clique para focar na imagem!) -->
+        <div class="flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto pr-1 custom-scrollbar">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-crosshairs"></i> Pontos Destacados Nesta Tela
+            </span>
+            <span class="text-[10px] text-slate-400 font-semibold">Toque para focar</span>
+          </div>
+          <div id="listaDestaquesSlide" class="space-y-2"></div>
+        </div>
+
+        <!-- Box de Narração (Google Voz / Fish Audio MP3) -->
+        <div id="boxNarracaoCard" class="shrink-0 bg-slate-950/90 border border-amber-400/45 rounded-2xl p-3 space-y-2 shadow-lg transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-comment-dots"></i> Narração da Tela
+            </span>
+            <button type="button" onclick="repetirFalaAtual()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black flex items-center gap-1 shadow transition active:scale-95">
+              <i class="fa-solid fa-volume-high"></i>
+              <span>Ouvir</span>
+            </button>
+          </div>
+          <p id="textoNarracaoAtual" class="text-xs text-slate-200 leading-relaxed max-h-[96px] overflow-y-auto custom-scrollbar"></p>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ABA 2: VÍDEO DE INTEGRAÇÃO (PODE ✅ / NÃO PODE ❌ — SEM LOGO / SEM EMPRESA) -->
     <section id="palcoVideoIntegracao" class="hidden flex-1 min-h-0 flex flex-col justify-between gap-3">
       <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/75 backdrop-blur-md border border-white/10 rounded-2xl px-4 py-2.5 shadow-lg shrink-0">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 text-slate-950 flex items-center justify-center text-lg shadow shrink-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-lg shadow shrink-0">
             <i class="fa-solid fa-film"></i>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-black uppercase tracking-wider">HD 16:9 • Áudio Oficial PT-BR</span>
-              <span class="text-[11px] font-bold text-amber-300">Pronto para Telão / Projetor</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-black uppercase tracking-wider">Cinema 3D • HD 16:9 • Áudio + Legendas</span>
+              <span class="text-[11px] font-bold text-amber-300">Pronto para Telão</span>
             </div>
             <h2 class="text-sm sm:text-base xl:text-lg font-black text-white truncate">Vídeo de Integração: O que PODE ✅ e NÃO PODE ❌ no Alojamento</h2>
           </div>
@@ -186,22 +275,13 @@
         </div>
       </div>
 
-      <!-- Player 16:9 Cinematográfico -->
       <div class="flex-1 min-h-[260px] flex items-center justify-center bg-slate-950/90 rounded-3xl border-2 border-amber-400/35 shadow-[0_24px_80px_rgba(0,0,0,0.7)] overflow-hidden relative p-1 sm:p-2">
-        <video
-          id="videoIntegracaoPlayer"
-          controls
-          playsinline
-          preload="metadata"
-          poster="videos_apresentacao/poster_integracao.jpg?v=2"
-          class="w-full h-full max-h-[68vh] lg:max-h-full object-contain rounded-2xl bg-black"
-        >
+        <video id="videoIntegracaoPlayer" controls playsinline preload="metadata" poster="videos_apresentacao/poster_integracao.jpg?v=2" class="w-full h-full max-h-[68vh] lg:max-h-full object-contain rounded-2xl bg-black">
           <source src="videos_apresentacao/video_integracao_alojamento.mp4?v=2" type="video/mp4">
-          Seu navegador não suporta reprodução de vídeo MP4. Use o botão "Baixar MP4" acima.
+          Seu navegador não suporta reprodução de vídeo MP4.
         </video>
       </div>
 
-      <!-- Capítulos Rápidos + Alternar para Prefeitinho ao Vivo -->
       <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/75 backdrop-blur-md border border-white/10 rounded-2xl px-4 py-2 shrink-0">
         <div class="flex items-center gap-1.5 flex-wrap">
           <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">Capítulos:</span>
@@ -210,136 +290,55 @@
           <button type="button" onclick="pularVideoPara(97.4)" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-400/40 text-[11px] font-bold transition">❌ Proibições (1:37)</button>
           <button type="button" onclick="pularVideoPara(190.6)" class="px-2.5 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 text-amber-300 border border-amber-400/50 text-[11px] font-bold transition">⚡ Quiz Relâmpago (3:11)</button>
           <button type="button" onclick="pularVideoPara(233.2)" class="px-2.5 py-1 rounded-lg bg-teal-500/20 hover:bg-teal-500/35 text-teal-300 border border-teal-400/40 text-[11px] font-bold transition">📱 Encerramento (3:53)</button>
-          <button type="button" onclick="mudarAbaPrincipal('regras')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/15 text-[11px] font-bold transition">🎭 Prefeitinho ao Vivo</button>
         </div>
-        <span class="text-[11px] text-slate-400 font-semibold hidden md:inline">
-          Dica: clique em <strong class="text-amber-300">Projetar no Telão</strong> para exibir em tela cheia com áudio no auditório.
-        </span>
       </div>
     </section>
 
-    <div id="palcoGridInterativo" class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[37%_minmax(0,1fr)] gap-3 lg:gap-5 items-stretch">
-
-      <!-- COLUNA ESQUERDA (~37%): APRESENTADOR VIVO NO PALCO ABERTO + LEGENDA -->
-      <section class="relative flex flex-col justify-between min-h-[380px] lg:min-h-0 lg:h-full">
-        <!-- Aura Dinâmica de Estúdio atrás do Prefeitinho -->
-        <div id="prefeitinhoAura" class="absolute inset-x-4 top-6 bottom-24 rounded-full bg-sky-500/20 blur-3xl transition-colors duration-500 pointer-events-none"></div>
-
-        <!-- Topo flutuante do Palco: Pose + Equalizador de Voz -->
-        <div class="relative z-20 flex items-center justify-between gap-2 pt-0.5">
-          <span id="badgePoseContexto" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/40 backdrop-blur-sm">
-            <i class="fa-solid fa-sparkles"></i>
-            <span>Prefeitinho GEL</span>
-          </span>
-
-          <div id="indicadorEqualizador" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/15 backdrop-blur-sm text-[10px] font-bold text-slate-300">
-            <div id="barrasEqualizador" class="hidden items-end gap-0.5 h-4">
-              <span class="eq-bar bg-amber-400"></span>
-              <span class="eq-bar bg-emerald-400"></span>
-              <span class="eq-bar bg-sky-400"></span>
-              <span class="eq-bar bg-amber-400"></span>
-              <span class="eq-bar bg-emerald-400"></span>
-            </div>
-            <i id="iconeStatusVozBadge" class="fa-solid fa-volume-high text-amber-400"></i>
-            <span id="textoStatusVozBadge">Pronto para apresentar</span>
-          </div>
-        </div>
-
-        <!-- Palco Aberto do Boneco Articulado (Sem caixa apertada) -->
-        <div class="relative z-10 flex-1 min-h-[280px] lg:min-h-0 w-full flex items-end justify-center overflow-visible">
-          <!-- Chão / Pedestal Discreto sob os pés -->
-          <div id="prefeitinhoPedestalGlow" class="absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-sky-400/20 blur-md pointer-events-none transition-colors duration-500"></div>
-          <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-[58%] max-w-[250px] h-3 rounded-[100%] border border-white/15 bg-slate-900/60 shadow-[0_0_24px_rgba(56,189,248,0.2)] pointer-events-none"></div>
-
-          <!-- Montagem do Boneco Vivo SVG (prefeitinho_puppet.js) -->
-          <div id="prefeitinhoStageMount" class="relative z-10 w-full h-[300px] sm:h-[340px] lg:h-full flex items-end justify-center select-none"></div>
-        </div>
-
-        <!-- Balão / Legenda de Fala Limpa com Botão Ouvir / Repetir -->
-        <div id="balaoFalaCard" class="relative z-20 mt-1 bg-white/95 backdrop-blur-md text-slate-900 rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-[0_14px_38px_rgba(0,0,0,0.55)] border-2 border-amber-400/85 transition-all duration-300">
-          <!-- Setinha do Balão -->
-          <div class="w-3 h-3 bg-white border-t-2 border-l-2 border-amber-400/85 rotate-45 absolute -top-[7px] left-1/2 -translate-x-1/2"></div>
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="text-[10px] font-black uppercase tracking-widest text-blue-900 flex items-center gap-1 shrink-0">
-                <i class="fa-solid fa-comment-dots text-amber-600"></i> Fala do Prefeitinho
-              </span>
-              <span id="badgeTipoAudioAtual" class="hidden sm:inline-block text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 truncate">
-                Voz PT-BR / MP3
-              </span>
-            </div>
-            <button
-              type="button"
-              onclick="repetirFalaAtual()"
-              class="px-2.5 py-1 rounded-xl bg-slate-950 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-400/50 text-[11px] font-black flex items-center gap-1.5 shadow transition active:scale-95 shrink-0"
-              title="Ouvir novamente a fala do Prefeitinho"
-            >
-              <span>🎙️ Ouvir / Repetir</span>
-            </button>
-          </div>
-          <p id="balaoFalaTexto" class="text-xs sm:text-sm xl:text-[15px] font-semibold text-slate-800 leading-snug min-h-[40px]">
-            Carregando apresentação...
-          </p>
-        </div>
-      </section>
-
-      <!-- COLUNA DIREITA (~63%): TELA GRANDE DA APRESENTAÇÃO (PROJETOR / TV) -->
-      <section class="min-h-0 lg:h-full flex flex-col justify-between bg-slate-900/55 backdrop-blur-md border border-white/10 rounded-3xl p-4 sm:p-6 xl:p-7 shadow-[0_24px_70px_rgba(0,0,0,0.45)] overflow-hidden">
-        <div id="conteudoDinamicoArea" class="flex-1 min-h-0 flex flex-col justify-between gap-3 overflow-y-auto lg:overflow-hidden custom-scrollbar">
-          <!-- Populado via JavaScript -->
-        </div>
-      </section>
-
-    </div>
   </main>
 
-  <!-- ==================== BARRA INFERIOR HUD TRANSLÚCIDA (PLAYER) ==================== -->
-  <footer id="rodapePlayerInterativo" class="ios-safe-bottom bg-slate-950/75 backdrop-blur-md border-t border-white/10 px-3 sm:px-6 pt-1.5 z-30 shrink-0 shadow-2xl">
+  <!-- ==================== BARRA INFERIOR DO PLAYER (TOUR DE PRINTS) ==================== -->
+  <footer id="rodapePlayerTour" class="ios-safe-bottom bg-slate-950/80 backdrop-blur-md border-t border-white/10 px-3 sm:px-5 pt-1.5 z-30 shrink-0 shadow-2xl">
     <div class="w-full space-y-1.5">
-      <!-- Barra de Progresso -->
-      <div class="w-full h-1 bg-slate-800/90 rounded-full overflow-hidden">
-        <div id="barraProgressoApresentacao" class="h-full bg-gradient-to-r from-amber-400 via-teal-400 to-emerald-400 transition-all duration-300" style="width: 10%;"></div>
+      <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
+        <div id="barraProgressoTour" class="h-full bg-gradient-to-r from-amber-400 via-teal-400 to-emerald-400 transition-all duration-300" style="width: 7%;"></div>
       </div>
 
-      <!-- Botões do Player -->
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <!-- Navegação Anterior / Play / Próximo -->
         <div class="flex items-center gap-1.5">
-          <button type="button" onclick="irSlideAnterior()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Anterior (Seta Esquerda)">
+          <button type="button" onclick="irSlideAnterior()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Anterior (Seta Esquerda)">
             <i class="fa-solid fa-backward-step"></i>
             <span class="hidden sm:inline">Anterior</span>
           </button>
 
-          <button type="button" id="btnPlayPause" onclick="alternarAutoPlay()" class="px-3.5 sm:px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95" title="Play / Pausar Apresentação Automática (Espaço)">
+          <button type="button" id="btnPlayPause" onclick="alternarAutoPlay()" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95" title="Apresentação Automática (Espaço)">
             <i id="iconePlayPause" class="fa-solid fa-play"></i>
             <span id="txtPlayPause">Apresentar Auto</span>
           </button>
 
-          <button type="button" onclick="irProximoSlide()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Próximo (Seta Direita)">
+          <button type="button" onclick="irProximoSlide()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Próximo (Seta Direita)">
             <span class="hidden sm:inline">Próximo</span>
             <i class="fa-solid fa-forward-step"></i>
           </button>
         </div>
 
-        <!-- Contador + Controles de Áudio & Loop -->
         <div class="flex items-center gap-1.5">
           <span id="contadorSlideAtual" class="px-2.5 py-1 rounded-xl bg-slate-900 border border-white/10 text-[11px] font-mono font-bold text-amber-300">
-            01 / 10
+            01 / 14
           </span>
 
-          <button type="button" id="btnMutarVoz" onclick="alternarVoz()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Ligar / Desligar Voz (Tecla M)">
+          <button type="button" id="btnMutarVoz" onclick="alternarVoz()" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Ligar/Desligar Voz (Tecla M)">
             <i id="iconeMutarVoz" class="fa-solid fa-volume-high"></i>
             <span id="txtMutarVoz" class="hidden md:inline">Voz Ativa</span>
           </button>
 
-          <select id="selectVelocidadeVoz" onchange="alterarVelocidadeVoz(this.value)" class="bg-slate-800/90 text-slate-200 border border-white/10 rounded-xl px-2 py-1.5 text-xs font-bold outline-none cursor-pointer" title="Velocidade da Fala">
+          <select id="selectVelocidadeVoz" onchange="alterarVelocidadeVoz(this.value)" class="bg-slate-800 text-slate-200 border border-white/10 rounded-xl px-2 py-1.5 text-xs font-bold outline-none cursor-pointer" title="Velocidade da Voz">
             <option value="0.95">0.95x</option>
-            <option value="1.05" selected>1.0x</option>
+            <option value="1.03" selected>1.0x</option>
             <option value="1.15">1.15x</option>
             <option value="1.25">1.25x</option>
           </select>
 
-          <button type="button" id="btnLoopTv" onclick="alternarLoopTv()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Repetir em Loop Contínuo para TV do Refeitório">
+          <button type="button" id="btnLoopTv" onclick="alternarLoopTv()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95" title="Repetir continuamente no telão">
             <i class="fa-solid fa-repeat"></i>
             <span class="hidden sm:inline">Loop TV</span>
           </button>
@@ -348,1049 +347,491 @@
     </div>
   </footer>
 
-  <!-- Motor de Boneco Vivo Articulado -->
-  <script src="prefeitinho_puppet.js?v=6.9"></script>
+  <!-- ==================== MODAL: ROTEIRO COMPLETO PARA FISH AUDIO ==================== -->
+  <div id="modalRoteiroFish" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-white/15 rounded-3xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 bg-slate-950/60">
+        <div>
+          <h3 class="text-base font-black text-white flex items-center gap-2">
+            <i class="fa-solid fa-microphone-lines text-violet-400"></i>
+            Roteiro Oficial para Gerar Vozes no Fish Audio (14 Áudios)
+          </h3>
+          <p class="text-xs text-slate-400 mt-0.5">Gere os MP3s no Fish Audio, salve em <code class="text-amber-300">audios_apresentacao/slide-01.mp3</code> até <code class="text-amber-300">slide-14.mp3</code> — a apresentação troca da voz do Google para os seus MP3s automaticamente!</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="copiarTodosRoteirosFish()" id="btnCopiarTodosFish" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition">
+            <i class="fa-solid fa-copy mr-1"></i> Copiar Tudo
+          </button>
+          <a href="audios_apresentacao/ROTEIRO_FISH_AUDIO.txt" download="ROTEIRO_FISH_AUDIO.txt" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition">
+            <i class="fa-solid fa-download mr-1"></i> Baixar .TXT
+          </a>
+          <button type="button" onclick="fecharModalRoteiroFishAudio()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+      <div id="conteudoModalRoteiroFish" class="flex-1 overflow-y-auto p-5 space-y-3 custom-scrollbar"></div>
+    </div>
+  </div>
 
-  <!-- ==================== SCRIPT DA APRESENTAÇÃO INTERATIVA ==================== -->
+  <!-- ==================== MOTOR DA APRESENTAÇÃO COM PRINTS & DESTAQUES ==================== -->
   <script>
-    // 1. Configuração do Firebase (para ler regras extras cadastradas pelo Prefeito em config_sistema/portal_morador)
-    const firebaseConfig = {
-      apiKey: "AIzaSyCd1Uu_dRx8k4EcgifWUmsmfeqnAcB4PHw",
-      authDomain: "prefeitura-cc71b.firebaseapp.com",
-      projectId: "prefeitura-cc71b",
-      storageBucket: "prefeitura-cc71b.firebasestorage.app",
-      messagingSenderId: "395936672533",
-      appId: "1:395936672533:web:d7d17537d2c38c47bc971c"
-    };
-
-    let firestoreDb = null;
-    try {
-      if (typeof firebase !== 'undefined') {
-        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        firestoreDb = firebase.firestore();
-        try {
-          firestoreDb.settings({ experimentalAutoDetectLongPolling: true, merge: true });
-        } catch (eSet) {}
-      }
-    } catch (errFb) {
-      console.warn('Aviso Firebase apresentacao:', errFb);
-    }
-
-    const POSES = {
-      boasvindas: {
-        label: 'Boas-Vindas • GEL',
-        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/40 backdrop-blur-sm',
-        auraClass: 'absolute inset-x-4 top-6 bottom-24 rounded-full bg-sky-500/25 blur-3xl transition-colors duration-500 pointer-events-none',
-        pedestalClass: 'absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-sky-400/25 blur-md pointer-events-none transition-colors duration-500'
-      },
-      apresentando: {
-        label: 'Apresentando Módulo',
-        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40 backdrop-blur-sm',
-        auraClass: 'absolute inset-x-4 top-6 bottom-24 rounded-full bg-amber-500/20 blur-3xl transition-colors duration-500 pointer-events-none',
-        pedestalClass: 'absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-amber-400/25 blur-md pointer-events-none transition-colors duration-500'
-      },
-      pode: {
-        label: '✅ PODE / DEVE FAZER',
-        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/25 text-emerald-300 border border-emerald-400/60 backdrop-blur-sm',
-        auraClass: 'absolute inset-x-4 top-6 bottom-24 rounded-full bg-emerald-500/25 blur-3xl transition-colors duration-500 pointer-events-none',
-        pedestalClass: 'absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-emerald-400/25 blur-md pointer-events-none transition-colors duration-500'
-      },
-      naopode: {
-        label: '❌ NÃO PODE / PROIBIDO',
-        badgeClass: 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-rose-500/25 text-rose-300 border border-rose-400/60 backdrop-blur-sm',
-        auraClass: 'absolute inset-x-4 top-6 bottom-24 rounded-full bg-rose-500/25 blur-3xl transition-colors duration-500 pointer-events-none',
-        pedestalClass: 'absolute bottom-1 left-1/2 -translate-x-1/2 w-[74%] max-w-[320px] h-7 rounded-[100%] bg-rose-400/25 blur-md pointer-events-none transition-colors duration-500'
-      }
-    };
-
-    // 2. Roteiro Oficial da Aba 1 — 10 Cenas Completas do Aplicativo
-    const CENAS_APP = [
+    const SLIDES_TOUR = [
       {
-        audioId: 'app-01',
-        pose: 'boasvindas',
-        categoria: 'Visão Geral do Ecossistema',
-        icone: 'fa-city',
-        corBadge: 'bg-sky-500/20 text-sky-300 border-sky-400/40',
-        titulo: 'Bem-vindo à Prefeitura de Canteiro Digital',
-        subtitulo: 'Gestão completa de alojamentos, casas na cidade, equipes de campo e auditoria NR-18/NR-24 em tempo real.',
-        fala: 'Olá! Eu sou o Prefeitinho da GEL Engenharia na Obra Taboca 2. Vou te mostrar como o nosso aplicativo controla todo o canteiro em tempo real, do painel da diretoria até o QR Code na porta de cada quarto!',
-        linkDemo: 'index.html',
-        labelDemo: 'Abrir Painel Principal',
-        cards: [
-          { icone: 'fa-cloud-bolt', cor: 'sky', titulo: 'Sincronização em Nuvem', desc: 'Tudo o que é feito no celular em campo atualiza o painel na hora com backup offline.' },
-          { icone: 'fa-qrcode', cor: 'teal', titulo: 'QR Code em Todo Canteiro', desc: 'Quartos, casas, banheiros, bebedouros, freezer de gelo e pontos de vigilância.' },
-          { icone: 'fa-shield-check', cor: 'amber', titulo: 'Conformidade NR-18 e NR-24', desc: 'Plaquinhas digitais auditáveis com data, hora, serviço e assinatura do técnico.' }
-        ]
-      },
-      {
-        audioId: 'app-02',
-        pose: 'apresentando',
-        categoria: 'Inteligência & Indicadores',
-        icone: 'fa-chart-pie',
-        corBadge: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+        audioId: 'slide-01',
+        imagem: 'print_01_dashboard.jpg',
+        categoria: 'Visão Executiva',
         titulo: 'Dashboard Geral em Tempo Real',
-        subtitulo: 'Bateu o olho, decidiu: vagas, ocupação por empresa, manutenções e alertas críticos na primeira tela.',
-        fala: 'Logo na entrada do painel, a diretoria enxerga total de vagas disponíveis, camas ocupadas por empresa, casas alugadas na cidade e qualquer chamado ou manutenção que precise de atenção imediata.',
-        linkDemo: 'index.html',
-        labelDemo: 'Ver Dashboard',
-        cards: [
-          { icone: 'fa-bed', cor: 'emerald', titulo: 'Lotação & Vagas Livres', desc: 'Contagem automática de leitos ativos, quartos bloqueados e taxa de ocupação.' },
-          { icone: 'fa-building', cor: 'sky', titulo: 'Rateio por Empresa', desc: 'Gráficos comparando quantos colaboradores cada terceirizada ou frente possui.' },
-          { icone: 'fa-bell', cor: 'rose', titulo: 'Central de Alertas', desc: 'Avisos de ar-condicionado vencido, móveis avariados e chamados pendentes.' }
+        subtitulo: 'Todos os indicadores críticos do canteiro reunidos na primeira tela para decisão rápida.',
+        fala: 'Bem-vindos à apresentação completa do nosso Sistema de Gestão de Prefeitura de Canteiro. Logo na tela inicial, no Dashboard Geral, o gestor enxerga em tempo real todos os indicadores principais: total de vagas, ocupação atual, camas disponíveis e alertas que precisam de ação imediata. Logo abaixo, os gráficos mostram o rateio de alojados por bloco e por empresa, enquanto o menu lateral organiza todo o sistema em quatro grandes setores: Alojamentos, Operações, Logística e Gestão.',
+        hotspots: [
+          { id: 'kpis', label: '1. Indicadores em Tempo Real', desc: 'Total de vagas (880), pessoas alocadas, camas livres e alertas de manutenção atualizados na hora.', color: 'amber', x: 18.5, y: 23.0, w: 80.0, h: 21.0 },
+          { id: 'blocos_resumo', label: '2. Ocupação Detalhada por Bloco', desc: 'Barras visuais com percentual de lotação e vagas livres em cada bloco de alvenaria, ADM e contêiner.', color: 'sky', x: 18.5, y: 49.0, w: 80.0, h: 35.0 },
+          { id: 'sidebar', label: '3. Menu Organizado por Setores', desc: 'Alojamentos & Vagas, Operações & Campo, Logística & Custos e Gestão & Sistema.', color: 'emerald', x: 0.5, y: 12.0, w: 16.5, h: 55.0 }
         ]
       },
       {
-        audioId: 'app-03',
-        pose: 'apresentando',
-        categoria: 'Mapa Visual do Canteiro',
-        icone: 'fa-border-all',
-        corBadge: 'bg-teal-500/20 text-teal-300 border-teal-400/40',
-        titulo: 'Blocos, Quartos & Mapa de Camas',
-        subtitulo: 'Visualização cama a cama de todos os blocos com status diário de faxina e ciclo de 30 dias do ar.',
-        fala: 'No Mapa Visual de Quartos, o prefeito acompanha cada cama pelo nome do colaborador, confere no semáforo verde ou amarelo quem já recebeu faxina hoje e se o ar-condicionado está dentro do prazo de trinta dias.',
-        linkDemo: 'index.html',
-        labelDemo: 'Abrir Mapa de Blocos',
-        cards: [
-          { icone: 'fa-person-booth', cor: 'sky', titulo: 'Controle Cama a Cama', desc: 'Alocação rápida de novos colaboradores, transferência de quarto e check-out limpo.' },
-          { icone: 'fa-broom', cor: 'emerald', titulo: 'Semáforo de Faxina Diária', desc: 'Verde quando limpo no dia, amarelo quando pendente, com registro da equipe.' },
-          { icone: 'fa-snowflake', cor: 'cyan', titulo: 'Ciclo de 30 Dias do Ar', desc: 'Controle preventivo NR-18 e NR-24 para nunca estourar o prazo de higienização.' }
+        audioId: 'slide-02',
+        imagem: 'print_02_blocos.jpg',
+        categoria: 'Mapa Visual',
+        titulo: 'Mapa de Blocos, Quartos & Camas',
+        subtitulo: 'Controle visual cama a cama com semáforo de faxina diária e ciclo de 30 dias do ar-condicionado.',
+        fala: 'No Mapa Visual de Blocos e Quartos, acompanhamos o canteiro inteiro de forma visual. No topo, os filtros permitem buscar por bloco, vagas livres ou pelo nome de qualquer colaborador. No botão de Placas QR dos Quartos, imprimimos em folha A4 as placas oficiais para colar nas portas. E em cada card do mapa, vemos na hora quantas camas estão ocupadas, o semáforo da faxina diária e se a higienização do ar-condicionado está dentro do prazo de trinta dias.',
+        hotspots: [
+          { id: 'btn_qr', label: '1. Central de Placas QR (A4)', desc: 'Imprime placas QR 3-em-1 individuais ou em lote para colar nas portas de todos os quartos.', color: 'teal', x: 55.2, y: 12.0, w: 16.5, h: 4.5 },
+          { id: 'filtros', label: '2. Filtros de Bloco & Busca Instantânea', desc: 'Selecione qualquer bloco, filtre por vagas disponíveis, limpeza ou pesquise pelo nome do colaborador.', color: 'amber', x: 18.8, y: 22.0, w: 78.5, h: 11.5 },
+          { id: 'mapa', label: '3. Cards dos Quartos + Semáforo', desc: 'Mostra cada cama ocupada ou livre, botões Alojar/Mover/Liberar, faxina do dia e prazo do ar (30d).', color: 'emerald', x: 18.5, y: 37.0, w: 79.5, h: 51.0 }
         ]
       },
       {
-        audioId: 'app-04',
-        pose: 'pode',
-        categoria: 'Grande Destaque Operacional',
-        icone: 'fa-qrcode',
-        corBadge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
-        titulo: 'QR Code Único 3-em-1 por Quarto + Plaquinha Digital',
-        subtitulo: 'Uma única placa na porta atende a Equipe de Manutenção, o Alojado e a Auditoria ao mesmo tempo!',
-        fala: 'Cada quarto tem agora sua placa A4 com QR Code único! Quem é da manutenção entra com senha e registra limpeza, ar ou peças trocadas; o alojado reclama sem senha; e o auditor vê a plaquinha completa na hora!',
-        linkDemo: 'limpeza.html?quarto_id=1&quarto_num=1&bloco=Bloco%201',
-        labelDemo: 'Testar QR 3-em-1 Agora',
-        cards: [
-          { icone: 'fa-screwdriver-wrench', cor: 'teal', titulo: '1. Manutenção (Com Senha)', desc: 'Login individual com chips de troca de lâmpada, chuveiro, fechadura, enxoval e ar.' },
-          { icone: 'fa-bullhorn', cor: 'amber', titulo: '2. Alojado (Sem Senha)', desc: 'Morador abre direto na câmera e envia reclamação ou reparo direto ao Prefeito.' },
-          { icone: 'fa-clipboard-list', cor: 'sky', titulo: '3. Plaquinha de Auditoria', desc: 'Histórico completo com KPIs, filtros, assinatura do técnico e botão Imprimir / PDF.' }
+        audioId: 'slide-03',
+        imagem: 'print_03_quarto_modal.jpg',
+        categoria: 'Unidade & Auditoria',
+        titulo: 'Ficha do Quarto & Placa QR 3-em-1',
+        subtitulo: 'Gestão completa das camas, inventário de móveis e acesso rápido à placa QR e plaquinha do ar.',
+        fala: 'Ao clicar em qualquer quarto no mapa, abrimos a Ficha Completa da unidade. Aqui gerenciamos cada cama individualmente, com foto e dados dos moradores. Na parte inferior, dois botões estratégicos: o primeiro gera a Placa QR Code 3-em-1 da porta — que serve ao mesmo tempo para a manutenção, para o alojado abrir chamados sem senha e para a auditoria. O segundo abre a Plaquinha Digital do Ar-Condicionado, com contagem regressiva e histórico oficial para fiscalizações.',
+        hotspots: [
+          { id: 'camas', label: '1. Camas & Alojados Atuais', desc: 'Veja quem ocupa cada leito, matrícula, função, data de entrada e ações rápidas de Mover, Liberar ou Alojar.', color: 'sky', x: 21.8, y: 19.5, w: 56.5, h: 35.0 },
+          { id: 'moveis_q', label: '2. Inventário de Móveis do Quarto', desc: 'Controle de ar-condicionado, beliches, colchões D33, armários e lâmpadas com data da última vistoria.', color: 'amber', x: 21.8, y: 57.0, w: 56.5, h: 31.0 },
+          { id: 'btn_qr_q', label: '3. Placa QR 3-em-1 & Plaquinha do Ar', desc: 'Gere a placa oficial da porta e consulte a plaquinha digital auditável NR-24 em 1 clique.', color: 'teal', x: 22.0, y: 89.2, w: 28.5, h: 5.0 }
         ]
       },
       {
-        audioId: 'app-05',
-        pose: 'apresentando',
-        categoria: 'Efetivo & Patrimônio',
-        icone: 'fa-users-line',
-        corBadge: 'bg-violet-500/20 text-violet-300 border-violet-400/40',
-        titulo: 'Alojados, Móveis, Vistoria & Termos',
-        subtitulo: 'Cadastro completo, inventário de camas/beliches/ar-condicionado e Termo de Responsabilidade em 1 clique.',
-        fala: 'Aqui controlamos a ficha completa do trabalhador, importação rápida por planilha Excel, vistoria de móveis por quarto e ainda imprimimos o Termo de Responsabilidade oficial já preenchido para assinatura!',
-        linkDemo: 'index.html',
-        labelDemo: 'Ver Alojados & Móveis',
-        cards: [
-          { icone: 'fa-file-signature', cor: 'violet', titulo: 'Termo de Responsabilidade A4', desc: 'Documento pronto para imprimir com os dados do colaborador e itens do quarto.' },
-          { icone: 'fa-bed', cor: 'amber', titulo: 'Vistoria de Patrimônio', desc: 'Sinaliza camas, colchões, armários ou aparelhos que precisam de conserto.' },
-          { icone: 'fa-file-excel', cor: 'emerald', titulo: 'Planilha Oficial & Importação', desc: 'Exporta relatório exatamente no modelo corporativo oficial da GEL.' }
+        audioId: 'slide-04',
+        imagem: 'print_04_alojados.jpg',
+        categoria: 'Efetivo',
+        titulo: 'Cadastro de Alojados & Termo A4',
+        subtitulo: 'Ficha completa do colaborador, check-in em lote, busca instantânea e Termo de Responsabilidade.',
+        fala: 'Na aba de Alojados, concentramos o cadastro completo de todo o efetivo. Os botões no topo permitem cadastrar um novo morador rapidamente ou fazer o Check-in em Lote de várias pessoas de uma só vez. A barra de busca localiza qualquer colaborador por nome, matrícula ou empresa em segundos. Na tabela, além da foto e do quarto atual, imprimimos o Termo de Responsabilidade oficial já preenchido, realizamos transferências de quarto e fazemos o check-out com vistoria.',
+        hotspots: [
+          { id: 'btn_novo', label: '1. Novo Alojado & Check-in em Lote', desc: 'Cadastre individualmente ou aloque dezenas de trabalhadores de uma vez com rapidez.', color: 'emerald', x: 58.0, y: 11.0, w: 39.5, h: 7.0 },
+          { id: 'busca_aloj', label: '2. Busca & Filtros Inteligentes', desc: 'Pesquise por nome, matrícula, empresa ou bloco em menos de 2 segundos.', color: 'amber', x: 18.8, y: 20.0, w: 78.5, h: 8.5 },
+          { id: 'tabela_aloj', label: '3. Ficha, Foto & Termo de Responsabilidade', desc: 'Acesse a ficha do trabalhador, imprima o Termo A4 já preenchido ou registre transferência/saída.', color: 'sky', x: 18.8, y: 31.0, w: 79.0, h: 63.0 }
         ]
       },
       {
-        audioId: 'app-06',
-        pose: 'apresentando',
-        categoria: 'Gestão Urbana & Financeira',
-        icone: 'fa-house-chimney-user',
-        corBadge: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/40',
+        audioId: 'slide-05',
+        imagem: 'print_05_moveis.jpg',
+        categoria: 'Patrimônio',
+        titulo: 'Móveis, Patrimônio & Vistorias',
+        subtitulo: 'Acompanhamento do estado de conservação de todos os bens e registro ágil de reparos.',
+        fala: 'O controle de Móveis e Patrimônio garante a conservação de beliches, colchões, armários e aparelhos de ar-condicionado. Os indicadores no topo mostram rapidamente quantos itens estão em bom estado, regulares ou precisando de reparo. Na listagem abaixo, o gestor filtra por bloco ou situação e registra consertos concluídos com um único clique, mantendo o histórico sempre atualizado.',
+        hotspots: [
+          { id: 'resumo_mov', label: '1. Resumo de Conservação', desc: 'Visão rápida de itens em estado Bom, Regular, Ruim ou aguardando manutenção corretiva.', color: 'amber', x: 18.8, y: 18.0, w: 79.0, h: 15.0 },
+          { id: 'lista_mov', label: '2. Listagem & Reparo em 1 Clique', desc: 'Filtre por bloco ou estado e marque consertos resolvidos com histórico de vistoria.', color: 'emerald', x: 18.8, y: 36.0, w: 79.0, h: 58.0 }
+        ]
+      },
+      {
+        audioId: 'slide-06',
+        imagem: 'print_06_casas.jpg',
+        categoria: 'Gestão Urbana',
         titulo: 'Casas na Cidade & Despesas (ERP)',
-        subtitulo: 'Endereço com CEP, internet, contas de água/energia, faxina por QR e custo completo por residência.',
-        fala: 'Para colaboradores em casas alugadas na cidade, o sistema guarda endereço com CEP, moradores, placa QR exclusiva da casa e todo o financeiro de aluguel, água, energia, internet e manutenção!',
-        linkDemo: 'index.html',
-        labelDemo: 'Ver Casas & ERP',
-        cards: [
-          { icone: 'fa-location-dot', cor: 'indigo', titulo: 'Fichas das Residências', desc: 'Busca rápida por nome, rua ou bairro e botão de copiar endereço no celular da equipe.' },
-          { icone: 'fa-file-invoice-dollar', cor: 'emerald', titulo: 'Controle de Despesas', desc: 'Lançamento de aluguel, contas e vencimentos com extrato consolidado.' },
-          { icone: 'fa-boxes-stacked', cor: 'amber', titulo: 'Estoque de Canteiro', desc: 'Controle de entradas, saídas, estoque mínimo de enxoval, higiene e materiais.' }
+        subtitulo: 'Residências alugadas com endereço por CEP, moradores, internet, faxina QR e controle financeiro.',
+        fala: 'Para equipes hospedadas em casas alugadas na cidade, temos um módulo dedicado. No botão de Nova Casa, cadastramos o endereço com busca automática de CEP, dados do contrato e vencimento da internet. Cada card de residência reúne os moradores, o histórico de faxinas por QR Code e o controle financeiro completo de aluguel, água, energia e manutenção.',
+        hotspots: [
+          { id: 'btn_nova_casa', label: '1. Cadastrar Nova Casa', desc: 'Cadastro completo com busca automática de endereço via CEP, capacidade e internet.', color: 'emerald', x: 64.0, y: 11.0, w: 33.5, h: 7.5 },
+          { id: 'cards_casas', label: '2. Painel de Residências & Custos', desc: 'Moradores alocados, placa QR de limpeza, vencimentos de contas e extrato financeiro por casa.', color: 'sky', x: 18.8, y: 24.0, w: 79.0, h: 66.0 }
         ]
       },
       {
-        audioId: 'app-07',
-        pose: 'pode',
-        categoria: 'Aplicativo da Equipe Operacional',
-        icone: 'fa-helmet-safety',
-        corBadge: 'bg-teal-500/20 text-teal-300 border-teal-400/40',
-        titulo: 'GEL Campo: O App do Funcionário',
-        subtitulo: 'Login próprio aprovado pelo Prefeito que mostra apenas as frentes liberadas para cada colaborador.',
-        fala: 'Criamos o aplicativo GEL Campo especialmente para quem está na rua e nas frentes de obra! O funcionário entra com usuário e senha, e só aparecem as frentes que o Prefeito liberou para ele trabalhar.',
-        linkDemo: 'campo.html',
-        labelDemo: 'Abrir App GEL Campo',
-        cards: [
-          { icone: 'fa-user-lock', cor: 'teal', titulo: 'Aprovação pelo Prefeito', desc: 'Colaborador solicita acesso pelo celular e o Prefeito libera as frentes desejadas.' },
-          { icone: 'fa-cubes', cor: 'sky', titulo: 'Multi-Frentes Liberadas', desc: 'Fábrica de Gelo, Sanitários/Bebedouros, Casas na Cidade ou Blocos de Alojamento.' },
-          { icone: 'fa-mobile-screen', cor: 'amber', titulo: 'Leve & Offline-First', desc: 'Salva no aparelho mesmo sem sinal e sobe para a nuvem assim que voltar a internet.' }
+        audioId: 'slide-07',
+        imagem: 'print_07_chamados.jpg',
+        categoria: 'Manutenção',
+        titulo: 'Central de Chamados & Suporte QR',
+        subtitulo: 'Todos os pedidos de reparo enviados pelos alojados via QR Code organizados por prioridade.',
+        fala: 'Sempre que um morador escaneia o QR Code na porta do quarto ou da casa para relatar uma lâmpada queimada, vazamento ou defeito no ar, o pedido cai direto aqui na Central de Chamados. Os contadores no topo separam o que está pendente, em atendimento e concluído. Cada cartão já traz o bloco, o número do quarto, o problema descrito e o contato do solicitante, permitindo acompanhar o atendimento até a conclusão.',
+        hotspots: [
+          { id: 'kpi_chamados', label: '1. Contadores de Atendimento', desc: 'Separação instantânea entre chamados Pendentes, Em Atendimento e Concluídos.', color: 'amber', x: 18.8, y: 18.0, w: 79.0, h: 15.0 },
+          { id: 'lista_chamados', label: '2. Fila de Chamados Vindos do QR', desc: 'Bloco, quarto, categoria, descrição e ações rápidas para iniciar ou concluir o reparo.', color: 'rose', x: 18.8, y: 36.0, w: 79.0, h: 56.0 }
         ]
       },
       {
-        audioId: 'app-08',
-        pose: 'apresentando',
-        categoria: 'Saúde, Higiene & Hidratação',
-        icone: 'fa-snowflake',
-        corBadge: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40',
-        titulo: 'Ronda Sanitários, Bebedouros & Fábrica de Gelo',
-        subtitulo: 'Rastreamento de higienizações diárias e controle completo de produção, saída e saldo do freezer de gelo.',
-        fala: 'Nas frentes de obra, a ronda registra cada limpeza de banheiro químico e troca de filtro de bebedouro por QR Code. E na Máquina de Gelo, controlamos fabricação, entregas por frente e saldo real do freezer!',
-        linkDemo: 'ronda.html',
-        labelDemo: 'Abrir App Ronda & Gelo',
-        cards: [
-          { icone: 'fa-toilet-portable', cor: 'teal', titulo: 'Ronda de Sanitários', desc: 'Checklist rápido com horário, responsável e plaquinha preventiva de manutenção.' },
-          { icone: 'fa-glass-water', cor: 'sky', titulo: 'Bebedouros & Filtros', desc: 'Controle de limpeza das bicas e contagem automática para troca do refil.' },
-          { icone: 'fa-cubes', cor: 'cyan', titulo: 'Auditoria do Gelo (kg / Sacos)', desc: 'Gráficos de produção vs saída, reconciliação do freezer e relatório Excel/A4.' }
+        audioId: 'slide-08',
+        imagem: 'print_08_ronda.jpg',
+        categoria: 'Saúde & Higiene',
+        titulo: 'Ronda de Sanitários & Bebedouros',
+        subtitulo: 'Rastreamento de metas diárias de higienização e troca preventiva de filtros nas frentes de obra.',
+        fala: 'Nas frentes de obra, o módulo de Ronda controla a higienização de banheiros químicos, sanitários e bebedouros. No topo, cadastramos os pontos e geramos as placas QR de cada local. No painel principal, acompanhamos em tempo real a meta diária de limpezas de cada ponto, o responsável pelo serviço e o prazo de troca dos refis de filtro dos bebedouros.',
+        hotspots: [
+          { id: 'topo_ronda', label: '1. Pontos de Ronda & Placas QR', desc: 'Cadastre banheiros e bebedouros, gere placas QR e configure a meta diária de limpezas.', color: 'teal', x: 18.8, y: 11.0, w: 79.0, h: 11.0 },
+          { id: 'grid_ronda', label: '2. Monitoramento de Metas Diárias', desc: 'Acompanhe em tempo real o cumprimento das rondas e o histórico de higienizações NR-24.', color: 'emerald', x: 18.8, y: 26.0, w: 79.0, h: 66.0 }
         ]
       },
       {
-        audioId: 'app-09',
-        pose: 'apresentando',
-        categoria: 'Portaria, Engajamento & Bem-Estar',
-        icone: 'fa-id-card-clip',
-        corBadge: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
-        titulo: 'Portal do Alojado, Vigilância Noturna & Sorteio Ao Vivo',
-        subtitulo: 'Crachá digital, cardápio com notas, chamados, ronda armada com GPS e globo de sorteio ao vivo.',
-        fala: 'O alojado tem o Portal Meu Canteiro com cardápio do dia, crachá digital e sorteio ao vivo com globo animado! E à noite, a Vigilância faz a ronda patrimonial bipando os QR Codes com registro de GPS.',
-        linkDemo: 'alojado.html',
-        labelDemo: 'Abrir Portal do Alojado',
-        cards: [
-          { icone: 'fa-utensils', cor: 'amber', titulo: 'Portal do Alojado (Meu Canteiro)', desc: 'Cardápio, mural de avisos, avaliação de refeições, crachá e abertura de chamados.' },
-          { icone: 'fa-person-military-pointing', cor: 'indigo', titulo: 'Vigilância Noturna (18h–06h)', desc: 'Turno noturno com leitor QR, ocorrências e coordenadas GPS em placas A4.' },
-          { icone: 'fa-trophy', cor: 'emerald', titulo: 'Sorteio Ao Vivo da Obra', desc: 'Globo giratório em tempo real transmitido direto para o celular de todos os alojados.' }
+        audioId: 'slide-09',
+        imagem: 'print_09_gelo.jpg',
+        categoria: 'Hidratação',
+        titulo: 'Fábrica & Máquina de Gelo',
+        subtitulo: 'Controle completo de fabricação diária, expedição para as frentes e saldo real no freezer.',
+        fala: 'O módulo exclusivo da Máquina de Gelo oferece rastreabilidade total da hidratação nas frentes de serviço. Os quatro indicadores no topo mostram a produção do dia, as entregas realizadas, o saldo real no freezer e o número de frentes atendidas. Logo abaixo, o painel permite lançar entradas e saídas em sacos ou quilos, além de exportar a planilha Excel executiva e o relatório semanal em A4.',
+        hotspots: [
+          { id: 'kpi_gelo', label: '1. Balanço Diário do Freezer', desc: 'Produção do dia, distribuído hoje, saldo atual no freezer e total de frentes atendidas.', color: 'sky', x: 18.5, y: 28.0, w: 80.0, h: 16.5 },
+          { id: 'acoes_gelo', label: '2. Plaqueta QR & Exportar Excel', desc: 'Gere a placa QR da máquina de gelo ou exporte o relatório executivo multipastas em Excel.', color: 'emerald', x: 68.0, y: 13.5, w: 29.0, h: 10.0 },
+          { id: 'form_gelo', label: '3. Lançamento Rápido por Frente', desc: 'Registre expedição, fabricação ou ajuste do freezer com atalhos de frentes e logs em tempo real.', color: 'amber', x: 18.5, y: 47.0, w: 80.0, h: 48.0 }
         ]
       },
       {
-        audioId: 'app-10',
-        pose: 'boasvindas',
-        categoria: 'Segurança, Controle & Mobilidade',
-        icone: 'fa-shield-halved',
-        corBadge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
-        titulo: '18 Módulos com Permissão + 6 Apps Instaláveis',
-        subtitulo: 'Governança profissional com controle por usuário e aplicativos independentes no Android e iPhone.',
-        fala: 'Para fechar, todo o sistema é protegido por login Firebase com dezoito módulos configuráveis por usuário e seis aplicativos instaláveis independentes no Android e no iPhone. Tudo pronto para operar a obra com excelência!',
-        linkDemo: 'index.html',
-        labelDemo: 'Explorar Sistema',
-        cards: [
-          { icone: 'fa-key', cor: 'amber', titulo: 'RBAC Granular (18 Módulos)', desc: 'Perfis Bloqueado, Somente Ver ou Editar, além de controle de exclusão e exportação.' },
-          { icone: 'fa-mobile-button', cor: 'sky', titulo: '6 Aplicativos PWA Separados', desc: 'Gestão, GEL Campo, Meu Canteiro, Limpeza, Ronda e Vigilância com ícones próprios.' },
-          { icone: 'fa-file-shield', cor: 'emerald', titulo: 'Auditoria & Logs Completos', desc: 'Todas as alterações relevantes ficam registradas com usuário, data e detalhe.' }
+        audioId: 'slide-10',
+        imagem: 'print_10_estoque.jpg',
+        categoria: 'Logística',
+        titulo: 'Estoque de Canteiro & Materiais',
+        subtitulo: 'Entradas, saídas, controle de enxoval/manutenção e alertas automáticos de estoque mínimo.',
+        fala: 'No Estoque de Canteiro, controlamos enxoval, colchões, lâmpadas, materiais de limpeza e peças de reposição. Os botões de ação no topo registram entradas, saídas e novos itens com atualização imediata do saldo. Quando qualquer material fica abaixo do estoque mínimo configurado, o sistema destaca o alerta automaticamente para evitar falta em campo.',
+        hotspots: [
+          { id: 'btn_mov', label: '1. Entradas, Saídas & Novo Item', desc: 'Lance movimentações com motivo, responsável e atualização imediata do saldo.', color: 'emerald', x: 56.0, y: 11.0, w: 41.5, h: 8.5 },
+          { id: 'tabela_est', label: '2. Inventário & Alertas de Mínimo', desc: 'Destaque visual automático quando qualquer material atinge nível crítico de reposição.', color: 'amber', x: 18.8, y: 26.0, w: 79.0, h: 66.0 }
+        ]
+      },
+      {
+        audioId: 'slide-11',
+        imagem: 'print_11_portal_alojado.jpg',
+        categoria: 'Comunicação',
+        titulo: 'Gestão do Portal do Alojado & Sorteio',
+        subtitulo: 'Atualize cardápio, mural de avisos, regras e avaliações direto para o celular dos moradores.',
+        fala: 'Por esta central, a administração gerencia tudo o que aparece no celular dos colaboradores pelo Portal Meu Canteiro. Nas cinco sub-abas superiores, configuramos o cardápio do refeitório, publicamos avisos no mural digital, atualizamos as regras de convivência e acompanhamos as avaliações da cozinha. Tudo sincroniza em tempo real, inclusive os sorteios motivacionais com globo giratório ao vivo.',
+        hotspots: [
+          { id: 'subabas_portal', label: '1. Cinco Sub-abas de Gestão', desc: 'Identidade, Cardápio & Horários, Mural de Avisos, Regras & Contatos e Avaliações da Cozinha.', color: 'amber', x: 18.8, y: 18.0, w: 79.0, h: 9.0 },
+          { id: 'conteudo_portal', label: '2. Publicação Instantânea no Celular', desc: 'Salvou no painel, atualiza em segundos no Portal Meu Canteiro de todos os alojados.', color: 'emerald', x: 18.8, y: 29.0, w: 79.0, h: 64.0 }
+        ]
+      },
+      {
+        audioId: 'slide-12',
+        imagem: 'print_12_relatorios.jpg',
+        categoria: 'Governança',
+        titulo: 'Relatórios Oficiais, Excel & Auditoria',
+        subtitulo: 'Exportação da planilha oficial formatada, relatórios executivos A4 e trilha de auditoria.',
+        fala: 'Na área de Relatórios, todos os dados operacionais viram documentos prontos para a diretoria e auditorias. Com um clique, exportamos a planilha oficial completa com múltiplas abas já formatadas, além de relatórios executivos em PDF e A4 de ocupação, limpeza, despesas e manutenções. Todas as ações relevantes ficam salvas no registro de auditoria.',
+        hotspots: [
+          { id: 'cards_rel', label: '1. Planilha Oficial (4 Abas) & PDFs A4', desc: 'Gere planilhas corporativas com fórmulas prontas e relatórios executivos prontos para impressão.', color: 'emerald', x: 18.8, y: 18.0, w: 79.0, h: 72.0 }
+        ]
+      },
+      {
+        audioId: 'slide-13',
+        imagem: 'print_13_usuarios.jpg',
+        categoria: 'Segurança RBAC',
+        titulo: 'Controle de Usuários & 18 Módulos',
+        subtitulo: 'Login individual com aprovação pelo administrador e permissões granulares por módulo.',
+        fala: 'A segurança do sistema é garantida pelo Controle de Usuários com login individual e permissões em dezoito módulos. O administrador aprova novos acessos pelo painel e escolhe exatamente o nível de cada colaborador — Bloqueado, Somente Ver ou Editar — além de controlar quem pode excluir registros ou exportar relatórios.',
+        hotspots: [
+          { id: 'gestao_usr', label: '1. Aprovação & Matriz RBAC (18 Módulos)', desc: 'Defina exatamente quais telas cada usuário de escritório ou campo pode visualizar ou editar.', color: 'amber', x: 18.8, y: 16.0, w: 79.0, h: 74.0 }
+        ]
+      },
+      {
+        audioId: 'slide-14',
+        imagem: 'print_14_mobile_apps.jpg',
+        categoria: 'Mobilidade PWA',
+        titulo: 'Aplicativos de Campo no Celular',
+        subtitulo: 'Apps leves e instaláveis no Android e iPhone com funcionamento offline e sincronização automática.',
+        fala: 'Para fechar, o sistema funciona na palma da mão com aplicativos leves e instaláveis no Android e no iPhone, inclusive com suporte offline. À esquerda, o QR Code 3-em-1 na porta do quarto reúne manutenção, reclamação do alojado e plaquinha de auditoria. No centro, o Portal Meu Canteiro entrega cardápio, crachá digital e sorteios. E à direita, o App de Campo e a Vigilância Noturna permitem que cada equipe trabalhe apenas nas frentes liberadas pelo gestor. Tudo integrado em tempo real!',
+        hotspots: [
+          { id: 'mob1', label: '1. QR Code 3-em-1 (Porta do Quarto)', desc: 'Manutenção com senha, Alojado Reclamar sem senha e Plaquinha Digital de Auditoria.', color: 'teal', x: 6.0, y: 11.0, w: 25.5, h: 83.0 },
+          { id: 'mob2', label: '2. Portal Meu Canteiro (Alojado)', desc: 'Busca pelo nome/matrícula, cardápio do dia, mural, crachá digital e sorteio ao vivo.', color: 'amber', x: 37.2, y: 11.0, w: 25.5, h: 83.0 },
+          { id: 'mob3', label: '3. App de Campo & Vigilância', desc: 'Login individual aprovado pelo gestor mostrando apenas as frentes de trabalho liberadas.', color: 'sky', x: 68.5, y: 11.0, w: 25.5, h: 83.0 }
         ]
       }
     ];
 
-    // 3. Pacote Completo de Regras da Aba 2 — 6 PODE + 6 NÃO PODE (NR-24 & Canteiro)
-    const REGRAS_BASE = [
-      // 6 COISAS QUE DEVE FAZER (PODE ✅)
-      {
-        audioId: 'regra-pode-01',
-        tipo: 'pode',
-        icone: 'fa-volume-low',
-        titulo: 'Respeitar o Horário de Silêncio (22h às 06h)',
-        resumo: 'Use fones de ouvido à noite e fale baixo nos corredores para garantir o descanso de todos.',
-        porque: 'Na obra existem equipes em turnos diferentes; uma noite bem dormida evita acidentes de trabalho no dia seguinte.',
-        comoAgir: 'Após as 22h, baixe a TV, ative o modo silencioso no celular e evite conversas altas nas portas dos quartos.',
-        fala: 'Regra de Ouro número um: pode e deve respeitar o horário de silêncio das dez da noite às seis da manhã! Use fone de ouvido e ajude seus colegas a descansar bem para trabalhar com segurança.'
-      },
-      {
-        audioId: 'regra-pode-02',
-        tipo: 'pode',
-        icone: 'fa-snowflake',
-        titulo: 'Desligar o Ar e Fechar Portas ao Sair',
-        resumo: 'Ao sair do quarto para trabalhar ou jantar, desligue o ar-condicionado e apague as luzes.',
-        porque: 'Mantém o aparelho funcionando bem, evita congelamento da serpentina, economiza energia e reduz manutenção.',
-        comoAgir: 'Deixe janelas e portas bem fechadas enquanto o ar estiver ligado e use controle de temperatura equilibrado (22°C–24°C).',
-        fala: 'Segunda boa prática: desligue o ar-condicionado e as luzes sempre que sair do quarto, e mantenha portas e janelas fechadas enquanto ele estiver ligado. Assim o aparelho gela forte e não dá defeito!'
-      },
-      {
-        audioId: 'regra-pode-03',
-        tipo: 'pode',
-        icone: 'fa-trash-can-arrow-up',
-        titulo: 'Manter o Quarto Organizado e Lixo no Cesto',
-        resumo: 'Jogue embalagens no lixo, mantenha sapatos organizados e facilite o trabalho da equipe de limpeza.',
-        porque: 'Ambiente limpo afasta insetos e mau cheiro e permite que a faxina diária deixe seu quarto impecável.',
-        comoAgir: 'Não deixe restos de comida abertos na cama ou armário e coloque resíduos sempre dentro das lixeiras.',
-        fala: 'Terceira regra: mantenha sua cama arrumada e jogue o lixo sempre no cesto! Quarto organizado evita insetos, mantém o ar saudável e agiliza a limpeza diária da nossa equipe.'
-      },
-      {
-        audioId: 'regra-pode-04',
-        tipo: 'pode',
-        icone: 'fa-qrcode',
-        titulo: 'Usar o QR Code do Quarto para Pedir Reparos',
-        resumo: 'Queimou lâmpada, pingou torneira ou o ar parou? Escaneie o QR Code da porta e avise na hora.',
-        porque: 'Seu pedido vai direto para o painel do Prefeito com o número exato do seu quarto, agilizando o conserto.',
-        comoAgir: 'Aponte a câmera para o QR Code do quarto e toque em "Alojado / Reclamar" (não precisa de senha).',
-        fala: 'Quarta dica importante: queimou uma lâmpada ou precisa de manutenção? Não tente improvisar! Aponte a câmera para o QR Code na porta do seu quarto e toque em Alojado Reclamar sem precisar de senha.'
-      },
-      {
-        audioId: 'regra-pode-05',
-        tipo: 'pode',
-        icone: 'fa-handshake',
-        titulo: 'Zelar pela Convivência, Respeito e Enxoval',
-        resumo: 'Trate os colegas e a equipe do canteiro com respeito e cuide de colchões, armários e lençóis.',
-        porque: 'O alojamento é a nossa casa durante a obra; o respeito mútuo mantém o clima leve para toda a equipe.',
-        comoAgir: 'Entregue enxoval para troca nos dias combinados e informe qualquer dano acidental à Prefeitura.',
-        fala: 'Quinta atitude positiva: zele pelo respeito entre os colegas, cuide bem dos móveis e do seu enxoval. Bom humor e educação fazem o alojamento ser um ótimo lugar para viver!'
-      },
-      {
-        audioId: 'regra-pode-06',
-        tipo: 'pode',
-        icone: 'fa-id-card',
-        titulo: 'Conferir Avisos e Cardápio no Meu Canteiro',
-        resumo: 'Use o Portal do Alojado para ver refeições, avisos da Prefeitura, seu crachá digital e sorteios.',
-        porque: 'Mantém você informado sobre horários de ônibus, trocas de quarto, campanhas e sorteios ao vivo da obra.',
-        comoAgir: 'Acesse pelo QR Code dos murais ou instale o app Meu Canteiro no seu celular.',
-        fala: 'E sexta dica: use o aplicativo Meu Canteiro para acompanhar o cardápio do refeitório, recados importantes do Prefeito, seu crachá digital e participar dos nossos sorteios ao vivo!'
-      },
+    const CORES_HOTSPOT = {
+      amber:   { border: '#fbbf24', bg: 'rgba(251, 191, 36, 0.14)', badge: 'bg-amber-400 text-slate-950', pill: 'border-amber-400/70 bg-amber-500/15 text-amber-200' },
+      sky:     { border: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)', badge: 'bg-sky-400 text-slate-950',   pill: 'border-sky-400/70 bg-sky-500/15 text-sky-200' },
+      emerald: { border: '#34d399', bg: 'rgba(52, 211, 153, 0.14)', badge: 'bg-emerald-400 text-slate-950', pill: 'border-emerald-400/70 bg-emerald-500/15 text-emerald-200' },
+      teal:    { border: '#2dd4bf', bg: 'rgba(45, 212, 191, 0.14)', badge: 'bg-teal-400 text-slate-950',  pill: 'border-teal-400/70 bg-teal-500/15 text-teal-200' },
+      rose:    { border: '#fb7185', bg: 'rgba(251, 113, 133, 0.14)', badge: 'bg-rose-500 text-white',     pill: 'border-rose-400/70 bg-rose-500/15 text-rose-200' }
+    };
 
-      // 6 COISAS QUE NÃO PODE FAZER (NÃO PODE ❌)
-      {
-        audioId: 'regra-nao-01',
-        tipo: 'naopode',
-        icone: 'fa-ban',
-        titulo: 'Proibido Álcool e Drogas no Alojamento',
-        resumo: 'Tolerância zero para portar, guardar ou consumir bebidas alcoólicas e substâncias ilícitas.',
-        porque: 'Coloca em risco a segurança de toda a frente de obra e gera desligamento imediato pelas normas da empresa.',
-        comoAgir: 'Nunca entre no alojamento ou portaria com bebidas ou itens proibidos.',
-        fala: 'Atenção máxima à regra número um do que NÃO PODE: é terminantemente proibido portar ou consumir bebidas alcoólicas e drogas no alojamento. A tolerância é zero para proteger a vida e a segurança de todos!'
-      },
-      {
-        audioId: 'regra-nao-02',
-        tipo: 'naopode',
-        icone: 'fa-smoking-ban',
-        titulo: 'Proibido Fumar Dentro dos Quartos e Corredores',
-        resumo: 'Não fume dentro dos quartos, banheiros ou áreas fechadas dos blocos.',
-        porque: 'Previne risco grave de incêndio em colchões e protege a saúde respiratória dos colegas que dividem o quarto.',
-        comoAgir: 'Utilize exclusivamente o fumódromo externo sinalizado com bituqueiras.',
-        fala: 'Segunda proibição importante: NÃO PODE fumar dentro dos quartos, banheiros ou corredores fechados! Além de incomodar quem divide o quarto, há risco sério de incêndio. Use somente o fumódromo externo.'
-      },
-      {
-        audioId: 'regra-nao-03',
-        tipo: 'naopode',
-        icone: 'fa-fire-flame-curved',
-        titulo: 'Proibido Cozinhar ou Fazer Gambiarra Elétrica',
-        resumo: 'Não use fogareiros, ebulidores, fritadeiras ou extensões improvisadas nas tomadas do quarto.',
-        porque: 'Sobrecarrega os disjuntores e é uma das principais causas de curto-circuito e incêndio em alojamentos.',
-        comoAgir: 'Faça suas refeições no refeitório oficial e acione a manutenção se faltar ponto de energia.',
-        fala: 'Terceiro alerta sério: é proibido cozinhar no quarto, usar fogareiro, rabo-quente ou fazer gambiarras e benjamins nas tomadas! Isso pode causar curto-circuito e colocar todo o bloco em risco.'
-      },
-      {
-        audioId: 'regra-nao-04',
-        tipo: 'naopode',
-        icone: 'fa-volume-high',
-        titulo: 'Proibido Som Alto, Caixa de Som e Algazarra',
-        resumo: 'Não ligue caixas de som ou faça barulho nos quartos e áreas comuns, principalmente à noite.',
-        porque: 'Colegas que trabalham no turno inverso precisam dormir mesmo durante o dia ou cedo da noite.',
-        comoAgir: 'Use fones de ouvido individuais sempre que quiser ouvir música ou assistir vídeos.',
-        fala: 'Quarta proibição: NÃO PODE usar caixa de som alta nem fazer algazarra nos corredores e quartos! Lembre sempre que há trabalhadores descansando de turno em qualquer horário.'
-      },
-      {
-        audioId: 'regra-nao-05',
-        tipo: 'naopode',
-        icone: 'fa-right-left',
-        titulo: 'Proibido Trocar de Cama ou Quarto por Conta Própria',
-        resumo: 'Nunca mude de leito, de quarto ou leve visitas não autorizadas sem aprovação do Prefeito.',
-        porque: 'Bagunça o controle de vagas, a segurança patrimonial, a entrega de enxoval e o registro em caso de emergência.',
-        comoAgir: 'Precisa trocar de quarto? Solicite diretamente à Prefeitura de Canteiro para atualização oficial.',
-        fala: 'Quinta regra: NÃO PODE trocar de cama ou mudar de quarto sem autorização da Prefeitura, nem trazer pessoas de fora! Se precisar mudar de vaga, fale primeiro com a administração.'
-      },
-      {
-        audioId: 'regra-nao-06',
-        tipo: 'naopode',
-        icone: 'fa-hammer',
-        titulo: 'Proibido Danificar Móveis, Paredes ou Ar-Condicionado',
-        resumo: 'Não pregue pregos, não desmonte o ar-condicionado, não retire telas e não rabisque paredes ou camas.',
-        porque: 'Cada dano reduz o conforto da turma inteira e pode gerar responsabilização conforme o Termo assinado.',
-        comoAgir: 'Se algo soltar ou apresentar defeito, comunique pelo QR Code da porta para reparo técnico.',
-        fala: 'E sexta proibição: NÃO PODE mexer na fiação do ar, furar paredes ou danificar camas e armários! Se notar algum defeito, chame a manutenção pelo QR Code da porta.'
-      }
-    ];
-
-    let regrasAtivas = [...REGRAS_BASE];
-    let abaPrincipal = 'app'; // 'app' | 'regras'
-    let subModoRegras = 'apresentacao'; // 'apresentacao' | 'quadro'
-    let indiceApp = 0;
-    let indiceRegra = 0;
+    let abaPrincipal = 'tour'; // 'tour' | 'video'
+    let slideIdx = 0;
+    let hotspotAtivoIdx = 0; // -1 = tela limpa sem foco
+    let focoEscuroAtivo = true;
     let autoPlay = false;
     let loopTv = false;
     let vozAtiva = true;
-    let velocidadeVoz = 1.05;
-    let audioHtmlAtual = null;
-    let timerAutoAvanco = null;
-    let timerSpotlightInterval = null;
-    let spotlightIdxAtual = null;
+    let velocidadeVoz = 1.03;
+    let audioAtual = null;
     let falaToken = 0;
-    let puppetMontado = false;
+    let timerAutoAvanco = null;
+    let timerHotspots = null;
 
-    // Utilitário de escape HTML
     function esc(str) {
       return String(str == null ? '' : str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    // Ponte segura com o motor window.PrefeitinhoPuppet
-    function puppetExec(fnName, ...args) {
-      try {
-        if (window.PrefeitinhoPuppet && typeof window.PrefeitinhoPuppet[fnName] === 'function') {
-          return window.PrefeitinhoPuppet[fnName](...args);
-        }
-      } catch (err) {
-        console.warn('Aviso PrefeitinhoPuppet.' + fnName + ':', err);
-      }
-      return undefined;
-    }
-
-    function garantirPuppetMontado() {
-      if (puppetMontado) return;
-      const mountEl = document.getElementById('prefeitinhoStageMount');
-      if (mountEl && window.PrefeitinhoPuppet && typeof window.PrefeitinhoPuppet.mount === 'function') {
-        window.PrefeitinhoPuppet.mount(mountEl);
-        puppetMontado = true;
-      }
-    }
-
-    // ==================== SPOTLIGHT SINCRONIZADO NOS CARDS ====================
-    function aplicarSpotlightVisual(idx) {
-      spotlightIdxAtual = (typeof idx === 'number' && idx >= 0) ? idx : null;
-      const cards = document.querySelectorAll('#conteudoDinamicoArea [data-spotlight-idx]');
-      cards.forEach((el) => {
-        const cIdx = parseInt(el.getAttribute('data-spotlight-idx'), 10);
-        const tag = el.querySelector('.spotlight-tag');
-        if (spotlightIdxAtual === null) {
-          el.classList.remove('spotlight-card-ativo', 'spotlight-card-dim');
-          if (tag) tag.classList.add('hidden');
-        } else if (cIdx === spotlightIdxAtual) {
-          el.classList.add('spotlight-card-ativo');
-          el.classList.remove('spotlight-card-dim');
-          if (tag) tag.classList.remove('hidden');
-        } else {
-          el.classList.remove('spotlight-card-ativo');
-          el.classList.add('spotlight-card-dim');
-          if (tag) tag.classList.add('hidden');
-        }
-      });
-    }
-
-    function focarCardApresentacao(idx) {
-      pararCicloSpotlight(false);
-      aplicarSpotlightVisual(idx);
-      if (abaPrincipal === 'app') {
-        puppetExec('setPose', 'apresentando');
-      }
-      puppetExec('pointAt', idx);
-    }
-
-    function pararCicloSpotlight(resetarVisual = false) {
-      if (timerSpotlightInterval) {
-        clearInterval(timerSpotlightInterval);
-        timerSpotlightInterval = null;
-      }
-      if (resetarVisual) {
-        aplicarSpotlightVisual(null);
-        puppetExec('pointAt', null);
-      }
-    }
-
-    function iniciarCicloSpotlight(duracaoEstimadaMs) {
-      pararCicloSpotlight(false);
-      const cards = document.querySelectorAll('#conteudoDinamicoArea [data-spotlight-idx]');
-      const totalCards = cards.length;
-      if (totalCards === 0) {
-        puppetExec('pointAt', null);
-        return;
-      }
-
-      const lista = obterListaAtual();
-      const itemAtual = lista[obterIndiceAtual()];
-      const poseOriginal = itemAtual?.pose || (itemAtual?.tipo === 'naopode' ? 'naopode' : (itemAtual?.tipo === 'pode' ? 'pode' : 'apresentando'));
-
-      let passo = 0;
-      aplicarSpotlightVisual(0);
-      puppetExec('pointAt', 0);
-
-      if (totalCards <= 1) return;
-
-      const duracaoSegura = Math.max(4200, Number(duracaoEstimadaMs) || 8500);
-      const intervaloMs = Math.max(1700, Math.round(duracaoSegura / totalCards));
-
-      timerSpotlightInterval = setInterval(() => {
-        passo += 1;
-        if (passo >= totalCards) {
-          clearInterval(timerSpotlightInterval);
-          timerSpotlightInterval = null;
-          return;
-        }
-        if (abaPrincipal === 'app' && poseOriginal === 'boasvindas') {
-          puppetExec('setPose', 'apresentando');
-        }
-        aplicarSpotlightVisual(passo);
-        puppetExec('pointAt', passo);
-      }, intervaloMs);
-    }
-
-    // Buscar regras extras cadastradas pelo Prefeito no Firestore
-    async function carregarRegrasExtrasFirestore() {
-      if (!firestoreDb || !navigator.onLine) return;
-      try {
-        const doc = await firestoreDb.collection('config_sistema').doc('portal_morador').get();
-        if (!doc.exists) return;
-        const dados = doc.data() || {};
-        if (!Array.isArray(dados.regras) || dados.regras.length === 0) return;
-
-        const titulosJaCobertos = [
-          'horário de silêncio',
-          'álcool e drogas',
-          'ar-condicionado',
-          'zelo pelo patrimônio'
-        ];
-
-        const extras = [];
-        dados.regras.forEach((r, idx) => {
-          const tit = String(r?.titulo || '').trim();
-          const desc = String(r?.descricao || '').trim();
-          if (!tit) return;
-          const titNorm = tit.toLowerCase();
-          const jaExiste = titulosJaCobertos.some(base => titNorm.includes(base));
-          if (jaExiste) return;
-
-          const pareceProibicao = /proibid|não pode|nao pode|tolerância zero|tolerancia zero|vedad/i.test(tit + ' ' + desc);
-          extras.push({
-            audioId: `regra-extra-${idx + 1}`,
-            tipo: pareceProibicao ? 'naopode' : 'pode',
-            extraPainel: true,
-            icone: String(r.icone || (pareceProibicao ? 'fa-ban' : 'fa-circle-check')).replace(/^fa-solid\s+/, ''),
-            titulo: tit,
-            resumo: desc || 'Orientação oficial publicada pelo Prefeito de Canteiro.',
-            porque: 'Regra específica configurada pela administração para a obra Taboca 2.',
-            comoAgir: 'Em caso de dúvida, procure a Prefeitura de Canteiro ou consulte o Portal do Alojado.',
-            fala: `Orientação adicional da Prefeitura de Canteiro: ${tit}. ${desc}`
-          });
-        });
-
-        if (extras.length > 0) {
-          regrasAtivas = [...REGRAS_BASE, ...extras];
-          if (abaPrincipal === 'regras') {
-            renderizarConteudoAtual(false);
-          }
-        }
-      } catch (err) {
-        console.warn('Não foi possível ler regras extras do Firestore (usando pacote padrão):', err);
-      }
-    }
-
-    function obterListaAtual() {
-      return abaPrincipal === 'app' ? CENAS_APP : regrasAtivas;
-    }
-
-    function obterIndiceAtual() {
-      return abaPrincipal === 'app' ? indiceApp : indiceRegra;
-    }
-
-    function definirIndiceAtual(novoIdx) {
-      const lista = obterListaAtual();
-      const total = lista.length;
-      if (total === 0) return;
-      const idxSeguro = ((novoIdx % total) + total) % total;
-      if (abaPrincipal === 'app') indiceApp = idxSeguro;
-      else indiceRegra = idxSeguro;
-    }
-
-    function abrirVideoTelaCheia() {
-      const vid = document.getElementById('videoIntegracaoPlayer');
-      if (!vid) return;
-      try {
-        if (vid.paused) vid.play().catch(() => {});
-        if (vid.requestFullscreen) vid.requestFullscreen().catch(() => {});
-        else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
-      } catch (e) {}
-    }
-
-    function pularVideoPara(segundos) {
-      const vid = document.getElementById('videoIntegracaoPlayer');
-      if (!vid) return;
-      try {
-        vid.currentTime = Math.max(0, Number(segundos) || 0);
-        vid.play().catch(() => {});
-      } catch (e) {}
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function mudarAbaPrincipal(novaAba) {
-      if (novaAba === 'video' || novaAba === 'integracao') abaPrincipal = 'video';
-      else if (novaAba === 'regras') abaPrincipal = 'regras';
-      else abaPrincipal = 'app';
-
+      abaPrincipal = (novaAba === 'video' || novaAba === 'integracao') ? 'video' : 'tour';
+      const btnTour = document.getElementById('tabBtnTour');
       const btnVideo = document.getElementById('tabBtnVideo');
-      const btnRegras = document.getElementById('tabBtnRegras');
-      const btnApp = document.getElementById('tabBtnApp');
+      const palcoTour = document.getElementById('palcoTourPrints');
       const palcoVideo = document.getElementById('palcoVideoIntegracao');
-      const palcoGrid = document.getElementById('palcoGridInterativo');
-      const rodape = document.getElementById('rodapePlayerInterativo');
-      const videoEl = document.getElementById('videoIntegracaoPlayer');
+      const rodape = document.getElementById('rodapePlayerTour');
+      const vid = document.getElementById('videoIntegracaoPlayer');
 
-      const baseBtn = 'flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 transition';
-      if (btnVideo) {
-        btnVideo.className = abaPrincipal === 'video'
-          ? `${baseBtn} bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 shadow`
-          : `${baseBtn} text-slate-300 hover:text-white hover:bg-slate-800`;
-      }
-      if (btnRegras) {
-        btnRegras.className = abaPrincipal === 'regras'
-          ? `${baseBtn} bg-emerald-500 text-slate-950 shadow`
-          : `${baseBtn} text-slate-300 hover:text-white hover:bg-slate-800`;
-      }
-      if (btnApp) {
-        btnApp.className = abaPrincipal === 'app'
-          ? `${baseBtn} bg-sky-500 text-slate-950 shadow`
-          : `${baseBtn} text-slate-300 hover:text-white hover:bg-slate-800`;
-      }
+      const base = 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 transition';
+      if (btnTour) btnTour.className = abaPrincipal === 'tour' ? `${base} bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 shadow` : `${base} text-slate-300 hover:text-white hover:bg-slate-800`;
+      if (btnVideo) btnVideo.className = abaPrincipal === 'video' ? `${base} bg-emerald-500 text-slate-950 shadow` : `${base} text-slate-300 hover:text-white hover:bg-slate-800`;
 
       if (abaPrincipal === 'video') {
         pausarAutoPlay();
+        if (palcoTour) palcoTour.classList.add('hidden');
         if (palcoVideo) palcoVideo.classList.remove('hidden');
-        if (palcoGrid) palcoGrid.classList.add('hidden');
         if (rodape) rodape.classList.add('hidden');
-        return;
-      }
-
-      if (videoEl && !videoEl.paused) {
-        try { videoEl.pause(); } catch (e) {}
-      }
-      if (palcoVideo) palcoVideo.classList.add('hidden');
-      if (palcoGrid) palcoGrid.classList.remove('hidden');
-      if (rodape) rodape.classList.remove('hidden');
-
-      renderizarConteudoAtual(true);
-    }
-
-    function mudarSubModoRegras(modo) {
-      subModoRegras = (modo === 'quadro') ? 'quadro' : 'apresentacao';
-      if (subModoRegras === 'quadro' && autoPlay) {
-        pausarAutoPlay();
-      }
-      renderizarConteudoAtual(false);
-    }
-
-    function irParaCena(idx) {
-      definirIndiceAtual(idx);
-      if (abaPrincipal === 'regras' && subModoRegras === 'quadro') {
-        subModoRegras = 'apresentacao';
-      }
-      renderizarConteudoAtual(true);
-    }
-
-    function selecionarRegraNoQuadro(idx) {
-      indiceRegra = idx;
-      const item = regrasAtivas[idx];
-      if (!item) return;
-      atualizarMascoteEBalao(item);
-      atualizarBarraProgressoEContador();
-      puppetExec('pointAt', item.tipo === 'naopode' ? 2 : 0);
-      if (vozAtiva) {
-        tocarNarracaoItem(item);
-      }
-    }
-
-    function irProximoSlide() {
-      const lista = obterListaAtual();
-      const atual = obterIndiceAtual();
-      if (atual + 1 >= lista.length) {
-        if (loopTv) {
-          definirIndiceAtual(0);
-          renderizarConteudoAtual(true);
-        } else {
-          pausarAutoPlay();
-          definirIndiceAtual(0);
-          renderizarConteudoAtual(false);
-        }
       } else {
-        definirIndiceAtual(atual + 1);
-        renderizarConteudoAtual(true);
+        if (vid && !vid.paused) { try { vid.pause(); } catch (e) {} }
+        if (palcoVideo) palcoVideo.classList.add('hidden');
+        if (palcoTour) palcoTour.classList.remove('hidden');
+        if (rodape) rodape.classList.remove('hidden');
+        renderizarSlide(false);
       }
     }
 
-    function irSlideAnterior() {
-      const atual = obterIndiceAtual();
-      definirIndiceAtual(atual - 1);
-      renderizarConteudoAtual(true);
-    }
-
-    function atualizarMascoteEBalao(item) {
-      if (!item) return;
-      garantirPuppetMontado();
-
-      const poseKey = item.pose || (item.tipo === 'naopode' ? 'naopode' : (item.tipo === 'pode' ? 'pode' : 'apresentando'));
-      const poseCfg = POSES[poseKey] || POSES.apresentando;
-
-      puppetExec('setPose', poseKey);
-
-      const auraEl = document.getElementById('prefeitinhoAura');
-      const pedestalEl = document.getElementById('prefeitinhoPedestalGlow');
-      const badgeEl = document.getElementById('badgePoseContexto');
-      const falaEl = document.getElementById('balaoFalaTexto');
-
-      if (auraEl) auraEl.className = poseCfg.auraClass;
-      if (pedestalEl) pedestalEl.className = poseCfg.pedestalClass;
-      if (badgeEl) {
-        badgeEl.className = poseCfg.badgeClass;
-        badgeEl.innerHTML = `<span>${esc(poseCfg.label)}</span>`;
+    function alternarFocoEscuro() {
+      focoEscuroAtivo = !focoEscuroAtivo;
+      const btn = document.getElementById('btnToggleFocoEscuro');
+      if (btn) {
+        btn.className = focoEscuroAtivo
+          ? 'px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[11px] font-bold flex items-center gap-1.5 transition'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400 border border-white/10 text-[11px] font-bold flex items-center gap-1.5 transition';
       }
-      if (falaEl) {
-        falaEl.textContent = item.fala || item.resumo || '';
-      }
+      renderizarHotspotsOverlay();
     }
 
-    function atualizarBarraProgressoEContador() {
-      const lista = obterListaAtual();
-      const idx = obterIndiceAtual();
-      const total = Math.max(1, lista.length);
-      const pct = Math.round(((idx + 1) / total) * 100);
-
-      const barra = document.getElementById('barraProgressoApresentacao');
-      const cont = document.getElementById('contadorSlideAtual');
-      if (barra) barra.style.width = `${pct}%`;
-      if (cont) cont.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+    function focarHotspot(idx) {
+      pararCicloHotspots();
+      hotspotAtivoIdx = idx;
+      renderizarHotspotsOverlay();
+      renderizarListaDestaques();
     }
 
-    function renderizarConteudoAtual(deveFalar = false) {
-      const area = document.getElementById('conteudoDinamicoArea');
-      if (!area) return;
+    function renderizarHotspotsOverlay() {
+      const layer = document.getElementById('hotspotOverlayLayer');
+      const slide = SLIDES_TOUR[slideIdx];
+      if (!layer || !slide) return;
 
-      const lista = obterListaAtual();
-      const idx = obterIndiceAtual();
-      const item = lista[idx] || lista[0];
+      const spots = slide.hotspots || [];
+      let html = '';
 
-      atualizarMascoteEBalao(item);
-      atualizarBarraProgressoEContador();
+      // 1. Caixa de destaque ativa (holofote + círculo/borda pulsante + legenda flutuante próxima)
+      if (hotspotAtivoIdx >= 0 && spots[hotspotAtivoIdx]) {
+        const h = spots[hotspotAtivoIdx];
+        const cor = CORES_HOTSPOT[h.color] || CORES_HOTSPOT.amber;
+        const dimClass = focoEscuroAtivo ? 'hotspot-dim-mask' : '';
 
-      if (abaPrincipal === 'app') {
-        const cardsHtml = (item.cards || []).map((c, cIdx) => {
-          const mapaCor = {
-            sky: 'border-sky-500/40 bg-sky-950/35 text-sky-300',
-            teal: 'border-teal-500/40 bg-teal-950/35 text-teal-300',
-            amber: 'border-amber-500/40 bg-amber-950/35 text-amber-300',
-            emerald: 'border-emerald-500/40 bg-emerald-950/35 text-emerald-300',
-            rose: 'border-rose-500/40 bg-rose-950/35 text-rose-300',
-            violet: 'border-violet-500/40 bg-violet-950/35 text-violet-300',
-            indigo: 'border-indigo-500/40 bg-indigo-950/35 text-indigo-300',
-            cyan: 'border-cyan-500/40 bg-cyan-950/35 text-cyan-300'
-          };
-          const styleCard = mapaCor[c.cor] || mapaCor.sky;
-          return `
-            <div
-              role="button"
-              tabindex="0"
-              data-spotlight-idx="${cIdx}"
-              onclick="focarCardApresentacao(${cIdx})"
-              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focarCardApresentacao(${cIdx});}"
-              class="spotlight-card cursor-pointer p-4 xl:p-5 rounded-2xl border ${styleCard} flex flex-col justify-between gap-2.5 shadow-lg relative overflow-hidden"
-            >
-              <div class="space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="w-10 h-10 xl:w-11 xl:h-11 rounded-xl bg-slate-950/75 border border-white/10 flex items-center justify-center text-base xl:text-lg shrink-0">
-                    <i class="fa-solid ${esc(c.icone)}"></i>
-                  </div>
-                  <span class="spotlight-tag hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow">
-                    👆 Em Destaque
-                  </span>
-                </div>
-                <h3 class="font-black text-sm sm:text-base xl:text-lg text-white leading-snug">${esc(c.titulo)}</h3>
-                <p class="text-xs sm:text-sm xl:text-[15px] text-slate-200 leading-relaxed font-medium">${esc(c.desc)}</p>
-              </div>
-            </div>
-          `;
-        }).join('');
+        // Posicionamento inteligente da legenda flutuante perto da área destacada
+        const preferTop = (h.y + h.h) > 68;
+        const calloutTop = preferTop ? Math.max(2, h.y - 17) : Math.min(79, h.y + h.h + 2.2);
+        const calloutLeft = Math.min(62, Math.max(2, h.x));
 
-        const trilhaHtml = CENAS_APP.map((c, i) => {
-          const ativo = i === idx;
-          const cls = ativo
-            ? 'px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow transition cursor-pointer whitespace-nowrap'
-            : 'px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-white/10 font-bold text-xs transition cursor-pointer whitespace-nowrap';
-          return `<button type="button" onclick="irParaCena(${i})" class="${cls}">${String(i + 1).padStart(2, '0')}</button>`;
-        }).join('');
-
-        area.innerHTML = `
-          <div class="slide-enter flex-1 min-h-0 flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="px-3 py-1 rounded-full bg-slate-950/90 border border-white/15 text-[11px] font-black text-amber-300 uppercase tracking-wider">
-                    Cena ${String(idx + 1).padStart(2, '0')} / ${String(CENAS_APP.length).padStart(2, '0')}
-                  </span>
-                  <span class="px-3 py-1 rounded-full border ${esc(item.corBadge)} text-[11px] font-black uppercase tracking-wider">
-                    <i class="fa-solid ${esc(item.icone)} mr-1"></i> ${esc(item.categoria)}
-                  </span>
-                </div>
-                ${item.linkDemo ? `
-                  <a href="${esc(item.linkDemo)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs flex items-center gap-1.5 shadow transition">
-                    <i class="fa-solid fa-up-right-from-square text-[11px]"></i>
-                    <span>${esc(item.labelDemo || 'Abrir Módulo')}</span>
-                  </a>
-                ` : ''}
-              </div>
-
-              <div>
-                <h2 class="text-2xl sm:text-3xl xl:text-4xl font-black text-white leading-tight tracking-tight">${esc(item.titulo)}</h2>
-                <p class="text-sm sm:text-base xl:text-lg text-slate-300 mt-1.5 leading-relaxed">${esc(item.subtitulo)}</p>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 xl:gap-4 flex-1 items-stretch">
-              ${cardsHtml}
-            </div>
-          </div>
-
-          <!-- Trilha rápida das 10 cenas -->
-          <div class="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Navegação Rápida das Cenas:</span>
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar">
-              ${trilhaHtml}
-            </div>
-          </div>
-        `;
-      } else {
-        // Aba 2: O que Pode / Não Pode Fazer no Alojamento
-        const subToggleHtml = `
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10 shrink-0">
-            <div class="flex items-center gap-1.5 bg-slate-950/90 p-1 rounded-xl border border-white/10">
-              <button type="button" onclick="mudarSubModoRegras('apresentacao')" class="px-3 py-1.5 rounded-lg text-xs font-black transition ${subModoRegras === 'apresentacao' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
-                🎭 Prefeitinho Explicando
-              </button>
-              <button type="button" onclick="mudarSubModoRegras('quadro')" class="px-3 py-1.5 rounded-lg text-xs font-black transition ${subModoRegras === 'quadro' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
-                📋 Quadro Completo (Lado a Lado)
-              </button>
-            </div>
-            <span class="text-xs font-bold text-slate-300">
-              ✅ ${regrasAtivas.filter(r => r.tipo === 'pode').length} Deve Fazer • ❌ ${regrasAtivas.filter(r => r.tipo === 'naopode').length} Proibições
+        html += `
+          <div
+            class="hotspot-active-box ${dimClass} absolute rounded-2xl pointer-events-none z-20"
+            style="left:${h.x}%; top:${h.y}%; width:${h.w}%; height:${h.h}%; border:3px solid ${cor.border}; background:${cor.bg};"
+          >
+            <span class="absolute -top-3.5 -left-3.5 w-7 h-7 rounded-full ${cor.badge} font-black text-xs flex items-center justify-center shadow-lg border-2 border-slate-950">
+              ${hotspotAtivoIdx + 1}
             </span>
           </div>
+
+          <div
+            class="callout-float absolute z-30 max-w-[340px] sm:max-w-[380px] bg-slate-950/95 backdrop-blur-md text-white rounded-2xl px-3.5 py-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.75)] border-2 pointer-events-none"
+            style="left:${calloutLeft}%; top:${calloutTop}%; border-color:${cor.border};"
+          >
+            <div class="text-xs sm:text-sm font-black leading-snug" style="color:${cor.border};">${esc(h.label)}</div>
+            <p class="text-[11px] sm:text-xs text-slate-200 leading-snug mt-0.5">${esc(h.desc)}</p>
+          </div>
         `;
-
-        if (subModoRegras === 'quadro') {
-          const podeLista = regrasAtivas.map((r, i) => ({ r, i })).filter(x => x.r.tipo === 'pode');
-          const naoLista = regrasAtivas.map((r, i) => ({ r, i })).filter(x => x.r.tipo === 'naopode');
-
-          const renderMiniCard = ({ r, i }, ehPode) => {
-            const ativo = i === idx;
-            const bordaBase = ehPode
-              ? (ativo ? 'border-emerald-400 bg-emerald-950/55 ring-2 ring-emerald-400/60' : 'border-emerald-500/30 bg-emerald-950/25 hover:border-emerald-400/70')
-              : (ativo ? 'border-rose-400 bg-rose-950/55 ring-2 ring-rose-400/60' : 'border-rose-500/30 bg-rose-950/25 hover:border-rose-400/70');
-            const corIco = ehPode ? 'text-emerald-400' : 'text-rose-400';
-            return `
-              <button type="button" onclick="selecionarRegraNoQuadro(${i})" class="w-full text-left p-3 rounded-xl border ${bordaBase} transition flex items-start gap-2.5 cursor-pointer">
-                <span class="w-8 h-8 rounded-lg bg-slate-950/80 ${corIco} flex items-center justify-center shrink-0 mt-0.5 text-sm">
-                  <i class="fa-solid ${esc(r.icone)}"></i>
-                </span>
-                <div class="min-w-0 flex-1">
-                  <div class="text-xs sm:text-sm font-black text-white leading-snug flex items-center gap-1.5 flex-wrap">
-                    <span>${esc(r.titulo)}</span>
-                    ${r.extraPainel ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-black">Painel</span>' : ''}
-                  </div>
-                  <p class="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-snug">${esc(r.resumo)}</p>
-                </div>
-              </button>
-            `;
-          };
-
-          area.innerHTML = `
-            <div class="slide-enter flex-1 min-h-0 flex flex-col gap-3">
-              ${subToggleHtml}
-              <p class="text-xs text-slate-300 font-medium shrink-0">
-                Toque em qualquer item abaixo para o Prefeitinho apontar, fazer a pose e explicar a regra!
-              </p>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
-                <div class="space-y-2">
-                  <h3 class="text-xs sm:text-sm font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5 sticky top-0 bg-slate-900/95 backdrop-blur-sm py-1.5 z-10 rounded-lg px-1">
-                    <span>✅ O que DEVE fazer no Alojamento</span>
-                  </h3>
-                  ${podeLista.map(x => renderMiniCard(x, true)).join('')}
-                </div>
-                <div class="space-y-2">
-                  <h3 class="text-xs sm:text-sm font-black uppercase tracking-wider text-rose-400 flex items-center gap-1.5 sticky top-0 bg-slate-900/95 backdrop-blur-sm py-1.5 z-10 rounded-lg px-1">
-                    <span>❌ O que NÃO PODE fazer (Proibido)</span>
-                  </h3>
-                  ${naoLista.map(x => renderMiniCard(x, false)).join('')}
-                </div>
-              </div>
-            </div>
-          `;
-        } else {
-          const ehPode = item.tipo === 'pode';
-          const bannerStyle = ehPode
-            ? 'bg-gradient-to-r from-emerald-600/25 to-teal-600/15 border-emerald-500/50 text-emerald-300'
-            : 'bg-gradient-to-r from-rose-600/25 to-amber-600/15 border-rose-500/50 text-rose-300';
-          const badgeSelo = ehPode ? '✅ PODE E DEVE FAZER' : '❌ NÃO PODE / PROIBIDO';
-          const boxIcone = ehPode
-            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50'
-            : 'bg-rose-500/20 text-rose-300 border-rose-400/50';
-
-          const pillsRegrasHtml = regrasAtivas.map((r, i) => {
-            const ativo = i === idx;
-            const corPill = r.tipo === 'pode'
-              ? (ativo ? 'bg-emerald-500 text-slate-950 font-black shadow' : 'bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-700/60 font-bold')
-              : (ativo ? 'bg-rose-500 text-white font-black shadow' : 'bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-700/60 font-bold');
-            return `<button type="button" onclick="irParaCena(${i})" class="px-2.5 py-1.5 rounded-xl text-xs transition cursor-pointer whitespace-nowrap ${corPill}">${r.tipo === 'pode' ? '✅' : '❌'} ${i + 1}</button>`;
-          }).join('');
-
-          area.innerHTML = `
-            <div class="slide-enter flex-1 min-h-0 flex flex-col justify-between gap-3">
-              ${subToggleHtml}
-
-              <div class="space-y-3 flex-1 flex flex-col justify-center">
-                <div class="p-4 sm:p-5 rounded-2xl border ${bannerStyle} flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-3.5 min-w-0">
-                    <div class="w-14 h-14 xl:w-16 xl:h-16 rounded-2xl border ${boxIcone} flex items-center justify-center text-2xl xl:text-3xl shrink-0">
-                      <i class="fa-solid ${esc(item.icone)}"></i>
-                    </div>
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-xs font-black uppercase tracking-widest">${badgeSelo}</span>
-                        ${item.extraPainel ? '<span class="px-2 py-0.5 rounded bg-sky-500/25 text-sky-200 text-[10px] font-black uppercase">Extra do Painel</span>' : ''}
-                      </div>
-                      <h2 class="text-xl sm:text-3xl xl:text-4xl font-black text-white leading-tight mt-0.5">${esc(item.titulo)}</h2>
-                    </div>
-                  </div>
-                </div>
-
-                <p class="text-sm sm:text-base xl:text-lg text-slate-100 font-semibold leading-relaxed bg-slate-950/65 p-4 rounded-2xl border border-white/10">
-                  ${esc(item.resumo)}
-                </p>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 xl:gap-4">
-                  <div
-                    role="button"
-                    tabindex="0"
-                    data-spotlight-idx="0"
-                    onclick="focarCardApresentacao(0)"
-                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focarCardApresentacao(0);}"
-                    class="spotlight-card cursor-pointer p-4 rounded-2xl bg-slate-950/80 border border-white/10 space-y-1.5"
-                  >
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-lightbulb"></i> Por que isso importa?
-                      </span>
-                      <span class="spotlight-tag hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black uppercase">👆 Foco</span>
-                    </div>
-                    <p class="text-xs sm:text-sm xl:text-[15px] text-slate-200 leading-relaxed">${esc(item.porque)}</p>
-                  </div>
-                  <div
-                    role="button"
-                    tabindex="0"
-                    data-spotlight-idx="1"
-                    onclick="focarCardApresentacao(1)"
-                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();focarCardApresentacao(1);}"
-                    class="spotlight-card cursor-pointer p-4 rounded-2xl bg-slate-950/80 border border-white/10 space-y-1.5"
-                  >
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-xs font-black uppercase tracking-wider text-teal-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-circle-check"></i> Como agir no dia a dia?
-                      </span>
-                      <span class="spotlight-tag hidden px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black uppercase">👆 Foco</span>
-                    </div>
-                    <p class="text-xs sm:text-sm xl:text-[15px] text-slate-200 leading-relaxed">${esc(item.comoAgir)}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Escolha uma regra:</span>
-                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar">
-                  ${pillsRegrasHtml}
-                </div>
-              </div>
-            </div>
-          `;
-        }
       }
+
+      // 2. Pontos clicáveis (beacons numerados) para os outros destaques da tela
+      spots.forEach((h, i) => {
+        if (i === hotspotAtivoIdx) return;
+        const cor = CORES_HOTSPOT[h.color] || CORES_HOTSPOT.amber;
+        const cx = Math.min(96, Math.max(3, h.x + Math.min(h.w / 2, 12)));
+        const cy = Math.min(94, Math.max(4, h.y + Math.min(h.h / 2, 10)));
+        html += `
+          <button
+            type="button"
+            onclick="focarHotspot(${i})"
+            title="Destacar: ${esc(h.label)}"
+            class="beacon-ping absolute z-30 w-7 h-7 -ml-3.5 -mt-3.5 rounded-full ${cor.badge} font-black text-xs flex items-center justify-center shadow-xl border-2 border-slate-950 cursor-pointer hover:scale-110 transition"
+            style="left:${cx}%; top:${cy}%;"
+          >
+            ${i + 1}
+          </button>
+        `;
+      });
+
+      layer.innerHTML = html;
+    }
+
+    function renderizarListaDestaques() {
+      const box = document.getElementById('listaDestaquesSlide');
+      const slide = SLIDES_TOUR[slideIdx];
+      if (!box || !slide) return;
+
+      box.innerHTML = (slide.hotspots || []).map((h, i) => {
+        const ativo = i === hotspotAtivoIdx;
+        const cor = CORES_HOTSPOT[h.color] || CORES_HOTSPOT.amber;
+        const cls = ativo
+          ? `${cor.pill} ring-1 ring-amber-400/60 shadow-lg scale-[1.01]`
+          : 'border-white/10 bg-slate-950/60 text-slate-300 hover:bg-slate-800/80 hover:border-white/25';
+        return `
+          <button type="button" onclick="focarHotspot(${i})" class="w-full text-left p-2.5 rounded-2xl border ${cls} transition flex items-start gap-2.5 cursor-pointer">
+            <span class="w-6 h-6 rounded-full ${cor.badge} font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5 shadow">
+              ${i + 1}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-black text-white leading-snug">${esc(h.label.replace(/^\d+\.\s*/, ''))}</div>
+              <p class="text-[11px] text-slate-300 leading-snug mt-0.5">${esc(h.desc)}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderizarTrilhaSlides() {
+      const trilha = document.getElementById('trilhaSlidesContainer');
+      if (!trilha) return;
+      trilha.innerHTML = SLIDES_TOUR.map((s, i) => {
+        const ativo = i === slideIdx;
+        const cls = ativo
+          ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-[11px] shadow cursor-pointer shrink-0'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-white/10 font-bold text-[11px] transition cursor-pointer shrink-0';
+        return `<button type="button" onclick="irParaSlide(${i})" class="${cls}" title="${esc(s.titulo)}">${String(i + 1).padStart(2, '0')}</button>`;
+      }).join('');
+    }
+
+    function renderizarSlide(deveFalar = false) {
+      const slide = SLIDES_TOUR[slideIdx] || SLIDES_TOUR[0];
+      if (!slide) return;
+
+      const total = SLIDES_TOUR.length;
+      const pct = Math.round(((slideIdx + 1) / total) * 100);
+      const numStr = `${String(slideIdx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+
+      document.getElementById('badgeSlideNum').textContent = `Tela ${numStr}`;
+      document.getElementById('badgeSlideCategoria').textContent = slide.titulo;
+      document.getElementById('badgeModuloTag').textContent = slide.categoria;
+      document.getElementById('slideTitulo').textContent = slide.titulo;
+      document.getElementById('slideSubtitulo').textContent = slide.subtitulo;
+      document.getElementById('textoNarracaoAtual').textContent = slide.fala;
+      document.getElementById('contadorSlideAtual').textContent = numStr;
+      document.getElementById('barraProgressoTour').style.width = `${pct}%`;
+
+      const img = document.getElementById('slideScreenshotImg');
+      if (img) img.src = `prints_apresentacao/${slide.imagem}?v=6.13`;
+
+      hotspotAtivoIdx = (slide.hotspots && slide.hotspots.length > 0) ? 0 : -1;
+      renderizarHotspotsOverlay();
+      renderizarListaDestaques();
+      renderizarTrilhaSlides();
 
       if (deveFalar) {
-        tocarNarracaoItem(item);
+        tocarNarracaoSlide(slide);
       } else {
-        pararNarracaoAtual(false);
-        // Mantém pose inicial convidativa; em apresentando já aponta sutilmente para o primeiro bloco
-        const poseAtual = item.pose || (item.tipo === 'naopode' ? 'naopode' : (item.tipo === 'pode' ? 'pode' : 'apresentando'));
-        if (poseAtual === 'apresentando') {
-          aplicarSpotlightVisual(0);
-          puppetExec('pointAt', 0);
-        } else {
-          aplicarSpotlightVisual(null);
-          puppetExec('pointAt', null);
+        pararNarracaoAtual();
+      }
+    }
+
+    function pararCicloHotspots() {
+      if (timerHotspots) {
+        clearInterval(timerHotspots);
+        timerHotspots = null;
+      }
+    }
+
+    function iniciarCicloHotspots(duracaoMs) {
+      pararCicloHotspots();
+      const slide = SLIDES_TOUR[slideIdx];
+      const total = (slide && slide.hotspots) ? slide.hotspots.length : 0;
+      if (total <= 1) return;
+
+      hotspotAtivoIdx = 0;
+      renderizarHotspotsOverlay();
+      renderizarListaDestaques();
+
+      let passo = 0;
+      const intervalo = Math.max(2600, Math.round(Math.max(5500, duracaoMs) / total));
+      timerHotspots = setInterval(() => {
+        passo += 1;
+        if (passo >= total) {
+          pararCicloHotspots();
+          return;
         }
+        hotspotAtivoIdx = passo;
+        renderizarHotspotsOverlay();
+        renderizarListaDestaques();
+      }, intervalo);
+    }
+
+    // ==================== MOTOR DE ÁUDIO: FISH AUDIO MP3 (SE EXISTIR) + VOZ GOOGLE PT-BR ====================
+    function atualizarStatusVozUI(falando, rotulo) {
+      const eq = document.getElementById('barrasEqualizador');
+      const ico = document.getElementById('iconeStatusVoz');
+      const txt = document.getElementById('textoStatusVoz');
+      const card = document.getElementById('boxNarracaoCard');
+      if (eq) { eq.classList.toggle('hidden', !falando); eq.classList.toggle('flex', falando); }
+      if (ico) ico.classList.toggle('hidden', falando);
+      if (txt && rotulo) txt.textContent = rotulo;
+      if (card) {
+        card.classList.toggle('ring-2', falando);
+        card.classList.toggle('ring-amber-400/70', falando);
       }
     }
 
-    // ==================== MOTOR DE ÁUDIO HÍBRIDO (MP3 OFICIAL + VOZ PT-BR) ====================
-    function atualizarEstadoVisualFalando(falando, origemTexto = 'Pronto para apresentar') {
-      const balaoEl = document.getElementById('balaoFalaCard');
-      const eqEl = document.getElementById('barrasEqualizador');
-      const icoEl = document.getElementById('iconeStatusVozBadge');
-      const txtEl = document.getElementById('textoStatusVozBadge');
-      const badgeTipoEl = document.getElementById('badgeTipoAudioAtual');
-
-      if (balaoEl) {
-        balaoEl.classList.toggle('ring-2', falando);
-        balaoEl.classList.toggle('ring-amber-400/75', falando);
-      }
-      if (eqEl) {
-        eqEl.classList.toggle('hidden', !falando);
-        eqEl.classList.toggle('flex', falando);
-      }
-      if (icoEl) icoEl.classList.toggle('hidden', falando);
-      if (txtEl) txtEl.textContent = origemTexto;
-      if (badgeTipoEl && falando) badgeTipoEl.textContent = origemTexto;
-    }
-
-    function pararNarracaoAtual(manterAutoPlay = false) {
+    function pararNarracaoAtual() {
       falaToken += 1;
-      if (timerAutoAvanco) {
-        clearTimeout(timerAutoAvanco);
-        timerAutoAvanco = null;
-      }
-      pararCicloSpotlight(false);
-      puppetExec('stopTalking');
-
-      if (audioHtmlAtual) {
-        try {
-          audioHtmlAtual.pause();
-          audioHtmlAtual.currentTime = 0;
-        } catch (e) {}
-        audioHtmlAtual = null;
+      pararCicloHotspots();
+      if (timerAutoAvanco) { clearTimeout(timerAutoAvanco); timerAutoAvanco = null; }
+      if (audioAtual) {
+        try { audioAtual.pause(); audioAtual.currentTime = 0; } catch (e) {}
+        audioAtual = null;
       }
       if ('speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-        } catch (e) {}
+        try { window.speechSynthesis.cancel(); } catch (e) {}
       }
-      atualizarEstadoVisualFalando(false, vozAtiva ? 'Pronto (clique em Ouvir ou Play)' : 'Som desativado (Mudo)');
-      if (!manterAutoPlay && autoPlay) {
-        // controlado pelo chamador
-      }
+      atualizarStatusVozUI(false, vozAtiva ? 'Pronto (Voz Google PT-BR)' : 'Mudo');
     }
 
-    function agendarAutoAvancoSeAtivo(tokenSnapshot, atrasoMs = 1600) {
-      if (!autoPlay || tokenSnapshot !== falaToken) return;
+    function agendarProximoSeAuto(tokenSnap, atrasoMs = 1700) {
+      if (!autoPlay || tokenSnap !== falaToken) return;
       timerAutoAvanco = setTimeout(() => {
-        if (autoPlay && tokenSnapshot === falaToken) {
-          irProximoSlide();
-        }
+        if (autoPlay && tokenSnap === falaToken) irProximoSlide();
       }, atrasoMs);
     }
 
-    function estimarDuracaoFalaMs(texto) {
+    function estimarDuracaoMs(texto) {
       const chars = String(texto || '').length;
-      const rate = Math.max(0.75, velocidadeVoz || 1.05);
-      return Math.max(4500, Math.round((chars * 62) / rate));
+      return Math.max(5500, Math.round((chars * 62) / Math.max(0.8, velocidadeVoz)));
     }
 
-    function falarViaSinteseNavegador(texto, tokenSnapshot) {
+    function falarComVozGoogle(texto, tokenSnap) {
       if (!vozAtiva || !('speechSynthesis' in window)) {
-        atualizarEstadoVisualFalando(false, vozAtiva ? 'Modo Leitura Visual' : 'Som desativado (Mudo)');
-        puppetExec('stopTalking');
-        pararCicloSpotlight(false);
+        atualizarStatusVozUI(false, vozAtiva ? 'Modo Visual' : 'Mudo');
         if (autoPlay) {
-          const tempoLeitura = Math.max(6000, Math.min(12000, String(texto || '').length * 55));
-          agendarAutoAvancoSeAtivo(tokenSnapshot, tempoLeitura);
+          const d = estimarDuracaoMs(texto);
+          iniciarCicloHotspots(d);
+          agendarProximoSeAuto(tokenSnap, d);
         }
         return;
       }
@@ -1400,120 +841,123 @@
         const utter = new SpeechSynthesisUtterance(texto);
         utter.lang = 'pt-BR';
         utter.rate = velocidadeVoz;
-        utter.pitch = 1.03;
+        utter.pitch = 1.0;
 
         const vozes = window.speechSynthesis.getVoices() || [];
-        const vozPt = vozes.find(v => /pt[-_]BR/i.test(v.lang) && /google|microsoft|luciana|daniel|maria|antonio/i.test(v.name))
+        // Prioriza explicitamente a voz do Google em português do Brasil
+        const vozGoogle = vozes.find(v => /pt[-_]BR/i.test(v.lang) && /google/i.test(v.name))
           || vozes.find(v => /pt[-_]BR/i.test(v.lang))
           || vozes.find(v => /^pt/i.test(v.lang));
-        if (vozPt) utter.voice = vozPt;
+        if (vozGoogle) utter.voice = vozGoogle;
 
         utter.onstart = () => {
-          if (tokenSnapshot !== falaToken) return;
-          atualizarEstadoVisualFalando(true, 'Prefeitinho falando (PT-BR)');
-          puppetExec('startTalking', null);
-          iniciarCicloSpotlight(estimarDuracaoFalaMs(texto));
-        };
-        utter.onboundary = (ev) => {
-          if (tokenSnapshot !== falaToken) return;
-          if (!ev || ev.name === 'word' || ev.name === 'sentence' || !ev.name) {
-            puppetExec('pulseSpeech', 170);
-          }
+          if (tokenSnap !== falaToken) return;
+          const nomeVoz = (vozGoogle && /google/i.test(vozGoogle.name)) ? 'Voz Google PT-BR' : 'Voz PT-BR';
+          atualizarStatusVozUI(true, nomeVoz);
+          iniciarCicloHotspots(estimarDuracaoMs(texto));
         };
         utter.onend = () => {
-          if (tokenSnapshot !== falaToken) return;
-          puppetExec('stopTalking');
-          pararCicloSpotlight(false);
-          atualizarEstadoVisualFalando(false, 'Fala concluída');
-          agendarAutoAvancoSeAtivo(tokenSnapshot, 1800);
+          if (tokenSnap !== falaToken) return;
+          pararCicloHotspots();
+          atualizarStatusVozUI(false, 'Fala concluída');
+          agendarProximoSeAuto(tokenSnap, 1800);
         };
         utter.onerror = () => {
-          if (tokenSnapshot !== falaToken) return;
-          puppetExec('stopTalking');
-          pararCicloSpotlight(false);
-          atualizarEstadoVisualFalando(false, 'Toque em Ouvir para narrar');
-          agendarAutoAvancoSeAtivo(tokenSnapshot, 6500);
+          if (tokenSnap !== falaToken) return;
+          pararCicloHotspots();
+          atualizarStatusVozUI(false, 'Toque em Ouvir');
+          agendarProximoSeAuto(tokenSnap, 6500);
         };
 
         window.speechSynthesis.speak(utter);
       } catch (e) {
-        puppetExec('stopTalking');
-        pararCicloSpotlight(false);
-        atualizarEstadoVisualFalando(false, 'Modo Leitura Visual');
-        agendarAutoAvancoSeAtivo(tokenSnapshot, 6500);
+        atualizarStatusVozUI(false, 'Modo Visual');
+        agendarProximoSeAuto(tokenSnap, 6500);
       }
     }
 
-    function tocarNarracaoItem(item) {
-      pararNarracaoAtual(true);
-      garantirPuppetMontado();
-
-      const tokenSnapshot = falaToken;
-      const textoFala = item?.fala || item?.resumo || '';
+    function tocarNarracaoSlide(slide) {
+      pararNarracaoAtual();
+      const tokenSnap = falaToken;
+      const texto = slide?.fala || '';
 
       if (!vozAtiva) {
-        atualizarEstadoVisualFalando(false, 'Som desativado (Mudo)');
+        atualizarStatusVozUI(false, 'Mudo');
         if (autoPlay) {
-          const tempoLeitura = Math.max(6000, Math.min(12000, textoFala.length * 55));
-          iniciarCicloSpotlight(tempoLeitura);
-          agendarAutoAvancoSeAtivo(tokenSnapshot, tempoLeitura);
+          const d = estimarDuracaoMs(texto);
+          iniciarCicloHotspots(d);
+          agendarProximoSeAuto(tokenSnap, d);
         }
         return;
       }
 
-      // 1. Tenta primeiro arquivo MP3 oficial na pasta audios_apresentacao/
-      if (item && item.audioId) {
-        const audio = new Audio(`audios_apresentacao/${item.audioId}.mp3`);
+      // Tenta primeiro MP3 oficial gerado no Fish Audio (audios_apresentacao/slide-XX.mp3)
+      if (slide && slide.audioId) {
+        const audio = new Audio(`audios_apresentacao/${slide.audioId}.mp3`);
         audio.playbackRate = Math.min(1.5, Math.max(0.8, velocidadeVoz));
-        audioHtmlAtual = audio;
-        let fallbackDisparado = false;
+        audioAtual = audio;
+        let fallbackFeito = false;
 
-        const acionarFallback = () => {
-          if (fallbackDisparado || tokenSnapshot !== falaToken) return;
-          fallbackDisparado = true;
-          audioHtmlAtual = null;
-          falarViaSinteseNavegador(textoFala, tokenSnapshot);
+        const usarGoogleFallback = () => {
+          if (fallbackFeito || tokenSnap !== falaToken) return;
+          fallbackFeito = true;
+          audioAtual = null;
+          falarComVozGoogle(texto, tokenSnap);
         };
 
         audio.addEventListener('playing', () => {
-          if (tokenSnapshot !== falaToken) {
-            try { audio.pause(); } catch (e) {}
-            return;
-          }
-          atualizarEstadoVisualFalando(true, 'Voz Oficial (MP3)');
-          puppetExec('startTalking', audio);
-          const duracaoRealMs = (audio.duration && isFinite(audio.duration))
+          if (tokenSnap !== falaToken) { try { audio.pause(); } catch (e) {} return; }
+          atualizarStatusVozUI(true, 'Fish Audio (MP3)');
+          const durReal = (audio.duration && isFinite(audio.duration))
             ? Math.round((audio.duration * 1000) / Math.max(0.8, audio.playbackRate || 1))
-            : estimarDuracaoFalaMs(textoFala);
-          iniciarCicloSpotlight(duracaoRealMs);
+            : estimarDuracaoMs(texto);
+          iniciarCicloHotspots(durReal);
         });
-
         audio.addEventListener('ended', () => {
-          if (tokenSnapshot !== falaToken) return;
-          audioHtmlAtual = null;
-          puppetExec('stopTalking');
-          pararCicloSpotlight(false);
-          atualizarEstadoVisualFalando(false, 'Fala concluída (MP3)');
-          agendarAutoAvancoSeAtivo(tokenSnapshot, 1500);
+          if (tokenSnap !== falaToken) return;
+          audioAtual = null;
+          pararCicloHotspots();
+          atualizarStatusVozUI(false, 'Áudio concluído');
+          agendarProximoSeAuto(tokenSnap, 1500);
         });
-
-        audio.addEventListener('error', acionarFallback);
+        audio.addEventListener('error', usarGoogleFallback);
         const p = audio.play();
-        if (p && typeof p.catch === 'function') {
-          p.catch(acionarFallback);
-        }
+        if (p && typeof p.catch === 'function') p.catch(usarGoogleFallback);
         return;
       }
 
-      falarViaSinteseNavegador(textoFala, tokenSnapshot);
+      falarComVozGoogle(texto, tokenSnap);
+    }
+
+    function irParaSlide(idx) {
+      slideIdx = ((idx % SLIDES_TOUR.length) + SLIDES_TOUR.length) % SLIDES_TOUR.length;
+      renderizarSlide(true);
+    }
+
+    function irProximoSlide() {
+      if (slideIdx + 1 >= SLIDES_TOUR.length) {
+        if (loopTv) {
+          slideIdx = 0;
+          renderizarSlide(true);
+        } else {
+          pausarAutoPlay();
+          slideIdx = 0;
+          renderizarSlide(false);
+        }
+      } else {
+        slideIdx += 1;
+        renderizarSlide(true);
+      }
+    }
+
+    function irSlideAnterior() {
+      slideIdx = (slideIdx - 1 + SLIDES_TOUR.length) % SLIDES_TOUR.length;
+      renderizarSlide(true);
     }
 
     function repetirFalaAtual() {
-      const lista = obterListaAtual();
-      const item = lista[obterIndiceAtual()];
-      if (!item) return;
       if (!vozAtiva) alternarVoz();
-      tocarNarracaoItem(item);
+      tocarNarracaoSlide(SLIDES_TOUR[slideIdx]);
     }
 
     function alternarAutoPlay() {
@@ -1521,33 +965,28 @@
         pausarAutoPlay();
       } else {
         autoPlay = true;
-        if (abaPrincipal === 'regras' && subModoRegras === 'quadro') {
-          subModoRegras = 'apresentacao';
-          renderizarConteudoAtual(false);
-        }
-        atualizarBotaoPlayPause();
-        const lista = obterListaAtual();
-        tocarNarracaoItem(lista[obterIndiceAtual()]);
+        atualizarBotaoPlay();
+        tocarNarracaoSlide(SLIDES_TOUR[slideIdx]);
       }
     }
 
     function pausarAutoPlay() {
       autoPlay = false;
-      pararNarracaoAtual(false);
-      atualizarBotaoPlayPause();
+      pararNarracaoAtual();
+      atualizarBotaoPlay();
     }
 
-    function atualizarBotaoPlayPause() {
+    function atualizarBotaoPlay() {
       const btn = document.getElementById('btnPlayPause');
       const ico = document.getElementById('iconePlayPause');
       const txt = document.getElementById('txtPlayPause');
       if (!btn || !ico || !txt) return;
       if (autoPlay) {
-        btn.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95';
+        btn.className = 'px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95';
         ico.className = 'fa-solid fa-pause';
         txt.textContent = 'Pausar';
       } else {
-        btn.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95';
+        btn.className = 'px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg transition active:scale-95';
         ico.className = 'fa-solid fa-play';
         txt.textContent = 'Apresentar Auto';
       }
@@ -1558,27 +997,23 @@
       const btn = document.getElementById('btnMutarVoz');
       const ico = document.getElementById('iconeMutarVoz');
       const txt = document.getElementById('txtMutarVoz');
-
-      if (btn && ico && txt) {
-        if (vozAtiva) {
-          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
-          ico.className = 'fa-solid fa-volume-high';
-          txt.textContent = 'Voz Ativa';
-        } else {
-          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-400 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
-          ico.className = 'fa-solid fa-volume-xmark';
-          txt.textContent = 'Mudo';
-          pararNarracaoAtual(autoPlay);
-        }
+      if (!btn || !ico || !txt) return;
+      if (vozAtiva) {
+        btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
+        ico.className = 'fa-solid fa-volume-high';
+        txt.textContent = 'Voz Ativa';
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
+        ico.className = 'fa-solid fa-volume-xmark';
+        txt.textContent = 'Mudo';
+        pararNarracaoAtual();
       }
     }
 
     function alterarVelocidadeVoz(val) {
       const n = parseFloat(val);
-      velocidadeVoz = isNaN(n) ? 1.05 : n;
-      if (audioHtmlAtual) {
-        audioHtmlAtual.playbackRate = Math.min(1.5, Math.max(0.8, velocidadeVoz));
-      }
+      velocidadeVoz = isNaN(n) ? 1.03 : n;
+      if (audioAtual) audioAtual.playbackRate = Math.min(1.5, Math.max(0.8, velocidadeVoz));
     }
 
     function alternarLoopTv() {
@@ -1586,35 +1021,98 @@
       const btn = document.getElementById('btnLoopTv');
       if (btn) {
         btn.className = loopTv
-          ? 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-500/25 text-sky-300 border border-sky-400/60 text-xs font-black flex items-center gap-1.5 transition active:scale-95'
-          : 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
+          ? 'px-3 py-1.5 rounded-xl bg-sky-500/25 text-sky-300 border border-sky-400/60 text-xs font-black flex items-center gap-1.5 transition active:scale-95'
+          : 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10 text-xs font-bold flex items-center gap-1.5 transition active:scale-95';
       }
     }
 
-    function atualizarIconeTelaCheia() {
-      const ico = document.getElementById('iconeTelaCheia');
-      if (!ico) return;
-      ico.className = document.fullscreenElement ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+    // Vídeo de Integração (Aba 2)
+    function abrirVideoTelaCheia() {
+      const vid = document.getElementById('videoIntegracaoPlayer');
+      if (!vid) return;
+      try {
+        if (vid.paused) vid.play().catch(() => {});
+        if (vid.requestFullscreen) vid.requestFullscreen().catch(() => {});
+        else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
+      } catch (e) {}
     }
 
+    function pularVideoPara(seg) {
+      const vid = document.getElementById('videoIntegracaoPlayer');
+      if (!vid) return;
+      try { vid.currentTime = Math.max(0, Number(seg) || 0); vid.play().catch(() => {}); } catch (e) {}
+    }
+
+    // Modal Roteiro Fish Audio
+    function abrirModalRoteiroFishAudio() {
+      const modal = document.getElementById('modalRoteiroFish');
+      const body = document.getElementById('conteudoModalRoteiroFish');
+      if (!modal || !body) return;
+      body.innerHTML = SLIDES_TOUR.map((s, i) => `
+        <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-white/10 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[11px] font-black">${esc(s.audioId)}.mp3</span>
+              <span class="text-xs font-black text-white">${esc(s.titulo)}</span>
+            </div>
+            <button type="button" onclick="copiarTextoIndividual(${i}, this)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 text-[11px] font-bold transition">
+              <i class="fa-solid fa-copy mr-1"></i> Copiar
+            </button>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed select-text">${esc(s.fala)}</p>
+        </div>
+      `).join('');
+      modal.classList.remove('hidden');
+    }
+
+    function fecharModalRoteiroFishAudio() {
+      const modal = document.getElementById('modalRoteiroFish');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function copiarTextoIndividual(idx, btnEl) {
+      const s = SLIDES_TOUR[idx];
+      if (!s) return;
+      navigator.clipboard.writeText(s.fala).then(() => {
+        if (btnEl) {
+          const orig = btnEl.innerHTML;
+          btnEl.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Copiado!';
+          setTimeout(() => { btnEl.innerHTML = orig; }, 1500);
+        }
+      }).catch(() => {});
+    }
+
+    function copiarTodosRoteirosFish() {
+      const full = SLIDES_TOUR.map(s => `[${s.audioId}.mp3 — ${s.titulo}]\n${s.fala}`).join('\n\n');
+      navigator.clipboard.writeText(full).then(() => {
+        const btn = document.getElementById('btnCopiarTodosFish');
+        if (btn) {
+          const orig = btn.innerHTML;
+          btn.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Todos Copiados!';
+          setTimeout(() => { btn.innerHTML = orig; }, 1800);
+        }
+      }).catch(() => {});
+    }
+
+    // Tela Cheia + Atalhos de Teclado
+    function atualizarIconeTelaCheia() {
+      const ico = document.getElementById('iconeTelaCheia');
+      if (ico) ico.className = document.fullscreenElement ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+    }
     function alternarTelaCheia() {
       const docEl = document.documentElement;
       if (!document.fullscreenElement) {
-        if (docEl.requestFullscreen) {
-          docEl.requestFullscreen().then(atualizarIconeTelaCheia).catch(() => {});
-        }
+        if (docEl.requestFullscreen) docEl.requestFullscreen().then(atualizarIconeTelaCheia).catch(() => {});
       } else {
-        if (document.exitFullscreen) {
-          document.exitFullscreen().then(atualizarIconeTelaCheia).catch(() => {});
-        }
+        if (document.exitFullscreen) document.exitFullscreen().then(atualizarIconeTelaCheia).catch(() => {});
       }
     }
-
     document.addEventListener('fullscreenchange', atualizarIconeTelaCheia);
 
-    // Atalhos de Teclado + Swipe Touch no Celular
     document.addEventListener('keydown', (e) => {
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target && e.target.tagName) || '')) return;
+      if (e.key === 'Escape') { fecharModalRoteiroFishAudio(); return; }
+      if (abaPrincipal !== 'tour') return;
       if (e.key === 'ArrowRight') { e.preventDefault(); irProximoSlide(); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); irSlideAnterior(); }
       else if (e.key === ' ') { e.preventDefault(); alternarAutoPlay(); }
@@ -1622,40 +1120,15 @@
       else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); alternarTelaCheia(); }
     });
 
-    (function registrarSwipeMobile() {
-      let xInicio = 0;
-      let yInicio = 0;
-      const palco = document.getElementById('palcoSwipeArea');
-      if (!palco) return;
-      palco.addEventListener('touchstart', (e) => {
-        if (!e.touches || !e.touches[0]) return;
-        xInicio = e.touches[0].clientX;
-        yInicio = e.touches[0].clientY;
-      }, { passive: true });
-      palco.addEventListener('touchend', (e) => {
-        if (!e.changedTouches || !e.changedTouches[0]) return;
-        const dx = e.changedTouches[0].clientX - xInicio;
-        const dy = e.changedTouches[0].clientY - yInicio;
-        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-          if (dx < 0) irProximoSlide();
-          else irSlideAnterior();
-        }
-      }, { passive: true });
-    })();
-
-    // Pré-aquecer vozes do navegador (necessário no Chrome/Android/iOS)
+    // Pré-aquecer vozes do navegador (Google PT-BR)
     if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.getVoices();
-        window.speechSynthesis.onvoiceschanged = () => {
-          try { window.speechSynthesis.getVoices(); } catch (e) {}
-        };
+        window.speechSynthesis.onvoiceschanged = () => { try { window.speechSynthesis.getVoices(); } catch (e) {} };
       } catch (e) {}
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      garantirPuppetMontado();
-
       const params = new URLSearchParams(window.location.search);
       const abaParam = String(params.get('aba') || '').toLowerCase();
       const origemParam = String(params.get('origem') || '').toLowerCase();
@@ -1667,20 +1140,15 @@
         if (txtVoltar) txtVoltar.textContent = 'Portal do Alojado';
       }
 
-      if (abaParam === 'regras' || abaParam === 'pode' || abaParam === 'alojamento') {
-        mudarAbaPrincipal('regras');
-      } else if (abaParam === 'app' || abaParam === 'tour') {
-        mudarAbaPrincipal('app');
-      } else {
+      if (abaParam === 'video' || abaParam === 'integracao' || abaParam === 'regras') {
         mudarAbaPrincipal('video');
+      } else {
+        mudarAbaPrincipal('tour');
       }
-
-      carregarRegrasExtrasFirestore();
     });
 
     window.addEventListener('beforeunload', () => {
-      pararNarracaoAtual(false);
-      puppetExec('destroy');
+      pararNarracaoAtual();
     });
   </script>
 </body>

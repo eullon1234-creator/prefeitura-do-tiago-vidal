@@ -1,0 +1,340 @@
+{
+  "print_01_dashboard.jpg": [
+    {
+      "id": "kpis",
+      "label": "1. Indicadores em Tempo Real",
+      "desc": "Total de vagas, ocupação atual, camas livres e alertas críticos num relance.",
+      "color": "amber",
+      "x": 18.23,
+      "y": 50.39,
+      "w": 80.21,
+      "h": 48.33
+    },
+    {
+      "id": "graficos",
+      "label": "2. Gráficos de Ocupação",
+      "desc": "Comparativo visual por bloco e por empresa terceirizada.",
+      "color": "sky",
+      "x": 19,
+      "y": 36,
+      "w": 38,
+      "h": 42
+    },
+    {
+      "id": "sidebar",
+      "label": "3. Menu por Setores",
+      "desc": "Navegação organizada em Alojamentos, Operações, Logística e Gestão.",
+      "color": "emerald",
+      "x": 0.5,
+      "y": 7.33,
+      "w": 16.67,
+      "h": 92.67
+    }
+  ],
+  "print_02_blocos.jpg": [
+    {
+      "id": "btn_qr",
+      "label": "1. Central de Placas QR (A4)",
+      "desc": "Gera e imprime placas QR 3-em-1 individuais ou em lote para as portas dos quartos.",
+      "color": "teal",
+      "x": 55.61,
+      "y": 12.24,
+      "w": 15.85,
+      "h": 3.49
+    },
+    {
+      "id": "filtros",
+      "label": "2. Filtros de Bloco & Busca",
+      "desc": "Filtre rapidamente por bloco, vagas livres, status de limpeza ou nome do colaborador.",
+      "color": "amber",
+      "x": 39.16,
+      "y": 28.05,
+      "w": 18.78,
+      "h": 4.07
+    },
+    {
+      "id": "mapa",
+      "label": "3. Cards dos Quartos & Semáforo",
+      "desc": "Cada card mostra camas ocupadas, status da faxina do dia e prazo de 30 dias do ar-condicionado.",
+      "color": "emerald",
+      "x": 19.6,
+      "y": 27.18,
+      "w": 77.47,
+      "h": 5.03
+    }
+  ],
+  "print_03_quarto_modal.jpg": [
+    {
+      "id": "btn_qr_quarto",
+      "label": "1. Placa QR 3-em-1 do Quarto",
+      "desc": "Imprime a placa da porta que atende Manutenção, Alojado e Auditoria.",
+      "color": "teal",
+      "x": 22.4,
+      "y": 89.97,
+      "w": 10.54,
+      "h": 3.72
+    },
+    {
+      "id": "btn_plaquinha",
+      "label": "2. Plaquinha Digital do Ar",
+      "desc": "Exibe contagem regressiva de 30 dias e histórico auditável de higienização NR-24.",
+      "color": "sky",
+      "x": 33.46,
+      "y": 89.97,
+      "w": 16.35,
+      "h": 3.72
+    },
+    {
+      "id": "moradores",
+      "label": "3. Camas, Alojados e Móveis",
+      "desc": "Alocação cama a cama, transferência, check-out e vistoria de patrimônio do quarto.",
+      "color": "amber",
+      "x": 20.83,
+      "y": 13.5,
+      "w": 58.33,
+      "h": 75.04
+    }
+  ],
+  "print_04_alojados.jpg": [
+    {
+      "id": "btn_novo",
+      "label": "1. Novo Cadastro & Check-in em Lote",
+      "desc": "Cadastre um colaborador ou importe dezenas de uma vez com alocação rápida.",
+      "color": "emerald",
+      "x": 72,
+      "y": 11,
+      "w": 24,
+      "h": 6
+    },
+    {
+      "id": "busca_aloj",
+      "label": "2. Busca por Nome, Matrícula ou Empresa",
+      "desc": "Localize qualquer trabalhador e seu quarto exato em menos de 2 segundos.",
+      "color": "amber",
+      "x": 19.6,
+      "y": 20.64,
+      "w": 30.52,
+      "h": 4.16
+    },
+    {
+      "id": "tabela_aloj",
+      "label": "3. Ficha Completa & Termo A4",
+      "desc": "Foto 1:1, empresa, quarto atual e botão de Termo de Responsabilidade pronto para assinar.",
+      "color": "sky",
+      "x": 18.3,
+      "y": 29.83,
+      "w": 80.07,
+      "h": 99
+    }
+  ],
+  "print_05_moveis.jpg": [
+    {
+      "id": "resumo_mov",
+      "label": "1. Status de Conservação",
+      "desc": "Acompanhe quantos móveis estão Bons, Regulares ou aguardando manutenção.",
+      "color": "amber",
+      "x": 19.6,
+      "y": 19.65,
+      "w": 77.47,
+      "h": 9.94
+    },
+    {
+      "id": "lista_mov",
+      "label": "2. Vistoria & Reparo em 1 Clique",
+      "desc": "Controle de beliches, colchões, armários e ar-condicionado por quarto.",
+      "color": "emerald",
+      "x": 18.3,
+      "y": 41.4,
+      "w": 80.07,
+      "h": 99
+    }
+  ],
+  "print_06_casas.jpg": [
+    {
+      "id": "btn_nova_casa",
+      "label": "1. Cadastro de Residências",
+      "desc": "Adicione casas alugadas com busca automática de CEP, contrato e internet.",
+      "color": "emerald",
+      "x": 76,
+      "y": 11,
+      "w": 20,
+      "h": 6
+    },
+    {
+      "id": "cards_casas",
+      "label": "2. Painel das Casas & Placa QR",
+      "desc": "Cada casa tem sua ficha de moradores, despesas (aluguel/água/luz) e QR Code de limpeza.",
+      "color": "sky",
+      "x": 18.23,
+      "y": 25.44,
+      "w": 80.21,
+      "h": 11.35
+    }
+  ],
+  "print_07_chamados.jpg": [
+    {
+      "id": "kpi_chamados",
+      "label": "1. Fila em Tempo Real",
+      "desc": "Contadores automáticos de chamados Pendentes, Em Atendimento e Concluídos.",
+      "color": "amber",
+      "x": 18.23,
+      "y": 25.47,
+      "w": 80.21,
+      "h": 9.39
+    },
+    {
+      "id": "lista_chamados",
+      "label": "2. Pedidos Vindos do QR Code",
+      "desc": "Cada chamado já chega com bloco, quarto, categoria e WhatsApp do solicitante.",
+      "color": "rose",
+      "x": 18.23,
+      "y": 50.58,
+      "w": 80.21,
+      "h": 26.4
+    }
+  ],
+  "print_08_ronda.jpg": [
+    {
+      "id": "topo_ronda",
+      "label": "1. Cadastro de Pontos & Placas QR",
+      "desc": "Configure banheiros químicos, sanitários e bebedouros com metas diárias de limpeza.",
+      "color": "teal",
+      "x": 19.6,
+      "y": 12.24,
+      "w": 35.82,
+      "h": 3.49
+    },
+    {
+      "id": "grid_ronda",
+      "label": "2. Progresso das Higienizações",
+      "desc": "Veja na hora quais pontos já bateram a meta do dia e quem realizou o serviço.",
+      "color": "emerald",
+      "x": 18.23,
+      "y": 48.01,
+      "w": 80.21,
+      "h": 99
+    }
+  ],
+  "print_09_gelo.jpg": [
+    {
+      "id": "kpi_gelo",
+      "label": "1. Balanço Diário do Freezer",
+      "desc": "Produção do dia, entregas para as frentes, saldo real no silo e frentes atendidas.",
+      "color": "sky",
+      "x": 18.23,
+      "y": 28.72,
+      "w": 80.21,
+      "h": 15.03
+    },
+    {
+      "id": "graficos_gelo",
+      "label": "2. Gráficos & Exportação Excel/A4",
+      "desc": "Evolução em kg ou sacos, entregas por frente e relatório executivo pronto para diretoria.",
+      "color": "amber",
+      "x": 19,
+      "y": 36,
+      "w": 79,
+      "h": 48
+    }
+  ],
+  "print_10_estoque.jpg": [
+    {
+      "id": "btn_mov",
+      "label": "1. Entradas, Saídas e Novo Item",
+      "desc": "Controle de enxoval, colchões, material elétrico e higiene com baixa imediata.",
+      "color": "emerald",
+      "x": 65.21,
+      "y": 12.34,
+      "w": 11.92,
+      "h": 3.49
+    },
+    {
+      "id": "tabela_est",
+      "label": "2. Alertas de Estoque Mínimo",
+      "desc": "Itens abaixo do mínimo ficam destacados automaticamente para reposição rápida.",
+      "color": "amber",
+      "x": 19,
+      "y": 28,
+      "w": 79,
+      "h": 58
+    }
+  ],
+  "print_11_portal_alojado.jpg": [
+    {
+      "id": "subabas_portal",
+      "label": "1. 5 Sub-abas de Gestão do Portal",
+      "desc": "Edite Identidade, Cardápio do Refeitório, Mural de Avisos, Regras e Avaliações.",
+      "color": "amber",
+      "x": 19.6,
+      "y": 12.47,
+      "w": 45.12,
+      "h": 6.95
+    },
+    {
+      "id": "conteudo_portal",
+      "label": "2. Atualização em Tempo Real no Celular",
+      "desc": "Publicou aqui, aparece instantaneamente no app Meu Canteiro de todos os alojados.",
+      "color": "emerald",
+      "x": 18.23,
+      "y": 37.44,
+      "w": 80.21,
+      "h": 51.41
+    }
+  ],
+  "print_12_relatorios.jpg": [
+    {
+      "id": "cards_rel",
+      "label": "1. Planilha Oficial (4 Abas) & PDFs A4",
+      "desc": "Exporta o Excel oficial formatado idêntico ao padrão corporativo, além de relatórios A4.",
+      "color": "emerald",
+      "x": 18.23,
+      "y": 48.18,
+      "w": 80.21,
+      "h": 24.22
+    }
+  ],
+  "print_13_usuarios.jpg": [
+    {
+      "id": "gestao_usr",
+      "label": "1. Controle de Acesso (RBAC 18 Módulos)",
+      "desc": "Aprove novos cadastros e defina exatamente o que cada usuário pode Ver, Editar ou Excluir.",
+      "color": "amber",
+      "x": 18.23,
+      "y": 26.58,
+      "w": 80.21,
+      "h": 9.13
+    }
+  ],
+  "print_14_mobile_apps.jpg": [
+    {
+      "id": "mob1",
+      "label": "1. QR Code 3-em-1 na Porta",
+      "desc": "Manutenção com login, Reclamação do Alojado sem senha e Plaquinha Digital de Auditoria.",
+      "color": "teal",
+      "x": 6.0,
+      "y": 11.0,
+      "w": 25.5,
+      "h": 83.0
+    },
+    {
+      "id": "mob2",
+      "label": "2. Portal Meu Canteiro",
+      "desc": "Cardápio do refeitório, crachá digital, avisos do Prefeito e sorteios ao vivo.",
+      "color": "amber",
+      "x": 37.2,
+      "y": 11.0,
+      "w": 25.5,
+      "h": 83.0
+    },
+    {
+      "id": "mob3",
+      "label": "3. App de Campo & Vigilância",
+      "desc": "Cada colaborador acessa apenas as frentes liberadas pelo gestor, mesmo offline.",
+      "color": "sky",
+      "x": 68.5,
+      "y": 11.0,
+      "w": 25.5,
+      "h": 83.0
+    }
+  ]
+}

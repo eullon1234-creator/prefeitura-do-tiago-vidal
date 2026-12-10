@@ -1,0 +1,82 @@
+================================================================================
+ROTEIRO OFICIAL PARA GERAR AS VOZES NO FISH AUDIO — APRESENTAÇÃO DO APLICATIVO
+================================================================================
+
+COMO USAR:
+1. Gere cada áudio no Fish Audio usando os textos abaixo (em MP3).
+2. Salve cada arquivo dentro da pasta "audios_apresentacao/" com o nome exato
+   (slide-01.mp3 até slide-14.mp3).
+3. A apresentação (apresentacao.html) detecta automaticamente os MP3s assim que
+   eles existirem na pasta. Enquanto algum arquivo não existir, ela fala usando
+   a voz do Google em português (Web Speech API) automaticamente!
+
+--------------------------------------------------------------------------------
+SLIDE 01 — slide-01.mp3  (Dashboard Geral — Visão Executiva)
+--------------------------------------------------------------------------------
+Bem-vindos à apresentação completa do nosso Sistema de Gestão de Prefeitura de Canteiro. Logo na tela inicial, no Dashboard Geral, o gestor enxerga em tempo real todos os indicadores principais: total de vagas, ocupação atual, camas disponíveis e alertas que precisam de ação imediata. Logo abaixo, os gráficos mostram o rateio de alojados por bloco e por empresa, enquanto o menu lateral organiza todo o sistema em quatro grandes setores: Alojamentos, Operações, Logística e Gestão.
+
+--------------------------------------------------------------------------------
+SLIDE 02 — slide-02.mp3  (Mapa Visual de Blocos & Quartos)
+--------------------------------------------------------------------------------
+No Mapa Visual de Blocos e Quartos, acompanhamos o canteiro inteiro de forma visual. No topo, os filtros permitem buscar por bloco, vagas livres ou pelo nome de qualquer colaborador. No botão de Placas QR dos Quartos, imprimimos em folha A4 as placas oficiais para colar nas portas. E em cada card do mapa, vemos na hora quantas camas estão ocupadas, o semáforo da faxina diária e se a higienização do ar-condicionado está dentro do prazo de trinta dias.
+
+--------------------------------------------------------------------------------
+SLIDE 03 — slide-03.mp3  (Ficha do Quarto & QR Code 3-em-1)
+--------------------------------------------------------------------------------
+Ao clicar em qualquer quarto no mapa, abrimos a Ficha Completa da unidade. Aqui gerenciamos cada cama individualmente, com foto e dados dos moradores. No topo, dois botões estratégicos: o primeiro gera a Placa QR Code 3-em-1 da porta — que serve ao mesmo tempo para a manutenção, para o alojado abrir chamados sem senha e para a auditoria. O segundo abre a Plaquinha Digital do Ar-Condicionado, com contagem regressiva e histórico oficial para fiscalizações.
+
+--------------------------------------------------------------------------------
+SLIDE 04 — slide-04.mp3  (Cadastro de Alojados & Termo de Responsabilidade)
+--------------------------------------------------------------------------------
+Na aba de Alojados, concentramos o cadastro completo de todo o efetivo. Os botões no topo permitem cadastrar um novo morador rapidamente ou fazer o Check-in em Lote de várias pessoas de uma só vez. A barra de busca localiza qualquer colaborador por nome, matrícula ou empresa em segundos. Na tabela, além da foto e do quarto atual, imprimimos o Termo de Responsabilidade oficial já preenchido, realizamos transferências de quarto e fazemos o check-out com vistoria.
+
+--------------------------------------------------------------------------------
+SLIDE 05 — slide-05.mp3  (Móveis, Patrimônio & Vistorias)
+--------------------------------------------------------------------------------
+O controle de Móveis e Patrimônio garante a conservação de beliches, colchões, armários e aparelhos de ar-condicionado. Os indicadores no topo mostram rapidamente quantos itens estão em bom estado, regulares ou precisando de reparo. Na listagem abaixo, o gestor filtra por bloco ou situação e registra consertos concluídos com um único clique, mantendo o histórico sempre atualizado.
+
+--------------------------------------------------------------------------------
+SLIDE 06 — slide-06.mp3  (Casas na Cidade & Gestão Urbana)
+--------------------------------------------------------------------------------
+Para equipes hospedadas em casas alugadas na cidade, temos um módulo dedicado. No botão de Nova Casa, cadastramos o endereço com busca automática de CEP, dados do contrato e vencimento da internet. Cada card de residência reúne os moradores, o histórico de faxinas por QR Code e o controle financeiro completo de aluguel, água, energia e manutenção.
+
+--------------------------------------------------------------------------------
+SLIDE 07 — slide-07.mp3  (Central de Chamados & Manutenção)
+--------------------------------------------------------------------------------
+Sempre que um morador escaneia o QR Code na porta do quarto ou da casa para relatar uma lâmpada queimada, vazamento ou defeito no ar, o pedido cai direto aqui na Central de Chamados. Os contadores no topo separam o que está pendente, em atendimento e concluído. Cada cartão já traz o bloco, o número do quarto, o problema descrito e o contato do solicitante, permitindo acompanhar o atendimento até a conclusão.
+
+--------------------------------------------------------------------------------
+SLIDE 08 — slide-08.mp3  (Ronda de Sanitários & Bebedouros)
+--------------------------------------------------------------------------------
+Nas frentes de obra, o módulo de Ronda controla a higienização de banheiros químicos, sanitários e bebedouros. No topo, cadastramos os pontos e geramos as placas QR de cada local. No painel principal, acompanhamos em tempo real a meta diária de limpezas de cada ponto, o responsável pelo serviço e o prazo de troca dos refis de filtro dos bebedouros.
+
+--------------------------------------------------------------------------------
+SLIDE 09 — slide-09.mp3  (Controle da Máquina de Gelo)
+--------------------------------------------------------------------------------
+O módulo exclusivo da Máquina de Gelo oferece rastreabilidade total da hidratação nas frentes de serviço. Os quatro indicadores no topo mostram a produção do dia, as entregas realizadas, o saldo real no freezer e o número de frentes atendidas. Logo abaixo, os gráficos acompanham a evolução em quilos ou sacos, com exportação pronta em planilha Excel executiva e relatório semanal em A4.
+
+--------------------------------------------------------------------------------
+SLIDE 10 — slide-10.mp3  (Estoque de Canteiro & Materiais)
+--------------------------------------------------------------------------------
+No Estoque de Canteiro, controlamos enxoval, colchões, lâmpadas, materiais de limpeza e peças de reposição. Os botões de ação no topo registram entradas, saídas e novos itens com atualização imediata do saldo. Quando qualquer material fica abaixo do estoque mínimo configurado, o sistema destaca o alerta automaticamente para evitar falta em campo.
+
+--------------------------------------------------------------------------------
+SLIDE 11 — slide-11.mp3  (Portal do Alojado & Sorteio Ao Vivo)
+--------------------------------------------------------------------------------
+Por esta central, a administração gerencia tudo o que aparece no celular dos colaboradores pelo Portal Meu Canteiro. Nas cinco sub-abas superiores, configuramos o cardápio do refeitório, publicamos avisos no mural digital, atualizamos as regras de convivência e acompanhamos as avaliações da cozinha. Tudo sincroniza em tempo real, inclusive os sorteios motivacionais com globo giratório ao vivo.
+
+--------------------------------------------------------------------------------
+SLIDE 12 — slide-12.mp3  (Relatórios Oficiais, Excel & Auditoria)
+--------------------------------------------------------------------------------
+Na área de Relatórios, todos os dados operacionais viram documentos prontos para a diretoria e auditorias. Com um clique, exportamos a planilha oficial completa com múltiplas abas já formatadas, além de relatórios executivos em PDF e A4 de ocupação, limpeza, despesas e manutenções. Todas as ações relevantes ficam salvas no registro de auditoria.
+
+--------------------------------------------------------------------------------
+SLIDE 13 — slide-13.mp3  (Controle de Usuários & Permissões RBAC)
+--------------------------------------------------------------------------------
+A segurança do sistema é garantida pelo Controle de Usuários com login individual e permissões em dezoito módulos. O administrador aprova novos acessos pelo painel e escolhe exatamente o nível de cada colaborador — Bloqueado, Somente Ver ou Editar — além de controlar quem pode excluir registros ou exportar relatórios.
+
+--------------------------------------------------------------------------------
+SLIDE 14 — slide-14.mp3  (Aplicativos de Campo no Celular — PWA)
+--------------------------------------------------------------------------------
+Para fechar, o sistema funciona na palma da mão com aplicativos leves e instaláveis no Android e no iPhone, inclusive com suporte offline. À esquerda, o QR Code 3-em-1 na porta do quarto reúne manutenção, reclamação do alojado e plaquinha de auditoria. No centro, o Portal Meu Canteiro entrega cardápio, crachá digital e sorteios. E à direita, o App de Campo e a Vigilância Noturna permitem que cada equipe trabalhe apenas nas frentes liberadas pelo gestor. Tudo integrado em tempo real!
+================================================================================
