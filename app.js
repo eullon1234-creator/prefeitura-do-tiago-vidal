@@ -193,6 +193,12 @@ const StaticApiEngine = {
                 this.saveToStorage();
               }
 
+              const dedupLocal = this.deduplicarEOrdenarQuartos({ limparFirebase: false });
+              if (dedupLocal.removidos > 0 || dedupLocal.alterou) {
+                console.log(`[DEDUP] Removidos ${dedupLocal.removidos} quarto(s) duplicado(s) e sequência corrigida no cache local.`);
+                this.saveToStorage();
+              }
+
               this.recomputeStats();
               this.initialized = true;
               console.log("StaticApiEngine: Estado carregado do localStorage com sucesso.");
@@ -213,6 +219,7 @@ const StaticApiEngine = {
         this.dbState.alojados = data.alojados || [];
         this.dbState.auditoria = [];
 
+        this.deduplicarEOrdenarQuartos({ limparFirebase: false });
         this.recomputeStats();
         this.saveToStorage();
         this.initialized = true;
@@ -223,6 +230,248 @@ const StaticApiEngine = {
     })();
 
     return this.initPromise;
+  },
+
+  normalizarNumeroQuarto(num) {
+    return String(num ?? '').trim().replace(/^0+(?=\d)/, '').toLowerCase();
+  },
+
+  getBlocoOrdem(blocoId, blocoNome) {
+    const blocos = this.dbState.blocos || [];
+    const nomeNorm = String(blocoNome || '').trim().toLowerCase();
+    const b = blocos.find(x =>
+      (blocoId !== undefined && blocoId !== null && Number(x.id) === Number(blocoId)) ||
+      (nomeNorm && String(x.nome || '').trim().toLowerCase() === nomeNorm)
+    );
+    if (b && b.ordem !== undefined && b.ordem !== null) return Number(b.ordem);
+    return Number(blocoId) || 9999;
+  },
+
+  compararQuartos(a, b) {
+    const ordA = this.getBlocoOrdem(a && a.bloco_id, a && a.bloco_nome);
+    const ordB = this.getBlocoOrdem(b && b.bloco_id, b && b.bloco_nome);
+    if (ordA !== ordB) return ordA - ordB;
+
+    const cmpBloco = String((a && a.bloco_nome) || '').localeCompare(
+      String((b && b.bloco_nome) || ''),
+      'pt-BR',
+      { numeric: true, sensitivity: 'base' }
+    );
+    if (cmpBloco !== 0) return cmpBloco;
+
+    const cmpNum = String((a && a.numero) ?? '').trim().localeCompare(
+      String((b && b.numero) ?? '').trim(),
+      'pt-BR',
+      { numeric: true, sensitivity: 'base' }
+    );
+    if (cmpNum !== 0) return cmpNum;
+
+    return (Number(a && a.id) || 0) - (Number(b && b.id) || 0);
+  },
+
+  compararVagasLivres(a, b) {
+    const ordA = this.getBlocoOrdem(a && a.bloco_id, a && a.bloco_nome);
+    const ordB = this.getBlocoOrdem(b && b.bloco_id, b && b.bloco_nome);
+    if (ordA !== ordB) return ordA - ordB;
+
+    const cmpBloco = String((a && a.bloco_nome) || '').localeCompare(
+      String((b && b.bloco_nome) || ''),
+      'pt-BR',
+      { numeric: true, sensitivity: 'base' }
+    );
+    if (cmpBloco !== 0) return cmpBloco;
+
+    const cmpNum = String((a && a.quarto_numero) ?? '').trim().localeCompare(
+      String((b && b.quarto_numero) ?? '').trim(),
+      'pt-BR',
+      { numeric: true, sensitivity: 'base' }
+    );
+    if (cmpNum !== 0) return cmpNum;
+
+    return (Number(a && a.numero_cama) || 0) - (Number(b && b.numero_cama) || 0);
+  },
+
+  deduplicarEOrdenarQuartos(opts = {}) {
+    const limparFirebase = Boolean(opts && opts.limparFirebase);
+    const quartos = this.dbState.quartos || [];
+    const blocos = this.dbState.blocos || [];
+    const alojados = this.dbState.alojados || [];
+    const activeAlojados = alojados.filter(a => a && a.status === 'ativo');
+
+    let alterou = false;
+
+    // Resolver bloco_id / bloco_nome faltantes antes de agrupar
+    quartos.forEach(q => {
+      if (!q) return;
+      const nomeNorm = String(q.bloco_nome || '').trim().toLowerCase();
+      const bloco = blocos.find(b =>
+        (q.bloco_id && Number(b.id) === Number(q.bloco_id)) ||
+        (nomeNorm && String(b.nome || '').trim().toLowerCase() === nomeNorm)
+      );
+      if (bloco) {
+        if (Number(q.bloco_id) !== Number(bloco.id)) {
+          q.bloco_id = Number(bloco.id);
+          alterou = true;
+        }
+        if (q.bloco_nome !== bloco.nome) {
+          q.bloco_nome = bloco.nome;
+          alterou = true;
+        }
+        if (!q.bloco_tipo && bloco.tipo) q.bloco_tipo = bloco.tipo;
+      }
+      if (q.numero !== undefined && q.numero !== null) {
+        const trimmed = String(q.numero).trim();
+        if (q.numero !== trimmed) {
+          q.numero = trimmed;
+          alterou = true;
+        }
+      }
+    });
+
+    const grupos = new Map();
+    quartos.forEach(q => {
+      if (!q) return;
+      const key = `${Number(q.bloco_id) || 0}::${this.normalizarNumeroQuarto(q.numero)}`;
+      if (!grupos.has(key)) grupos.set(key, []);
+      grupos.get(key).push(q);
+    });
+
+    const contarOcupados = (q) => {
+      const vagaIds = new Set((q.vagas || []).map(v => Number(v.id || v.vaga_id)).filter(Boolean));
+      let count = 0;
+      (q.vagas || []).forEach(v => {
+        if (v.status === 'ocupada' || v.alojado_id || (v.alojado && v.alojado.id)) count++;
+      });
+      activeAlojados.forEach(a => {
+        if (a.vaga_id && vagaIds.has(Number(a.vaga_id))) count++;
+      });
+      return count;
+    };
+
+    const quartosResult = [];
+    let removidos = 0;
+
+    grupos.forEach(lista => {
+      if (lista.length === 1) {
+        quartosResult.push(lista[0]);
+        return;
+      }
+
+      // Manter o quarto com mais ocupantes; em empate, o menor ID numérico (preserva dados originais)
+      const ordenados = [...lista].sort((a, b) => {
+        const ocDiff = contarOcupados(b) - contarOcupados(a);
+        if (ocDiff !== 0) return ocDiff;
+        return (Number(a.id) || 0) - (Number(b.id) || 0);
+      });
+
+      const qKeep = ordenados[0];
+      if (!Array.isArray(qKeep.vagas)) qKeep.vagas = [];
+
+      for (let i = 1; i < ordenados.length; i++) {
+        const qDup = ordenados[i];
+        removidos++;
+        alterou = true;
+
+        const dupVagas = qDup.vagas || [];
+        const dupVagaIds = new Set(dupVagas.map(v => Number(v.id || v.vaga_id)).filter(Boolean));
+
+        // Migrar alojados ativos vinculados ao quarto duplicado para qKeep sem perder ninguém
+        const alojadosParaMigrar = activeAlojados.filter(a => {
+          if (a.vaga_id && dupVagaIds.has(Number(a.vaga_id))) return true;
+          return dupVagas.some(v =>
+            Number(v.alojado_id) === Number(a.id) ||
+            (v.alojado && Number(v.alojado.id) === Number(a.id))
+          );
+        });
+
+        alojadosParaMigrar.forEach(a => {
+          const dupBed = dupVagas.find(v =>
+            Number(v.id || v.vaga_id) === Number(a.vaga_id) ||
+            Number(v.alojado_id) === Number(a.id) ||
+            (v.alojado && Number(v.alojado.id) === Number(a.id))
+          );
+          const prefCama = Number((dupBed && dupBed.numero_cama) || a.numero_cama || 1);
+          let targetBed = qKeep.vagas.find(v => Number(v.numero_cama) === prefCama && v.status !== 'ocupada' && !v.alojado_id);
+          if (!targetBed) {
+            targetBed = qKeep.vagas.find(v => v.status !== 'ocupada' && !v.alojado_id);
+          }
+          if (!targetBed) {
+            const nextCama = qKeep.vagas.reduce((m, v) => Math.max(m, Number(v.numero_cama) || 0), 0) + 1;
+            targetBed = { id: Date.now() + nextCama, numero_cama: nextCama, status: 'livre', alojado: null };
+            qKeep.vagas.push(targetBed);
+            qKeep.capacidade = Math.max(Number(qKeep.capacidade) || 0, qKeep.vagas.length);
+          }
+
+          const targetVagaId = Number(targetBed.id || targetBed.vaga_id);
+          targetBed.status = 'ocupada';
+          targetBed.alojado_id = a.id;
+          targetBed.nome_completo = a.nome_completo;
+          targetBed.matricula = a.matricula || '';
+          targetBed.funcao = a.funcao || '';
+          targetBed.empresa_nome = a.empresa_nome || '';
+          targetBed.empresa_cor = a.empresa_cor || '#2563eb';
+          targetBed.foto_url = a.foto_url || null;
+          targetBed.whatsapp = a.whatsapp || '';
+          targetBed.alojado = { ...a };
+
+          a.vaga_id = targetVagaId;
+          a.bloco_nome = qKeep.bloco_nome;
+          a.quarto_numero = String(qKeep.numero);
+          a.numero_cama = Number(targetBed.numero_cama);
+
+          if (limparFirebase) {
+            sincronizarAlteracaoLeveFirebase('alojados', a.id, {
+              vaga_id: a.vaga_id,
+              bloco_nome: a.bloco_nome,
+              quarto_numero: a.quarto_numero,
+              numero_cama: a.numero_cama
+            });
+          }
+        });
+
+        if ((!qKeep.moveis || qKeep.moveis.length === 0) && Array.isArray(qDup.moveis) && qDup.moveis.length > 0) {
+          qKeep.moveis = qDup.moveis;
+        }
+
+        if (limparFirebase && Number(qDup.id) !== Number(qKeep.id)) {
+          sincronizarAlteracaoLeveFirebase('quartos', qDup.id, { id: Number(qDup.id), excluido: true });
+        }
+      }
+
+      quartosResult.push(qKeep);
+    });
+
+    // Deduplicar e ordenar camas dentro de cada quarto
+    quartosResult.forEach(q => {
+      if (!Array.isArray(q.vagas) || q.vagas.length === 0) return;
+      const bedMap = new Map();
+      q.vagas.forEach(v => {
+        if (!v) return;
+        const cNum = Number(v.numero_cama) || 0;
+        const existing = bedMap.get(cNum);
+        if (!existing) {
+          bedMap.set(cNum, v);
+        } else {
+          alterou = true;
+          const existingOcup = existing.status === 'ocupada' || existing.alojado_id;
+          const newOcup = v.status === 'ocupada' || v.alojado_id;
+          if (!existingOcup && newOcup) bedMap.set(cNum, v);
+        }
+      });
+      const sortedBeds = Array.from(bedMap.values()).sort((a, b) => (Number(a.numero_cama) || 0) - (Number(b.numero_cama) || 0));
+      if (sortedBeds.length !== q.vagas.length) alterou = true;
+      q.vagas = sortedBeds;
+    });
+
+    const idsAntes = quartos.map(x => Number(x && x.id));
+    quartosResult.sort((a, b) => this.compararQuartos(a, b));
+    const idsDepois = quartosResult.map(x => Number(x && x.id));
+    if (idsAntes.length !== idsDepois.length || idsAntes.some((id, idx) => id !== idsDepois[idx])) {
+      alterou = true;
+    }
+
+    this.dbState.quartos = quartosResult;
+    return { removidos, alterou };
   },
 
   saveToStorage() {
@@ -512,23 +761,31 @@ const StaticApiEngine = {
 
     // 4. Vagas Livres
     if (path.includes('/api/vagas/livres')) {
+      this.deduplicarEOrdenarQuartos({ limparFirebase: false });
       this.recomputeStats();
       const livres = [];
+      const vagasVistas = new Set();
       this.dbState.quartos.forEach(q => {
         if (q.ativo === false || q.status === 'desativado') return; // Quartos desativados não ofertam vagas livres!
         (q.vagas || []).forEach(v => {
           if (v.status === 'livre') {
+            const key = `${Number(q.bloco_id) || 0}::${this.normalizarNumeroQuarto(q.numero)}::${Number(v.numero_cama)}`;
+            if (vagasVistas.has(key)) return;
+            vagasVistas.add(key);
             livres.push({
               vaga_id: v.id,
               quarto_id: q.id,
               quarto_numero: q.numero,
               bloco_id: q.bloco_id,
               bloco_nome: q.bloco_nome,
-              numero_cama: v.numero_cama
+              numero_cama: v.numero_cama,
+              capacidade: q.capacidade || (q.vagas || []).length || 4,
+              vagas_livres_quarto: q.vagas_livres
             });
           }
         });
       });
+      livres.sort((a, b) => this.compararVagasLivres(a, b));
       return livres;
     }
 
@@ -544,7 +801,20 @@ const StaticApiEngine = {
       const qId = Number(matchQuartoDetalhe[1]);
       const q = this.dbState.quartos.find(x => x.id === qId);
       if (q) {
-        if (body.numero !== undefined) q.numero = String(body.numero);
+        if (body.numero !== undefined) {
+          const novoNum = String(body.numero).trim();
+          if (!novoNum) throw new Error("Informe o número do quarto.");
+          const numNorm = this.normalizarNumeroQuarto(novoNum);
+          const duplicado = this.dbState.quartos.find(x =>
+            Number(x.id) !== qId &&
+            Number(x.bloco_id) === Number(q.bloco_id) &&
+            this.normalizarNumeroQuarto(x.numero) === numNorm
+          );
+          if (duplicado) {
+            throw new Error(`Já existe o Quarto ${novoNum} neste bloco.`);
+          }
+          q.numero = novoNum;
+        }
         if (body.capacidade !== undefined) {
           const novaCap = Number(body.capacidade) || q.capacidade;
           const qtdAtual = (q.vagas || []).length;
@@ -576,6 +846,7 @@ const StaticApiEngine = {
           });
         }
 
+        this.deduplicarEOrdenarQuartos({ limparFirebase: false });
         this.recomputeStats();
         this.saveToStorage();
         sincronizarAlteracaoLeveFirebase('quartos', q.id, {
@@ -601,8 +872,19 @@ const StaticApiEngine = {
     }
     if (path.includes('/api/quartos')) {
       if (method === 'POST') {
-        const novoId = Date.now();
+        const numTrim = String(body.numero || '').trim();
+        if (!numTrim) throw new Error("Informe o número do quarto.");
         const bloco = this.dbState.blocos.find(b => b.id == body.bloco_id) || { nome: 'Bloco', tipo: 'alojamento' };
+        const numNorm = this.normalizarNumeroQuarto(numTrim);
+        const existente = this.dbState.quartos.find(x =>
+          Number(x.bloco_id) === Number(body.bloco_id) &&
+          this.normalizarNumeroQuarto(x.numero) === numNorm
+        );
+        if (existente) {
+          throw new Error(`Já existe o Quarto ${numTrim} no ${bloco.nome}.`);
+        }
+
+        const novoId = Date.now();
         const cap = Number(body.capacidade) || 4;
         const isAtivo = body.ativo !== false && body.status !== 'desativado';
         const vagas = [];
@@ -620,7 +902,7 @@ const StaticApiEngine = {
           bloco_id: Number(body.bloco_id),
           bloco_nome: bloco.nome,
           bloco_tipo: bloco.tipo,
-          numero: String(body.numero),
+          numero: numTrim,
           capacidade: cap,
           ativo: isAtivo,
           status: isAtivo ? 'ativo' : 'desativado',
@@ -629,11 +911,13 @@ const StaticApiEngine = {
           moveis: moveis
         };
         this.dbState.quartos.push(novoQ);
+        this.deduplicarEOrdenarQuartos({ limparFirebase: false });
         this.recomputeStats();
         this.saveToStorage();
         sincronizarAlteracaoLeveFirebase('quartos', novoQ.id, novoQ);
         return { id: novoId, message: "Quarto criado com sucesso" };
       }
+      this.deduplicarEOrdenarQuartos({ limparFirebase: false });
       this.recomputeStats();
       let res = [...this.dbState.quartos];
       const blocoId = params.get('bloco_id');
@@ -655,6 +939,7 @@ const StaticApiEngine = {
       if (filtroAlerta === 'true') {
         res = res.filter(q => q.itens_alerta > 0);
       }
+      res.sort((a, b) => this.compararQuartos(a, b));
       return res;
     }
 
@@ -1284,7 +1569,7 @@ window.fetch = async function(resource, init = {}) {
       });
     } catch (err) {
       console.warn("StaticApiEngine erro na rota:", url, err);
-      return new Response(JSON.stringify({ error: err.message }), {
+      return new Response(JSON.stringify({ error: err.message, detail: err.message }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' }
       });
@@ -1763,24 +2048,58 @@ function sincronizarQuartoEmMemoria(quartoId, dados) {
 
   const q = window.StaticApiEngine.dbState.quartos.find(x => Number(x.id) === qId);
   if (q) {
-    if (dados.numero && q.numero !== dados.numero) { q.numero = dados.numero; alterou = true; }
+    if (dados.numero && String(q.numero).trim() !== String(dados.numero).trim()) { q.numero = String(dados.numero).trim(); alterou = true; }
     if (dados.capacidade && Number(q.capacidade) !== Number(dados.capacidade)) { q.capacidade = Number(dados.capacidade); alterou = true; }
     if (dados.observacoes !== undefined && q.observacoes !== dados.observacoes) { q.observacoes = dados.observacoes; alterou = true; }
     if (dados.bloco_nome && q.bloco_nome !== dados.bloco_nome) { q.bloco_nome = dados.bloco_nome; alterou = true; }
     if (dados.bloco_id && Number(q.bloco_id) !== Number(dados.bloco_id)) { q.bloco_id = Number(dados.bloco_id); alterou = true; }
+    if (dados.ativo !== undefined && Boolean(q.ativo) !== Boolean(dados.ativo)) {
+      q.ativo = Boolean(dados.ativo);
+      q.status = q.ativo ? 'ativo' : 'desativado';
+      alterou = true;
+    }
+    if (dados.status !== undefined && q.status !== dados.status) {
+      q.status = dados.status;
+      q.ativo = (dados.status !== 'desativado');
+      alterou = true;
+    }
+    if (q.status === 'desativado') {
+      (q.vagas || []).forEach(v => { if (v.status !== 'ocupada') v.status = 'desativada'; });
+    } else if (q.status === 'ativo') {
+      (q.vagas || []).forEach(v => { if (v.status === 'desativada') v.status = 'livre'; });
+    }
   } else if (dados.numero) {
+    const numNorm = window.StaticApiEngine.normalizarNumeroQuarto(dados.numero);
+    const blocoIdDados = Number(dados.bloco_id) || 0;
+    const blocoNomeDados = String(dados.bloco_nome || '').trim().toLowerCase();
+    const qExistente = window.StaticApiEngine.dbState.quartos.find(x => {
+      const mesmoBloco = (blocoIdDados && Number(x.bloco_id) === blocoIdDados) ||
+        (blocoNomeDados && String(x.bloco_nome || '').trim().toLowerCase() === blocoNomeDados);
+      return mesmoBloco && window.StaticApiEngine.normalizarNumeroQuarto(x.numero) === numNorm;
+    });
+
+    if (qExistente) {
+      if (qId && qId !== Number(qExistente.id)) {
+        sincronizarAlteracaoLeveFirebase('quartos', qId, { id: qId, excluido: true });
+      }
+      return false;
+    }
+
     const cap = Number(dados.capacidade) || 4;
+    const isAtivo = dados.ativo !== false && dados.status !== 'desativado';
     const vagas = [];
     for (let i = 1; i <= cap; i++) {
-      vagas.push({ id: qId + i, numero_cama: i, status: 'livre', alojado: null });
+      vagas.push({ id: qId + i, numero_cama: i, status: isAtivo ? 'livre' : 'desativada', alojado: null });
     }
     window.StaticApiEngine.dbState.quartos.push({
       id: qId,
       bloco_id: Number(dados.bloco_id) || 1,
       bloco_nome: dados.bloco_nome || 'Bloco',
       bloco_tipo: dados.bloco_tipo || 'alojamento',
-      numero: dados.numero,
+      numero: String(dados.numero).trim(),
       capacidade: cap,
+      ativo: isAtivo,
+      status: isAtivo ? 'ativo' : 'desativado',
       observacoes: dados.observacoes || '',
       vagas: dados.vagas || vagas,
       moveis: dados.moveis || []
@@ -2009,8 +2328,9 @@ function iniciarListenerTempoRealFirebase() {
             if (sincronizarQuartoEmMemoria(qId, data)) alteracoesQuartos++;
           }
         });
-        if (alteracoesQuartos > 0) {
-          console.log(`⚡ [FIREBASE] ${alteracoesQuartos} quarto(s) sincronizados em tempo real!`);
+        const dedupCloud = window.StaticApiEngine.deduplicarEOrdenarQuartos({ limparFirebase: true });
+        if (alteracoesQuartos > 0 || dedupCloud.removidos > 0 || dedupCloud.alterou) {
+          console.log(`⚡ [FIREBASE] ${alteracoesQuartos} quarto(s) sincronizados em tempo real (${dedupCloud.removidos} duplicado(s) removido(s))!`);
           window.StaticApiEngine.recomputeStats();
           window.StaticApiEngine.saveToStorage();
           if (typeof carregarDashboard === 'function') carregarDashboard();
@@ -5356,6 +5676,257 @@ async function removerFotoModalAlojado() {
 }
 
 // Modal Realocação
+let realocarFiltroBlocoId = '';
+let realocarBuscaTermo = '';
+let realocarVagaSelecionadaId = '';
+
+function normalizarTextoBuscaRealocar(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function atualizarPreviewDestinoRealocar() {
+  const previewEl = document.getElementById('realocarDestinoPreview');
+  const hiddenInput = document.getElementById('realocarNovaVaga');
+  if (!previewEl || !hiddenInput) return;
+
+  const vagaSel = (globalVagasLivres || []).find(v => String(v.vaga_id) === String(realocarVagaSelecionadaId));
+  if (!vagaSel) {
+    hiddenInput.value = '';
+    previewEl.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-blue-200 text-[11px] font-semibold text-slate-500';
+    previewEl.textContent = 'Selecione uma cama livre abaixo';
+    return;
+  }
+
+  hiddenInput.value = String(vagaSel.vaga_id);
+  previewEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-bold shadow-xs';
+  previewEl.innerHTML = `<i class="fa-solid fa-circle-check text-[10px]"></i> ${vagaSel.bloco_nome} → Quarto ${vagaSel.quarto_numero} (Cama ${vagaSel.numero_cama})`;
+}
+
+function renderizarFiltrosBlocoRealocar() {
+  const container = document.getElementById('realocarFiltroBlocos');
+  if (!container) return;
+
+  const vagas = globalVagasLivres || [];
+  if (vagas.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const blocosMap = new Map();
+  vagas.forEach(v => {
+    const key = String(v.bloco_id ?? v.bloco_nome ?? '');
+    if (!blocosMap.has(key)) {
+      blocosMap.set(key, {
+        id: key,
+        nome: v.bloco_nome || 'Bloco',
+        count: 0
+      });
+    }
+    blocosMap.get(key).count++;
+  });
+
+  const btnTodosAtivo = realocarFiltroBlocoId === '';
+  let html = `
+    <button type="button" onclick="selecionarBlocoFiltroRealocar('')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap transition flex-shrink-0 ${btnTodosAtivo ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'}">
+      Todos (${vagas.length})
+    </button>
+  `;
+
+  blocosMap.forEach(b => {
+    const ativo = String(realocarFiltroBlocoId) === String(b.id);
+    const safeId = String(b.id).replace(/'/g, "\\'");
+    html += `
+      <button type="button" onclick="selecionarBlocoFiltroRealocar('${safeId}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap transition flex-shrink-0 ${ativo ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'}">
+        ${b.nome} (${b.count})
+      </button>
+    `;
+  });
+
+  container.innerHTML = html;
+}
+
+function renderizarListaVagasRealocar() {
+  const container = document.getElementById('realocarListaVagas');
+  const contadorEl = document.getElementById('realocarContadorVagas');
+  if (!container) return;
+
+  const prevScrollTop = container.scrollTop;
+  const vagasBase = [...(globalVagasLivres || [])].sort((a, b) => {
+    if (window.StaticApiEngine && typeof window.StaticApiEngine.compararVagasLivres === 'function') {
+      return window.StaticApiEngine.compararVagasLivres(a, b);
+    }
+    const cmpB = String(a.bloco_nome || '').localeCompare(String(b.bloco_nome || ''), 'pt-BR', { numeric: true });
+    if (cmpB !== 0) return cmpB;
+    const cmpQ = String(a.quarto_numero || '').localeCompare(String(b.quarto_numero || ''), 'pt-BR', { numeric: true });
+    if (cmpQ !== 0) return cmpQ;
+    return (Number(a.numero_cama) || 0) - (Number(b.numero_cama) || 0);
+  });
+
+  const termoNorm = normalizarTextoBuscaRealocar(realocarBuscaTermo);
+  const tokens = termoNorm ? termoNorm.split(/\s+/).filter(Boolean) : [];
+
+  const vagasFiltradas = vagasBase.filter(v => {
+    if (realocarFiltroBlocoId !== '') {
+      const key = String(v.bloco_id ?? v.bloco_nome ?? '');
+      if (key !== String(realocarFiltroBlocoId)) return false;
+    }
+    if (tokens.length > 0) {
+      const alvo = normalizarTextoBuscaRealocar(
+        `${v.bloco_nome || ''} quarto ${v.quarto_numero || ''} q${v.quarto_numero || ''} cama ${v.numero_cama || ''}`
+      );
+      if (!tokens.every(t => alvo.includes(t))) return false;
+    }
+    return true;
+  });
+
+  // Agrupar por Bloco -> Quarto (cada quarto aparece uma única vez, com suas camas em ordem)
+  const blocosAgrupados = new Map();
+  vagasFiltradas.forEach(v => {
+    const blocoKey = String(v.bloco_id ?? v.bloco_nome ?? 'Bloco');
+    if (!blocosAgrupados.has(blocoKey)) {
+      blocosAgrupados.set(blocoKey, {
+        nome: v.bloco_nome || 'Bloco',
+        totalCamas: 0,
+        quartos: new Map()
+      });
+    }
+    const grupoBloco = blocosAgrupados.get(blocoKey);
+    grupoBloco.totalCamas++;
+
+    const quartoNorm = window.StaticApiEngine
+      ? window.StaticApiEngine.normalizarNumeroQuarto(v.quarto_numero)
+      : String(v.quarto_numero || '').trim().toLowerCase();
+    const quartoKey = `${blocoKey}::${quartoNorm}`;
+    if (!grupoBloco.quartos.has(quartoKey)) {
+      grupoBloco.quartos.set(quartoKey, {
+        quarto_id: v.quarto_id,
+        quarto_numero: v.quarto_numero,
+        bloco_nome: v.bloco_nome,
+        camas: []
+      });
+    }
+    grupoBloco.quartos.get(quartoKey).camas.push(v);
+  });
+
+  let totalQuartos = 0;
+  blocosAgrupados.forEach(gb => { totalQuartos += gb.quartos.size; });
+
+  if (contadorEl) {
+    contadorEl.textContent = `${totalQuartos} quarto${totalQuartos === 1 ? '' : 's'} • ${vagasFiltradas.length} cama${vagasFiltradas.length === 1 ? '' : 's'} livre${vagasFiltradas.length === 1 ? '' : 's'}`;
+  }
+
+  if (vagasBase.length === 0) {
+    container.innerHTML = `
+      <div class="py-8 px-4 text-center text-slate-500">
+        <i class="fa-solid fa-bed text-2xl text-slate-300 mb-2"></i>
+        <p class="text-xs font-semibold">Nenhuma cama livre disponível no momento.</p>
+      </div>
+    `;
+    return;
+  }
+
+  if (vagasFiltradas.length === 0) {
+    container.innerHTML = `
+      <div class="py-7 px-4 text-center text-slate-500 space-y-2">
+        <i class="fa-solid fa-magnifying-glass text-xl text-slate-300"></i>
+        <p class="text-xs font-semibold text-slate-700">Nenhuma vaga encontrada para essa pesquisa.</p>
+        <button type="button" onclick="limparBuscaRealocar()" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition">
+          Limpar filtros
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+  blocosAgrupados.forEach(grupoBloco => {
+    html += `
+      <div class="space-y-1.5">
+        <div class="sticky top-0 z-10 px-2 py-1 rounded-md bg-slate-200/90 backdrop-blur-xs text-[11px] font-extrabold text-slate-700 uppercase tracking-wide flex items-center justify-between">
+          <span><i class="fa-solid fa-building text-slate-500 mr-1"></i> ${grupoBloco.nome}</span>
+          <span class="text-[10px] font-bold text-slate-600">${grupoBloco.quartos.size} quarto${grupoBloco.quartos.size === 1 ? '' : 's'} • ${grupoBloco.totalCamas} livre${grupoBloco.totalCamas === 1 ? '' : 's'}</span>
+        </div>
+        <div class="space-y-1.5">
+    `;
+
+    grupoBloco.quartos.forEach(q => {
+      const temSelecionada = q.camas.some(c => String(c.vaga_id) === String(realocarVagaSelecionadaId));
+      const camasHtml = q.camas.map(c => {
+        const selecionada = String(c.vaga_id) === String(realocarVagaSelecionadaId);
+        return `
+          <button
+            type="button"
+            onclick="selecionarVagaRealocar(${c.vaga_id})"
+            class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition flex items-center gap-1 ${selecionada ? 'bg-blue-600 text-white border-blue-600 ring-2 ring-blue-300 shadow-sm' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'}"
+          >
+            <i class="fa-solid ${selecionada ? 'fa-check' : 'fa-bed'} text-[10px]"></i>
+            <span>Cama ${c.numero_cama}</span>
+          </button>
+        `;
+      }).join('');
+
+      html += `
+        <div class="p-2.5 rounded-xl bg-white border ${temSelecionada ? 'border-blue-400 ring-1 ring-blue-200' : 'border-slate-200'} flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-8 h-8 rounded-lg ${temSelecionada ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-800'} font-black text-xs flex items-center justify-center flex-shrink-0">
+              ${q.quarto_numero}
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-900">Quarto ${q.quarto_numero}</div>
+              <div class="text-[10px] text-slate-500">${q.camas.length} cama${q.camas.length === 1 ? '' : 's'} disponíve${q.camas.length === 1 ? 'l' : 'is'}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${camasHtml}
+          </div>
+        </div>
+      `;
+    });
+
+    html += '</div></div>';
+  });
+
+  container.innerHTML = html;
+  container.scrollTop = prevScrollTop;
+}
+
+function filtrarVagasRealocar(valor) {
+  realocarBuscaTermo = valor || '';
+  const btnLimpar = document.getElementById('btnLimparBuscaRealocar');
+  if (btnLimpar) {
+    btnLimpar.classList.toggle('hidden', !realocarBuscaTermo.trim());
+  }
+  renderizarListaVagasRealocar();
+}
+
+function selecionarBlocoFiltroRealocar(blocoId) {
+  realocarFiltroBlocoId = blocoId || '';
+  renderizarFiltrosBlocoRealocar();
+  renderizarListaVagasRealocar();
+}
+
+function limparBuscaRealocar() {
+  realocarBuscaTermo = '';
+  realocarFiltroBlocoId = '';
+  const input = document.getElementById('realocarBuscaVaga');
+  if (input) input.value = '';
+  const btnLimpar = document.getElementById('btnLimparBuscaRealocar');
+  if (btnLimpar) btnLimpar.classList.add('hidden');
+  renderizarFiltrosBlocoRealocar();
+  renderizarListaVagasRealocar();
+  if (input) input.focus();
+}
+
+function selecionarVagaRealocar(vagaId) {
+  realocarVagaSelecionadaId = String(vagaId || '');
+  atualizarPreviewDestinoRealocar();
+  renderizarListaVagasRealocar();
+}
+
 async function abrirModalRealocar(alojadoId, nome, blocoNome, quartoNum, camaNum) {
   if (!checkPrefeitoAccess()) return;
   document.getElementById('realocarAlojadoId').value = alojadoId;
@@ -5363,8 +5934,23 @@ async function abrirModalRealocar(alojadoId, nome, blocoNome, quartoNum, camaNum
   document.getElementById('realocarLocalAtual').textContent = `${blocoNome} - Quarto ${quartoNum} (Cama ${camaNum})`;
   document.getElementById('realocarMotivo').value = 'Realocação solicitada pela administração do canteiro';
 
-  await preencherSelectVagasLivres('realocarNovaVaga');
+  realocarFiltroBlocoId = '';
+  realocarBuscaTermo = '';
+  realocarVagaSelecionadaId = '';
+  const buscaInput = document.getElementById('realocarBuscaVaga');
+  if (buscaInput) buscaInput.value = '';
+  const btnLimpar = document.getElementById('btnLimparBuscaRealocar');
+  if (btnLimpar) btnLimpar.classList.add('hidden');
+  atualizarPreviewDestinoRealocar();
+
+  await carregarVagasLivresLista();
+  renderizarFiltrosBlocoRealocar();
+  renderizarListaVagasRealocar();
   abrirModal('modalRealocar');
+  setTimeout(() => {
+    const el = document.getElementById('realocarBuscaVaga');
+    if (el) el.focus();
+  }, 80);
 }
 
 async function confirmarRealocacao(e) {
@@ -5376,7 +5962,7 @@ async function confirmarRealocacao(e) {
   const motivo = document.getElementById('realocarMotivo').value.trim();
 
   if (!novaVagaId) {
-    showToast('Selecione uma vaga livre de destino', 'warning');
+    showToast('Selecione um quarto e uma cama livre de destino', 'warning');
     return;
   }
 
@@ -5924,7 +6510,9 @@ function abrirModalGerenciarQuartosBloco(blocoId) {
     return;
   }
 
-  const quartosBloco = (window.StaticApiEngine?.dbState?.quartos || globalQuartos || []).filter(q => q.bloco_id == blocoId);
+  const quartosBloco = (window.StaticApiEngine?.dbState?.quartos || globalQuartos || [])
+    .filter(q => q.bloco_id == blocoId)
+    .sort((a, b) => window.StaticApiEngine ? window.StaticApiEngine.compararQuartos(a, b) : String(a.numero).localeCompare(String(b.numero), 'pt-BR', { numeric: true }));
 
   // Atualizar título e badges de topo do modal
   const elTitulo = document.getElementById('modalGerenciarQuartosTitulo');
@@ -5955,7 +6543,9 @@ function abrirModalGerenciarQuartosBloco(blocoId) {
 
 function filtrarQuartosBlocoModalUI() {
   if (!blocoGerenciandoId) return;
-  const quartosBloco = (window.StaticApiEngine?.dbState?.quartos || globalQuartos || []).filter(q => q.bloco_id == blocoGerenciandoId);
+  const quartosBloco = (window.StaticApiEngine?.dbState?.quartos || globalQuartos || [])
+    .filter(q => q.bloco_id == blocoGerenciandoId)
+    .sort((a, b) => window.StaticApiEngine ? window.StaticApiEngine.compararQuartos(a, b) : String(a.numero).localeCompare(String(b.numero), 'pt-BR', { numeric: true }));
   const busca = (document.getElementById('buscaQuartosBlocoModalInput')?.value || '').toLowerCase().trim();
   const filtroStatus = document.getElementById('filtroStatusQuartosBlocoModal')?.value || 'todos';
 
@@ -6242,11 +6832,25 @@ async function salvarCapacidadeQuartoModal(e) {
   const obs = document.getElementById('editarCapacidadeQuartoObs').value.trim();
 
   if (!quartoId) return;
+  if (!numero) {
+    showToast('Informe o número do quarto.', 'warning');
+    return;
+  }
 
   try {
     if (window.StaticApiEngine && window.StaticApiEngine.dbState) {
       const qEngine = window.StaticApiEngine.dbState.quartos.find(x => x.id == quartoId);
       if (qEngine) {
+        const numNorm = window.StaticApiEngine.normalizarNumeroQuarto(numero);
+        const duplicado = window.StaticApiEngine.dbState.quartos.find(x =>
+          Number(x.id) !== Number(qEngine.id) &&
+          Number(x.bloco_id) === Number(qEngine.bloco_id) &&
+          window.StaticApiEngine.normalizarNumeroQuarto(x.numero) === numNorm
+        );
+        if (duplicado) {
+          showToast(`Já existe o Quarto ${numero} neste bloco.`, 'error');
+          return;
+        }
         qEngine.numero = numero;
         const capAntiga = qEngine.capacidade || 4;
         qEngine.capacidade = capacidade;
@@ -6265,6 +6869,7 @@ async function salvarCapacidadeQuartoModal(e) {
           }
         }
 
+        window.StaticApiEngine.deduplicarEOrdenarQuartos({ limparFirebase: false });
         window.StaticApiEngine.recomputeStats();
         window.StaticApiEngine.saveToStorage();
         sincronizarAlteracaoLeveFirebase('quartos', qEngine.id, qEngine);
@@ -6523,7 +7128,7 @@ async function salvarQuarto(e) {
       })
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || 'Erro ao cadastrar quarto');
+    if (!res.ok) throw new Error(data.detail || data.error || 'Erro ao cadastrar quarto');
 
     showToast('Quarto criado e camas geradas com sucesso!', 'success');
     fecharModal('modalQuartoForm');
@@ -6550,12 +7155,16 @@ function abrirModalEditarQuarto(id, numero, capacidade, obs) {
       usuario: currentUserName
     })
   })
-  .then(res => res.json())
+  .then(async res => {
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || data.error || 'Erro ao atualizar quarto');
+    return data;
+  })
   .then(data => {
     showToast('Quarto atualizado!', 'success');
     refreshAllData();
   })
-  .catch(err => showToast('Erro ao atualizar quarto', 'error'));
+  .catch(err => showToast(err.message || 'Erro ao atualizar quarto', 'error'));
 }
 
 async function confirmarExcluirQuarto(id, numero, ocupadas) {
@@ -10290,10 +10899,32 @@ async function preencherSelectVagasLivres(selectId, selectedVagaId = null) {
     return;
   }
 
+  const vagasOrdenadas = [...globalVagasLivres].sort((a, b) => {
+    if (window.StaticApiEngine && typeof window.StaticApiEngine.compararVagasLivres === 'function') {
+      return window.StaticApiEngine.compararVagasLivres(a, b);
+    }
+    const cmpB = String(a.bloco_nome || '').localeCompare(String(b.bloco_nome || ''), 'pt-BR', { numeric: true });
+    if (cmpB !== 0) return cmpB;
+    const cmpQ = String(a.quarto_numero || '').localeCompare(String(b.quarto_numero || ''), 'pt-BR', { numeric: true });
+    if (cmpQ !== 0) return cmpQ;
+    return (Number(a.numero_cama) || 0) - (Number(b.numero_cama) || 0);
+  });
+
+  const porBloco = new Map();
+  vagasOrdenadas.forEach(v => {
+    const blocoNome = v.bloco_nome || 'Bloco';
+    if (!porBloco.has(blocoNome)) porBloco.set(blocoNome, []);
+    porBloco.get(blocoNome).push(v);
+  });
+
   let html = '<option value="">Selecione um Bloco / Quarto / Cama livre</option>';
-  globalVagasLivres.forEach(v => {
-    const sel = String(selectedVagaId) === String(v.vaga_id) ? 'selected' : '';
-    html += `<option value="${v.vaga_id}" ${sel}>${v.bloco_nome} → Quarto ${v.quarto_numero} (Cama ${v.numero_cama})</option>`;
+  porBloco.forEach((vagas, blocoNome) => {
+    html += `<optgroup label="${blocoNome} (${vagas.length} livre${vagas.length > 1 ? 's' : ''})">`;
+    vagas.forEach(v => {
+      const sel = String(selectedVagaId) === String(v.vaga_id) ? 'selected' : '';
+      html += `<option value="${v.vaga_id}" ${sel}>${v.bloco_nome} → Quarto ${v.quarto_numero} (Cama ${v.numero_cama})</option>`;
+    });
+    html += '</optgroup>';
   });
   el.innerHTML = html;
 }

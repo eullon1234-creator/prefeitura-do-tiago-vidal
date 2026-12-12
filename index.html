@@ -6716,31 +6716,77 @@ service cloud.firestore {
 
   <!-- Modal Realocar Alojado -->
   <div id="modalRealocar" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden">
       <div class="px-5 sm:px-6 py-4 bg-slate-900 text-white flex items-center justify-between flex-shrink-0">
-        <h3 class="text-base font-bold">Realocar Alojado de Vaga</h3>
-        <button onclick="fecharModal('modalRealocar')" class="text-slate-400 hover:text-white p-1 rounded-lg">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-blue-500/20 border border-blue-400/30 flex items-center justify-center flex-shrink-0">
+            <i class="fa-solid fa-arrows-turn-to-dots text-blue-400 text-sm"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-base font-bold leading-tight">Realocar Alojado de Vaga</h3>
+            <p class="text-[11px] text-slate-300 truncate">Pesquise e escolha o bloco, quarto e cama livre</p>
+          </div>
+        </div>
+        <button type="button" onclick="fecharModal('modalRealocar')" class="text-slate-400 hover:text-white p-1.5 rounded-lg transition">
           <i class="fa-solid fa-xmark text-lg"></i>
         </button>
       </div>
 
-      <form id="formRealocar" onsubmit="confirmarRealocacao(event)" class="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
+      <form id="formRealocar" onsubmit="confirmarRealocacao(event)" class="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
         <input type="hidden" id="realocarAlojadoId">
-        
-        <div class="p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">
-          <div>Alojado: <span id="realocarNome" class="font-bold">--</span></div>
-          <div>Local Atual: <span id="realocarLocalAtual" class="font-bold">--</span></div>
+        <input type="hidden" id="realocarNovaVaga">
+
+        <div class="p-3 rounded-xl bg-blue-50/80 border border-blue-200 text-xs text-blue-950 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>Alojado: <span id="realocarNome" class="font-bold text-slate-900">--</span></div>
+            <div class="text-[11px] text-slate-600">Origem: <span id="realocarLocalAtual" class="font-bold text-slate-800">--</span></div>
+          </div>
+          <div class="pt-1.5 border-t border-blue-200/80 flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] font-semibold text-blue-800">Destino escolhido:</span>
+            <span id="realocarDestinoPreview" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-blue-200 text-[11px] font-semibold text-slate-500">
+              Selecione uma cama livre abaixo
+            </span>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="realocarBuscaVaga" class="block text-xs font-bold text-slate-800">Nova Vaga Disponível *</label>
+            <span id="realocarContadorVagas" class="text-[11px] font-semibold text-slate-500">Carregando vagas...</span>
+          </div>
+
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              type="text"
+              id="realocarBuscaVaga"
+              autocomplete="off"
+              oninput="filtrarVagasRealocar(this.value)"
+              placeholder="Pesquisar quarto (ex: 32, 94), bloco (ex: Bloco 1, ADM) ou cama..."
+              class="w-full py-2.5 pl-8 pr-8 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+            >
+            <button
+              type="button"
+              id="btnLimparBuscaRealocar"
+              onclick="limparBuscaRealocar()"
+              title="Limpar pesquisa"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 rounded-md transition"
+            >
+              <i class="fa-solid fa-circle-xmark text-sm"></i>
+            </button>
+          </div>
+
+          <div id="realocarFiltroBlocos" class="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar">
+            <!-- Pills de blocos livres -->
+          </div>
+
+          <div id="realocarListaVagas" class="max-h-[260px] sm:max-h-[290px] overflow-y-auto custom-scrollbar space-y-2.5 pr-1 border border-slate-200 rounded-xl p-2.5 bg-slate-50/70">
+            <!-- Lista agrupada por bloco e quarto -->
+          </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700">Nova Vaga Disponível *</label>
-          <select id="realocarNovaVaga" required class="w-full py-2 px-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50">
-            <!-- Vagas livres -->
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700">Motivo da Realocação</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Motivo da Realocação</label>
           <input type="text" id="realocarMotivo" placeholder="Ex: Mudança de turno, pedido da contratada..." class="w-full py-2 px-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
@@ -6748,7 +6794,7 @@ service cloud.firestore {
           <button type="button" onclick="fecharModal('modalRealocar')" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold transition">
             Cancelar
           </button>
-          <button type="submit" class="btn-prefeito px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+          <button type="submit" id="btnConfirmarRealocacao" class="btn-prefeito px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-sm">
             Confirmar Mudança
           </button>
         </div>
@@ -10870,7 +10916,7 @@ service cloud.firestore {
 
   <!-- Scripts da Aplicação e Sistema de Autenticação (RBAC) -->
   <script src="auth.js?v=6.5"></script>
-  <script src="app.js?v=6.5"></script>
+  <script src="app.js?v=6.6"></script>
 
   <!-- MODAL DE CHECK-IN RÁPIDO EM LOTE (FASE 2) -->
   <div id="modalCheckinLote" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
