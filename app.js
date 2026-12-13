@@ -5226,8 +5226,27 @@ async function openModalNovoAlojado(vagaPreId = null) {
   // Carrega opções de empresas
   preencherSelectEmpresas('alojadoFormEmpresa');
 
-  // Carrega opções de vagas livres
-  await preencherSelectVagasLivres('alojadoFormVagaId', vagaPreId);
+  // Carrega opções de vagas livres com busca e agrupamento
+  pickerVagasState.novoAlojado = {
+    filtroBlocoId: '',
+    buscaTermo: '',
+    vagaId: vagaPreId ? String(vagaPreId) : ''
+  };
+  const buscaInput = document.getElementById('novoAlojadoBuscaVaga');
+  if (buscaInput) buscaInput.value = '';
+  const btnLimpar = document.getElementById('btnLimparBuscaNovoAlojado');
+  if (btnLimpar) btnLimpar.classList.add('hidden');
+
+  await carregarVagasLivresLista();
+  const vagaPreExiste = Boolean(
+    vagaPreId && (globalVagasLivres || []).some(v => String(v.vaga_id) === String(vagaPreId))
+  );
+  if (!vagaPreExiste) pickerVagasState.novoAlojado.vagaId = '';
+
+  atualizarPreviewPickerVagas('novoAlojado');
+  renderizarFiltrosBlocoPickerVagas('novoAlojado');
+  renderizarListaPickerVagas('novoAlojado');
+  togglePickerNovoAlojado(!vagaPreExiste);
 
   // Data de entrada default hoje
   document.getElementById('alojadoFormDataEntrada').value = getDataHojeLocal();
@@ -5386,7 +5405,7 @@ async function salvarAlojado(e) {
         })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Erro ao cadastrar alojado');
+      if (!res.ok) throw new Error(data.detail || data.error || 'Erro ao cadastrar alojado');
       targetAlojadoId = data.id;
 
       // Se selecionou arquivo de foto, enviar upload para ImgBB
@@ -5675,10 +5694,58 @@ async function removerFotoModalAlojado() {
   }
 }
 
-// Modal Realocação
-let realocarFiltroBlocoId = '';
-let realocarBuscaTermo = '';
-let realocarVagaSelecionadaId = '';
+// Seletor com busca e agrupamento de vagas livres (Realocação e Novo Alojado)
+const pickerVagasState = {
+  realocar: { filtroBlocoId: '', buscaTermo: '', vagaId: '' },
+  novoAlojado: { filtroBlocoId: '', buscaTermo: '', vagaId: '' }
+};
+
+const PICKER_VAGAS_CONFIG = {
+  realocar: {
+    filtroBlocosId: 'realocarFiltroBlocos',
+    listaId: 'realocarListaVagas',
+    contadorId: 'realocarContadorVagas',
+    buscaId: 'realocarBuscaVaga',
+    btnLimparId: 'btnLimparBuscaRealocar',
+    previewId: 'realocarDestinoPreview',
+    hiddenId: 'realocarNovaVaga',
+    emptyText: 'Selecione uma cama livre abaixo',
+    fnFiltrar: 'filtrarVagasRealocar',
+    fnBloco: 'selecionarBlocoFiltroRealocar',
+    fnLimpar: 'limparBuscaRealocar',
+    fnSelecionar: 'selecionarVagaRealocar',
+    pillActiveClass: 'bg-blue-600 text-white border-blue-600 shadow-xs',
+    pillHoverClass: 'hover:border-blue-300',
+    previewBorderClass: 'border-blue-200',
+    previewActiveClass: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-bold shadow-xs',
+    bedActiveClass: 'bg-blue-600 text-white border-blue-600 ring-2 ring-blue-300 shadow-sm',
+    cardActiveClass: 'border-blue-400 ring-1 ring-blue-200',
+    badgeActiveClass: 'bg-blue-600 text-white',
+    clearBtnClass: 'bg-blue-50 hover:bg-blue-100 text-blue-700'
+  },
+  novoAlojado: {
+    filtroBlocosId: 'novoAlojadoFiltroBlocos',
+    listaId: 'novoAlojadoListaVagas',
+    contadorId: 'novoAlojadoContadorVagas',
+    buscaId: 'novoAlojadoBuscaVaga',
+    btnLimparId: 'btnLimparBuscaNovoAlojado',
+    previewId: 'novoAlojadoVagaPreview',
+    hiddenId: 'alojadoFormVagaId',
+    emptyText: 'Selecione uma cama livre abaixo',
+    fnFiltrar: 'filtrarVagasNovoAlojado',
+    fnBloco: 'selecionarBlocoFiltroNovoAlojado',
+    fnLimpar: 'limparBuscaNovoAlojado',
+    fnSelecionar: 'selecionarVagaNovoAlojado',
+    pillActiveClass: 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs',
+    pillHoverClass: 'hover:border-amber-400',
+    previewBorderClass: 'border-amber-200',
+    previewActiveClass: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[11px] font-bold shadow-xs',
+    bedActiveClass: 'bg-amber-500 text-slate-950 border-amber-500 ring-2 ring-amber-300 shadow-sm',
+    cardActiveClass: 'border-amber-400 ring-1 ring-amber-200',
+    badgeActiveClass: 'bg-amber-500 text-slate-950',
+    clearBtnClass: 'bg-amber-50 hover:bg-amber-100 text-amber-900'
+  }
+};
 
 function normalizarTextoBuscaRealocar(str) {
   return String(str || '')
@@ -5688,26 +5755,62 @@ function normalizarTextoBuscaRealocar(str) {
     .trim();
 }
 
-function atualizarPreviewDestinoRealocar() {
-  const previewEl = document.getElementById('realocarDestinoPreview');
-  const hiddenInput = document.getElementById('realocarNovaVaga');
+function atualizarPreviewPickerVagas(modo) {
+  const cfg = PICKER_VAGAS_CONFIG[modo];
+  const st = pickerVagasState[modo];
+  if (!cfg || !st) return;
+
+  const previewEl = document.getElementById(cfg.previewId);
+  const hiddenInput = document.getElementById(cfg.hiddenId);
   if (!previewEl || !hiddenInput) return;
 
-  const vagaSel = (globalVagasLivres || []).find(v => String(v.vaga_id) === String(realocarVagaSelecionadaId));
+  const vagaSel = (globalVagasLivres || []).find(v => String(v.vaga_id) === String(st.vagaId));
   if (!vagaSel) {
     hiddenInput.value = '';
-    previewEl.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-blue-200 text-[11px] font-semibold text-slate-500';
-    previewEl.textContent = 'Selecione uma cama livre abaixo';
+    previewEl.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border ${cfg.previewBorderClass} text-[11px] font-semibold text-slate-500`;
+    previewEl.textContent = cfg.emptyText;
+    if (modo === 'novoAlojado') {
+      const btnToggle = document.getElementById('btnTogglePickerNovoAlojado');
+      if (btnToggle) btnToggle.classList.add('hidden');
+    }
     return;
   }
 
   hiddenInput.value = String(vagaSel.vaga_id);
-  previewEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-bold shadow-xs';
+  previewEl.className = cfg.previewActiveClass;
   previewEl.innerHTML = `<i class="fa-solid fa-circle-check text-[10px]"></i> ${vagaSel.bloco_nome} → Quarto ${vagaSel.quarto_numero} (Cama ${vagaSel.numero_cama})`;
+  if (modo === 'novoAlojado') {
+    const btnToggle = document.getElementById('btnTogglePickerNovoAlojado');
+    if (btnToggle) btnToggle.classList.remove('hidden');
+  }
 }
 
-function renderizarFiltrosBlocoRealocar() {
-  const container = document.getElementById('realocarFiltroBlocos');
+function togglePickerNovoAlojado(forceShow = null) {
+  const container = document.getElementById('novoAlojadoPickerContainer');
+  const btnToggle = document.getElementById('btnTogglePickerNovoAlojado');
+  if (!container) return;
+
+  const vaiMostrar = forceShow !== null ? Boolean(forceShow) : container.classList.contains('hidden');
+  container.classList.toggle('hidden', !vaiMostrar);
+  if (btnToggle) {
+    const temVaga = Boolean(pickerVagasState.novoAlojado.vagaId);
+    btnToggle.classList.toggle('hidden', !temVaga);
+    btnToggle.textContent = vaiMostrar ? 'Ocultar lista' : 'Trocar vaga';
+  }
+  if (vaiMostrar) {
+    setTimeout(() => {
+      const el = document.getElementById('novoAlojadoBuscaVaga');
+      if (el) el.focus();
+    }, 60);
+  }
+}
+
+function renderizarFiltrosBlocoPickerVagas(modo) {
+  const cfg = PICKER_VAGAS_CONFIG[modo];
+  const st = pickerVagasState[modo];
+  if (!cfg || !st) return;
+
+  const container = document.getElementById(cfg.filtroBlocosId);
   if (!container) return;
 
   const vagas = globalVagasLivres || [];
@@ -5729,18 +5832,18 @@ function renderizarFiltrosBlocoRealocar() {
     blocosMap.get(key).count++;
   });
 
-  const btnTodosAtivo = realocarFiltroBlocoId === '';
+  const btnTodosAtivo = st.filtroBlocoId === '';
   let html = `
-    <button type="button" onclick="selecionarBlocoFiltroRealocar('')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap transition flex-shrink-0 ${btnTodosAtivo ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'}">
+    <button type="button" onclick="${cfg.fnBloco}('')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap transition flex-shrink-0 ${btnTodosAtivo ? cfg.pillActiveClass : `bg-white text-slate-700 border-slate-200 ${cfg.pillHoverClass}`}">
       Todos (${vagas.length})
     </button>
   `;
 
   blocosMap.forEach(b => {
-    const ativo = String(realocarFiltroBlocoId) === String(b.id);
+    const ativo = String(st.filtroBlocoId) === String(b.id);
     const safeId = String(b.id).replace(/'/g, "\\'");
     html += `
-      <button type="button" onclick="selecionarBlocoFiltroRealocar('${safeId}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap transition flex-shrink-0 ${ativo ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'}">
+      <button type="button" onclick="${cfg.fnBloco}('${safeId}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap transition flex-shrink-0 ${ativo ? cfg.pillActiveClass : `bg-white text-slate-700 border-slate-200 ${cfg.pillHoverClass}`}">
         ${b.nome} (${b.count})
       </button>
     `;
@@ -5749,9 +5852,13 @@ function renderizarFiltrosBlocoRealocar() {
   container.innerHTML = html;
 }
 
-function renderizarListaVagasRealocar() {
-  const container = document.getElementById('realocarListaVagas');
-  const contadorEl = document.getElementById('realocarContadorVagas');
+function renderizarListaPickerVagas(modo) {
+  const cfg = PICKER_VAGAS_CONFIG[modo];
+  const st = pickerVagasState[modo];
+  if (!cfg || !st) return;
+
+  const container = document.getElementById(cfg.listaId);
+  const contadorEl = document.getElementById(cfg.contadorId);
   if (!container) return;
 
   const prevScrollTop = container.scrollTop;
@@ -5766,13 +5873,13 @@ function renderizarListaVagasRealocar() {
     return (Number(a.numero_cama) || 0) - (Number(b.numero_cama) || 0);
   });
 
-  const termoNorm = normalizarTextoBuscaRealocar(realocarBuscaTermo);
+  const termoNorm = normalizarTextoBuscaRealocar(st.buscaTermo);
   const tokens = termoNorm ? termoNorm.split(/\s+/).filter(Boolean) : [];
 
   const vagasFiltradas = vagasBase.filter(v => {
-    if (realocarFiltroBlocoId !== '') {
+    if (st.filtroBlocoId !== '') {
       const key = String(v.bloco_id ?? v.bloco_nome ?? '');
-      if (key !== String(realocarFiltroBlocoId)) return false;
+      if (key !== String(st.filtroBlocoId)) return false;
     }
     if (tokens.length > 0) {
       const alvo = normalizarTextoBuscaRealocar(
@@ -5834,7 +5941,7 @@ function renderizarListaVagasRealocar() {
       <div class="py-7 px-4 text-center text-slate-500 space-y-2">
         <i class="fa-solid fa-magnifying-glass text-xl text-slate-300"></i>
         <p class="text-xs font-semibold text-slate-700">Nenhuma vaga encontrada para essa pesquisa.</p>
-        <button type="button" onclick="limparBuscaRealocar()" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition">
+        <button type="button" onclick="${cfg.fnLimpar}()" class="px-3 py-1.5 rounded-lg ${cfg.clearBtnClass} text-xs font-bold transition">
           Limpar filtros
         </button>
       </div>
@@ -5854,14 +5961,14 @@ function renderizarListaVagasRealocar() {
     `;
 
     grupoBloco.quartos.forEach(q => {
-      const temSelecionada = q.camas.some(c => String(c.vaga_id) === String(realocarVagaSelecionadaId));
+      const temSelecionada = q.camas.some(c => String(c.vaga_id) === String(st.vagaId));
       const camasHtml = q.camas.map(c => {
-        const selecionada = String(c.vaga_id) === String(realocarVagaSelecionadaId);
+        const selecionada = String(c.vaga_id) === String(st.vagaId);
         return `
           <button
             type="button"
-            onclick="selecionarVagaRealocar(${c.vaga_id})"
-            class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition flex items-center gap-1 ${selecionada ? 'bg-blue-600 text-white border-blue-600 ring-2 ring-blue-300 shadow-sm' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'}"
+            onclick="${cfg.fnSelecionar}(${c.vaga_id})"
+            class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition flex items-center gap-1 ${selecionada ? cfg.bedActiveClass : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'}"
           >
             <i class="fa-solid ${selecionada ? 'fa-check' : 'fa-bed'} text-[10px]"></i>
             <span>Cama ${c.numero_cama}</span>
@@ -5870,9 +5977,9 @@ function renderizarListaVagasRealocar() {
       }).join('');
 
       html += `
-        <div class="p-2.5 rounded-xl bg-white border ${temSelecionada ? 'border-blue-400 ring-1 ring-blue-200' : 'border-slate-200'} flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+        <div class="p-2.5 rounded-xl bg-white border ${temSelecionada ? cfg.cardActiveClass : 'border-slate-200'} flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="w-8 h-8 rounded-lg ${temSelecionada ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-800'} font-black text-xs flex items-center justify-center flex-shrink-0">
+            <span class="w-8 h-8 rounded-lg ${temSelecionada ? cfg.badgeActiveClass : 'bg-slate-100 text-slate-800'} font-black text-xs flex items-center justify-center flex-shrink-0">
               ${q.quarto_numero}
             </span>
             <div class="min-w-0">
@@ -5894,38 +6001,58 @@ function renderizarListaVagasRealocar() {
   container.scrollTop = prevScrollTop;
 }
 
-function filtrarVagasRealocar(valor) {
-  realocarBuscaTermo = valor || '';
-  const btnLimpar = document.getElementById('btnLimparBuscaRealocar');
+function filtrarPickerVagas(modo, valor) {
+  const cfg = PICKER_VAGAS_CONFIG[modo];
+  const st = pickerVagasState[modo];
+  if (!cfg || !st) return;
+  st.buscaTermo = valor || '';
+  const btnLimpar = document.getElementById(cfg.btnLimparId);
   if (btnLimpar) {
-    btnLimpar.classList.toggle('hidden', !realocarBuscaTermo.trim());
+    btnLimpar.classList.toggle('hidden', !st.buscaTermo.trim());
   }
-  renderizarListaVagasRealocar();
+  renderizarListaPickerVagas(modo);
 }
 
-function selecionarBlocoFiltroRealocar(blocoId) {
-  realocarFiltroBlocoId = blocoId || '';
-  renderizarFiltrosBlocoRealocar();
-  renderizarListaVagasRealocar();
+function selecionarBlocoPickerVagas(modo, blocoId) {
+  const st = pickerVagasState[modo];
+  if (!st) return;
+  st.filtroBlocoId = blocoId || '';
+  renderizarFiltrosBlocoPickerVagas(modo);
+  renderizarListaPickerVagas(modo);
 }
 
-function limparBuscaRealocar() {
-  realocarBuscaTermo = '';
-  realocarFiltroBlocoId = '';
-  const input = document.getElementById('realocarBuscaVaga');
+function limparBuscaPickerVagas(modo) {
+  const cfg = PICKER_VAGAS_CONFIG[modo];
+  const st = pickerVagasState[modo];
+  if (!cfg || !st) return;
+  st.buscaTermo = '';
+  st.filtroBlocoId = '';
+  const input = document.getElementById(cfg.buscaId);
   if (input) input.value = '';
-  const btnLimpar = document.getElementById('btnLimparBuscaRealocar');
+  const btnLimpar = document.getElementById(cfg.btnLimparId);
   if (btnLimpar) btnLimpar.classList.add('hidden');
-  renderizarFiltrosBlocoRealocar();
-  renderizarListaVagasRealocar();
+  renderizarFiltrosBlocoPickerVagas(modo);
+  renderizarListaPickerVagas(modo);
   if (input) input.focus();
 }
 
-function selecionarVagaRealocar(vagaId) {
-  realocarVagaSelecionadaId = String(vagaId || '');
-  atualizarPreviewDestinoRealocar();
-  renderizarListaVagasRealocar();
+function selecionarVagaPickerVagas(modo, vagaId) {
+  const st = pickerVagasState[modo];
+  if (!st) return;
+  st.vagaId = String(vagaId || '');
+  atualizarPreviewPickerVagas(modo);
+  renderizarListaPickerVagas(modo);
 }
+
+function filtrarVagasRealocar(valor) { filtrarPickerVagas('realocar', valor); }
+function selecionarBlocoFiltroRealocar(blocoId) { selecionarBlocoPickerVagas('realocar', blocoId); }
+function limparBuscaRealocar() { limparBuscaPickerVagas('realocar'); }
+function selecionarVagaRealocar(vagaId) { selecionarVagaPickerVagas('realocar', vagaId); }
+
+function filtrarVagasNovoAlojado(valor) { filtrarPickerVagas('novoAlojado', valor); }
+function selecionarBlocoFiltroNovoAlojado(blocoId) { selecionarBlocoPickerVagas('novoAlojado', blocoId); }
+function limparBuscaNovoAlojado() { limparBuscaPickerVagas('novoAlojado'); }
+function selecionarVagaNovoAlojado(vagaId) { selecionarVagaPickerVagas('novoAlojado', vagaId); }
 
 async function abrirModalRealocar(alojadoId, nome, blocoNome, quartoNum, camaNum) {
   if (!checkPrefeitoAccess()) return;
@@ -5934,18 +6061,16 @@ async function abrirModalRealocar(alojadoId, nome, blocoNome, quartoNum, camaNum
   document.getElementById('realocarLocalAtual').textContent = `${blocoNome} - Quarto ${quartoNum} (Cama ${camaNum})`;
   document.getElementById('realocarMotivo').value = 'Realocação solicitada pela administração do canteiro';
 
-  realocarFiltroBlocoId = '';
-  realocarBuscaTermo = '';
-  realocarVagaSelecionadaId = '';
+  pickerVagasState.realocar = { filtroBlocoId: '', buscaTermo: '', vagaId: '' };
   const buscaInput = document.getElementById('realocarBuscaVaga');
   if (buscaInput) buscaInput.value = '';
   const btnLimpar = document.getElementById('btnLimparBuscaRealocar');
   if (btnLimpar) btnLimpar.classList.add('hidden');
-  atualizarPreviewDestinoRealocar();
+  atualizarPreviewPickerVagas('realocar');
 
   await carregarVagasLivresLista();
-  renderizarFiltrosBlocoRealocar();
-  renderizarListaVagasRealocar();
+  renderizarFiltrosBlocoPickerVagas('realocar');
+  renderizarListaPickerVagas('realocar');
   abrirModal('modalRealocar');
   setTimeout(() => {
     const el = document.getElementById('realocarBuscaVaga');
