@@ -47,7 +47,9 @@
     ronda: 'Banheiros & Bebedouros',
     casas: 'Casas na Cidade',
     alojamentos: 'Alojamentos & Quartos',
-    limpeza: 'Casas na Cidade & Quartos (Limpeza / Ar)'
+    limpeza: 'Casas na Cidade & Quartos (Limpeza / Ar)',
+    vigilancia: 'Vigilância Noturna (Ronda Patrimonial)',
+    ronda_vigilancia: 'Vigilância Noturna (Ronda Patrimonial)'
   };
 
   const GRANULAR_FRONTS = ['maquina_gelo', 'ronda', 'casas', 'alojamentos'];
@@ -199,6 +201,9 @@
     }
     if (frente === 'limpeza') {
       return mods.casas_cidade === 'editar' || mods.blocos === 'editar';
+    }
+    if (frente === 'vigilancia' || frente === 'ronda_vigilancia') {
+      return mods.ronda_vigilancia === 'editar';
     }
     return false;
   }

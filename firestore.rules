@@ -127,7 +127,7 @@ match /usuarios_sistema/{u}{
 
 // 5. QR PORTALS
 match /config_sistema/portal_morador{allow get:if true;allow list,delete:if false;allow create,update:if (eP()||ed('sorteio'))&&vB(40)&&os('whatsapp_prefeito',40)&&ol('avisos',100)&&ol('regras',50)&&ol('contatos',50)&&ol('alojados_sincronizados',2000)&&os('atualizado_por',150);}
-match /ronda_config/{id}{allow get:if true;allow list:if act();allow create,update:if (eR()||eC()||ed('configuracoes'))&&vB(30)&&os('senha_equipe',32)&&on2('freq_padrao_banheiro','freq_padrao_bebedouro',50);allow delete:if mst();}
+match /ronda_config/{id}{allow get,list:if act();allow create,update:if (eR()||eC()||ed('configuracoes'))&&vB(30)&&os('senha_equipe',32)&&on2('freq_padrao_banheiro','freq_padrao_bebedouro',50);allow delete:if mst();}
 match /chamados_suporte/{id}{
  allow get:if true;allow list:if vw('chamados')||vD();
  allow create:if vCh()&&(ed('chamados')||(rd().status=='pendente'&&o(['id','protocolo','tipo_local','unidade_id','quarto_id','casa_id','quarto','bloco','casa_nome','comodo','local_formatado','nome_solicitante','whatsapp_solicitante','categoria','descricao','status','origem','criado_em','data_formatada'])));
@@ -138,12 +138,12 @@ match /avaliacoes_refeicoes/{id}{
  allow update:if eP()&&vAv()&&im(['id','timestamp','nota','refeicao']);allow delete:if eP()&&del();
 }
 match /ronda_pontos/{id}{allow read:if true;allow create,update:if eR()&&vB(25)&&r('nome',150)&&r('tipo',50)&&on('frequencia_diaria',0,50)&&os('observacoes',1000)&&ob('ativo');allow delete:if eR()&&del();}
-match /ronda_registros/{id}{allow read:if true;allow create:if vRR();allow update:if (eR()||(ed('maquina_gelo')&&rs().tipo=='maquina_gelo'))&&vRR()&&imC();allow delete:if (eR()||(ed('maquina_gelo')&&rs().tipo=='maquina_gelo'))&&del();}
+match /ronda_registros/{id}{allow read:if true;allow create:if (eR()||(ed('maquina_gelo')&&rd().tipo=='maquina_gelo'))&&vRR();allow update:if (eR()||(ed('maquina_gelo')&&rs().tipo=='maquina_gelo'))&&vRR()&&imC();allow delete:if (eR()||(ed('maquina_gelo')&&rs().tipo=='maquina_gelo'))&&del();}
 match /ronda_ocorrencias/{id}{allow read:if vw('ronda')||vD();allow create:if vRO()&&(eR()||rd().status=='aberto');allow update:if eR()&&vRO()&&imC();allow delete:if eR()&&del();}
-match /casas_cidade/{id}{allow read:if true;allow create,update:if eC()&&vB(60)&&os('nome',150)&&os('observacoes',2000)&&ol('moradores',200)&&ol('moveis',500);allow delete:if eC()&&del();}
-match /casas_limpezas/{id}{allow read:if true;allow create:if vLm();allow update:if eC()&&vLm()&&imC();allow delete:if eC()&&del();}
-match /ronda_vigilancia_registros/{id}{allow read:if vw('ronda_vigilancia')||vD();allow create:if vVg();allow update:if eV()&&vVg()&&im(['id','timestamp']);allow delete:if eV()&&del();}
-match /auditoria_logs/{id}{allow read:if vw('auditoria')||act();allow create:if o(['id','data_hora','timestamp','usuario','modulo','acao','entidade','detalhes'])&&r4('id','data_hora','modulo','acao',80)&&os('timestamp',64)&&r('usuario',150)&&r('entidade',200)&&r('detalhes',2000);allow update:if false;allow delete:if mst();}
+match /casas_cidade/{id}{allow get:if true;allow list:if act();allow create,update:if eC()&&vB(60)&&os('nome',150)&&os('observacoes',2000)&&ol('moradores',200)&&ol('moveis',500);allow delete:if eC()&&del();}
+match /casas_limpezas/{id}{allow read:if true;allow create:if (eC()||ed('blocos'))&&vLm();allow update:if (eC()||ed('blocos'))&&vLm()&&imC();allow delete:if (eC()||ed('blocos'))&&del();}
+match /ronda_vigilancia_registros/{id}{allow read:if vw('ronda_vigilancia')||vD();allow create:if eV()&&vVg();allow update:if eV()&&vVg()&&im(['id','timestamp']);allow delete:if eV()&&del();}
+match /auditoria_logs/{id}{allow read:if vw('auditoria')||act();allow create:if act()&&o(['id','data_hora','timestamp','usuario','modulo','acao','entidade','detalhes'])&&r4('id','data_hora','modulo','acao',80)&&os('timestamp',64)&&r('usuario',150)&&r('entidade',200)&&r('detalhes',2000);allow update:if false;allow delete:if mst();}
 
 // 6. ADMIN (ACTIVE STAFF ONLY)
 match /alojados/{id}{allow read:if act();allow create,update:if (ed('alojados')||ed('blocos')||ed('importacao')||eP())&&vC(60)&&s2('nome_completo','nome',180)&&os('observacoes',2000)&&os('foto_url',600000);allow delete:if eD('alojados');}

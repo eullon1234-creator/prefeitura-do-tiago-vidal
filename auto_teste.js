@@ -2313,6 +2313,25 @@ arquivosV6Paridade.forEach(arq => {
 });
 
 // -------------------------------------------------------------
+// SEÇÃO 40: BLINDAGEM FIRESTORE.RULES & CAMPO_AUTH NA VIGILÂNCIA (v6.17)
+// -------------------------------------------------------------
+console.log('\n--- SEÇÃO 40: SEGURANÇA FIRESTORE.RULES & VIGILÂNCIA RBAC ---');
+
+const rulesContentSec40 = fs.readFileSync('firestore.rules', 'utf8');
+const guardaContentSec40 = fs.readFileSync('guarda.html', 'utf8');
+const campoAuthContentSec40 = fs.readFileSync('campo_auth.js', 'utf8');
+
+assert(guardaContentSec40.includes('campo_auth.js'), 'guarda.html carrega campo_auth.js (Firebase Auth + RBAC)');
+assert(guardaContentSec40.includes("CampoAuth.mountInlineAuthBox('campoAuthGuardaMount'"), 'guarda.html monta box de login CampoAuth para frente vigilancia');
+assert(campoAuthContentSec40.includes("mods.ronda_vigilancia === 'editar'"), 'campo_auth.js valida permissão RBAC de ronda_vigilancia');
+assert(rulesContentSec40.includes('match /ronda_config/{id}{allow get,list:if act();'), 'firestore.rules restringe leitura de ronda_config a usuários ativos');
+assert(rulesContentSec40.includes("match /ronda_registros/{id}{allow read:if true;allow create:if (eR()||(ed('maquina_gelo')&&rd().tipo=='maquina_gelo'))&&vRR();"), 'firestore.rules exige permissão RBAC na criação de ronda_registros');
+assert(rulesContentSec40.includes("match /casas_cidade/{id}{allow get:if true;allow list:if act();"), 'firestore.rules bloqueia listagem pública de casas_cidade mantendo get por QR');
+assert(rulesContentSec40.includes("match /casas_limpezas/{id}{allow read:if true;allow create:if (eC()||ed('blocos'))&&vLm();"), 'firestore.rules exige permissão RBAC na criação de casas_limpezas');
+assert(rulesContentSec40.includes("match /ronda_vigilancia_registros/{id}{allow read:if vw('ronda_vigilancia')||vD();allow create:if eV()&&vVg();"), 'firestore.rules exige permissão eV() na criação de ronda_vigilancia_registros');
+assert(rulesContentSec40.includes("match /auditoria_logs/{id}{allow read:if vw('auditoria')||act();allow create:if act()&&"), 'firestore.rules exige usuário ativo act() na criação de auditoria_logs');
+
+// -------------------------------------------------------------
 // RELATÓRIO FINAL
 // -------------------------------------------------------------
 console.log('\n============================================================');

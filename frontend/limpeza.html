@@ -1853,7 +1853,16 @@
             }
           }
         }).catch(err => {
-          console.warn("Aviso ao sincronizar casas em background:", err);
+          console.warn("Aviso ao sincronizar lista de casas em background:", err);
+          if (casaId) {
+            firestoreDb.collection('casas_cidade').doc(String(casaId)).get().then(doc => {
+              if (doc.exists) {
+                const atualizada = { id: doc.id, ...doc.data() };
+                casaCarregada = atualizada;
+                aplicarDadosCasa(atualizada);
+              }
+            }).catch(() => {});
+          }
         });
       }
     }

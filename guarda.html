@@ -20,9 +20,11 @@
   <!-- Leitor QR Code Nativo & Leve -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
-  <!-- Firebase SDKs -->
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+  <!-- Firebase SDKs v10 compat (Auth + Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="campo_auth.js?v=6.17"></script>
 
   <style>
     body {
@@ -92,7 +94,10 @@
 
       <div id="avisoPontoPendenteUrl" class="hidden p-3.5 rounded-2xl bg-indigo-500/20 border border-indigo-500/40 text-indigo-200 text-xs flex items-center gap-2.5 mb-4 animate-pulse"></div>
 
-      <form id="formIdentificacaoGuarda" onsubmit="confirmarIdentificacaoGuarda(event)" class="space-y-4">
+      <!-- Mount dinâmico do CampoAuth (Login Firebase + RBAC Vigilância Noturna) -->
+      <div id="campoAuthGuardaMount"></div>
+
+      <form id="formIdentificacaoGuarda" onsubmit="confirmarIdentificacaoGuarda(event)" class="hidden space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-300 mb-1">Nome Completo do Vigilante *</label>
           <input type="text" id="inputNomeGuarda" required placeholder="Ex: Francisco dos Santos" class="w-full py-3 px-4 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-slate-600">
@@ -240,8 +245,11 @@
 
     let firestoreDb = null;
     try {
-      if (typeof firebase !== 'undefined' && !firebase.apps.length) {
-        firebase.initializeApp(firebaseConfig);
+      if (window.CampoAuth && typeof window.CampoAuth.init === 'function') {
+        const fb = window.CampoAuth.init();
+        firestoreDb = fb && fb.db ? fb.db : null;
+      } else if (typeof firebase !== 'undefined') {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         firestoreDb = firebase.firestore();
         firestoreDb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
       }
@@ -250,6 +258,7 @@
     }
 
     let guardaAtual = null;
+    let perfilVigilanteAuth = null;
     let urlPontoPendente = null;
     let scannerCamera = null;
     let lanternaAtiva = false;
@@ -257,22 +266,64 @@
     let audioContext = null;
     let processandoScan = false;
 
-    // Inicialização ao carregar
+    // Inicialização ao carregar (com Autenticação Firebase + RBAC via CampoAuth)
     window.addEventListener('DOMContentLoaded', () => {
-      // Verificar se já há guarda identificado para este turno
-      const salvo = localStorage.getItem('guarda_ativo_turno');
-      if (salvo) {
-        try {
-          guardaAtual = JSON.parse(salvo);
-          iniciarPainelScanner();
-        } catch(e) {
-          localStorage.removeItem('guarda_ativo_turno');
-        }
-      }
-
       // Checar se a página foi aberta com parâmetros de URL (ex: scan por câmera nativa)
       verificarParametrosUrl();
+      inicializarCampoAuthGuarda();
     });
+
+    function inicializarCampoAuthGuarda() {
+      if (!window.CampoAuth || typeof window.CampoAuth.mountInlineAuthBox !== 'function') {
+        console.error('[Guarda] campo_auth.js não carregado corretamente.');
+        return;
+      }
+
+      window.CampoAuth.mountInlineAuthBox('campoAuthGuardaMount', {
+        frente: 'vigilancia',
+        titulo: 'Login da Vigilância Noturna',
+        subtitulo: 'Entre com seu usuário aprovado pelo Prefeito para registrar as rondas patrimoniais.',
+        onAuthorized(perfil) {
+          perfilVigilanteAuth = perfil;
+          const formEl = document.getElementById('formIdentificacaoGuarda');
+          const inpNome = document.getElementById('inputNomeGuarda');
+          const inpMat = document.getElementById('inputMatriculaGuarda');
+          if (inpNome && !inpNome.value.trim() && perfil && perfil.nome) {
+            inpNome.value = perfil.nome;
+          }
+          if (inpMat && !inpMat.value.trim() && perfil && perfil.username) {
+            inpMat.value = String(perfil.username).toUpperCase();
+          }
+
+          // Se já havia turno ativo salvo para este mesmo vigilante, entra direto no scanner
+          const salvo = localStorage.getItem('guarda_ativo_turno');
+          if (salvo) {
+            try {
+              const parsed = JSON.parse(salvo);
+              if (parsed && parsed.uid === (perfil && perfil.uid)) {
+                guardaAtual = parsed;
+                iniciarPainelScanner();
+                return;
+              }
+            } catch (e) {
+              localStorage.removeItem('guarda_ativo_turno');
+            }
+          }
+
+          if (formEl) formEl.classList.remove('hidden');
+        },
+        onRevoked() {
+          perfilVigilanteAuth = null;
+          pararCamera();
+          guardaAtual = null;
+          const formEl = document.getElementById('formIdentificacaoGuarda');
+          if (formEl) formEl.classList.add('hidden');
+          document.getElementById('cardScannerRonda').classList.add('hidden');
+          document.getElementById('cardIdentificacaoGuarda').classList.remove('hidden');
+          document.getElementById('btnTrocarGuarda').classList.add('hidden');
+        }
+      });
+    }
 
     function obterInfoTurnoNoturno(d = new Date()) {
       const hora = d.getHours();
@@ -299,6 +350,10 @@
 
     function confirmarIdentificacaoGuarda(e) {
       e.preventDefault();
+      if (!perfilVigilanteAuth) {
+        alert('Faça login com seu usuário autorizado antes de iniciar a ronda.');
+        return;
+      }
       const nome = document.getElementById('inputNomeGuarda').value.trim();
       if (!nome) return;
 
@@ -307,6 +362,7 @@
       const turnoInfo = obterInfoTurnoNoturno();
 
       guardaAtual = {
+        uid: perfilVigilanteAuth.uid || '',
         nome,
         matricula,
         empresa,
@@ -328,14 +384,17 @@
       }
     }
 
-    function abrirModalIdentificacaoGuarda() {
-      if (confirm('Deseja encerrar o plantão do vigilante atual e trocar de usuário?')) {
+    async function abrirModalIdentificacaoGuarda() {
+      if (confirm('Deseja encerrar o plantão do vigilante atual e sair da conta?')) {
         pararCamera();
         localStorage.removeItem('guarda_ativo_turno');
         guardaAtual = null;
         document.getElementById('cardScannerRonda').classList.add('hidden');
         document.getElementById('cardIdentificacaoGuarda').classList.remove('hidden');
         document.getElementById('btnTrocarGuarda').classList.add('hidden');
+        if (window.CampoAuth && typeof window.CampoAuth.logout === 'function') {
+          try { await window.CampoAuth.logout(); } catch (e) {}
+        }
       }
     }
 
