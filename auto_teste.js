@@ -2332,6 +2332,79 @@ assert(rulesContentSec40.includes("match /ronda_vigilancia_registros/{id}{allow 
 assert(rulesContentSec40.includes("match /auditoria_logs/{id}{allow read:if vw('auditoria')||act();allow create:if act()&&"), 'firestore.rules exige usuário ativo act() na criação de auditoria_logs');
 
 // -------------------------------------------------------------
+// SEÇÃO 41: DEDUPLICAÇÃO/ORDENAÇÃO DE QUARTOS & PICKER DE VAGAS (v6.14 / v6.15)
+// -------------------------------------------------------------
+console.log('\n--- SEÇÃO 41: DEDUPLICAÇÃO DE QUARTOS, REALOCAÇÃO & PICKER NOVO ALOJADO (v6.14/v6.15) ---');
+
+const appJsSec41 = fs.readFileSync('app.js', 'utf8');
+const indexHtmlSec41 = fs.readFileSync('index.html', 'utf8');
+
+// 1. Deduplicação e ordenação de quartos (v6.14)
+assert(appJsSec41.includes('normalizarNumeroQuarto(num)'), 'Método normalizarNumeroQuarto implementado no StaticApiEngine');
+assert(appJsSec41.includes('getBlocoOrdem(blocoId, blocoNome)'), 'Método getBlocoOrdem implementado no StaticApiEngine');
+assert(appJsSec41.includes('compararQuartos(a, b)'), 'Método compararQuartos (ordenação numérica por bloco e quarto) implementado');
+assert(appJsSec41.includes('compararVagasLivres(a, b)'), 'Método compararVagasLivres implementado no StaticApiEngine');
+assert(appJsSec41.includes('deduplicarEOrdenarQuartos('), 'Método deduplicarEOrdenarQuartos implementado e acionado no boot');
+
+// Teste real em runtime da normalização e ordenação numérica de quartos (Quarto 2 antes de Quarto 10)
+try {
+  const vm41 = require('vm');
+  const mNorm = appJsSec41.match(/normalizarNumeroQuarto\(num\)\s*\{[\s\S]*?\n  \},/);
+  const mOrd = appJsSec41.match(/getBlocoOrdem\(blocoId, blocoNome\)\s*\{[\s\S]*?\n  \},/);
+  const mCmp = appJsSec41.match(/compararQuartos\(a, b\)\s*\{[\s\S]*?\n  \},/);
+  const mBusca = appJsSec41.match(/function normalizarTextoBuscaRealocar\(str\)\s*\{[\s\S]*?\n\}/);
+  assert(Boolean(mNorm && mOrd && mCmp && mBusca), 'Funções de ordenação e normalização extraídas de app.js para teste em runtime');
+
+  if (mNorm && mOrd && mCmp && mBusca) {
+    const sb41 = {};
+    vm41.createContext(sb41);
+    const engineCode = `
+      this.engine = {
+        dbState: { blocos: [{ id: 1, nome: 'Bloco 1', ordem: 1 }, { id: 2, nome: 'Bloco 2', ordem: 2 }] },
+        ${mNorm[0]}
+        ${mOrd[0]}
+        ${mCmp[0]}
+      };
+      ${mBusca[0]}
+    `;
+    vm41.runInContext(engineCode, sb41);
+    assert(sb41.engine.normalizarNumeroQuarto('007') === '7', 'Runtime: normalizarNumeroQuarto("007") retorna "7"');
+    assert(sb41.engine.normalizarNumeroQuarto(' 014 ') === '14', 'Runtime: normalizarNumeroQuarto(" 014 ") retorna "14"');
+
+    const listaDesordenada = [
+      { id: 3, bloco_id: 2, bloco_nome: 'Bloco 2', numero: '1' },
+      { id: 2, bloco_id: 1, bloco_nome: 'Bloco 1', numero: '10' },
+      { id: 1, bloco_id: 1, bloco_nome: 'Bloco 1', numero: '2' }
+    ];
+    const ordenada = listaDesordenada.slice().sort((a, b) => sb41.engine.compararQuartos(a, b));
+    assert(
+      ordenada[0].numero === '2' && ordenada[1].numero === '10' && ordenada[2].bloco_nome === 'Bloco 2',
+      'Runtime: compararQuartos ordena Bloco 1 Q2 -> Bloco 1 Q10 -> Bloco 2 Q1 corretamente'
+    );
+    const normTxt = sb41.normalizarTextoBuscaRealocar('Bloco 1 • José / Atenção');
+    assert(normTxt.includes('jose') && normTxt.includes('atencao'), 'Runtime: normalizarTextoBuscaRealocar remove acentos e padroniza minúsculas');
+  }
+} catch (err41) {
+  assert(false, 'Erro no teste em runtime da Seção 41: ' + err41.message);
+}
+
+// 2. Busca e filtros na Realocação (v6.14)
+['realocarNovaVaga', 'realocarBuscaVaga', 'btnLimparBuscaRealocar', 'realocarFiltroBlocos', 'realocarListaVagas', 'realocarDestinoPreview', 'realocarContadorVagas'].forEach(idEl => {
+  assert(indexHtmlSec41.includes(`id="${idEl}"`), `Elemento #${idEl} presente no modal de Realocação em index.html`);
+});
+['filtrarVagasRealocar', 'selecionarBlocoFiltroRealocar', 'limparBuscaRealocar', 'selecionarVagaRealocar'].forEach(fn => {
+  assert(appJsSec41.includes(`function ${fn}(`), `Função ${fn} implementada em app.js`);
+});
+
+// 3. Picker unificado de busca e agrupamento de camas no Novo Alojado (v6.15)
+['secaoSelecaoVaga', 'alojadoFormVagaId', 'novoAlojadoContadorVagas', 'novoAlojadoVagaPreview', 'btnTogglePickerNovoAlojado', 'novoAlojadoPickerContainer', 'novoAlojadoBuscaVaga', 'btnLimparBuscaNovoAlojado', 'novoAlojadoFiltroBlocos', 'novoAlojadoListaVagas'].forEach(idEl => {
+  assert(indexHtmlSec41.includes(`id="${idEl}"`), `Elemento #${idEl} presente no Picker de Novo Alojado em index.html`);
+});
+['atualizarPreviewPickerVagas', 'togglePickerNovoAlojado', 'renderizarFiltrosBlocoPickerVagas', 'renderizarListaPickerVagas', 'filtrarPickerVagas', 'selecionarBlocoPickerVagas', 'limparBuscaPickerVagas', 'selecionarVagaPickerVagas', 'filtrarVagasNovoAlojado', 'selecionarVagaNovoAlojado'].forEach(fn => {
+  assert(appJsSec41.includes(`function ${fn}(`), `Função ${fn} implementada em app.js`);
+});
+
+// -------------------------------------------------------------
 // RELATÓRIO FINAL
 // -------------------------------------------------------------
 console.log('\n============================================================');
