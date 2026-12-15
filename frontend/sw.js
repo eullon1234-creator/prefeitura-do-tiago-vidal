@@ -1,25 +1,19 @@
 // ========================================================
 // SERVICE WORKER - PREFEITURA DE CANTEIRO (PWA OFFLINE)
 // ========================================================
-const CACHE_NAME = 'prefeitura-pwa-v6.17';
+const CACHE_NAME = 'prefeitura-pwa-v6.18';
 const ASSETS_TO_CACHE = [
   './',
   'index.html',
-  'apresentacao.html',
   'chamado.html',
   'limpeza.html',
   'ronda.html',
   'guarda.html',
   'alojado.html',
   'campo.html',
-  'prefeitinho-boasvindas.png',
-  'prefeitinho-apresentando.png',
-  'prefeitinho-pode.png',
-  'prefeitinho-naopode.png',
   'auth.js',
   'campo_auth.js',
   'app.js',
-  'prefeitinho_puppet.js',
   'pwa_portal.js',
   'qrcode.min.js',
   'xlsx.bundle.js',
@@ -113,6 +107,7 @@ self.addEventListener('fetch', (event) => {
                          url.pathname.endsWith('apresentacao.html') ||
                          url.pathname.endsWith('campo.html') ||
                          url.pathname.endsWith('ronda.html') ||
+                         url.pathname.endsWith('guarda.html') ||
                          url.pathname.endsWith('limpeza.html') ||
                          url.pathname.endsWith('chamado.html') ||
                          url.pathname.endsWith('alojado.html') ||
