@@ -23247,7 +23247,7 @@ let estadoPortalMoradorAdmin = {
   regras: [
     {
       id: 'REG-01',
-      titulo: 'Horário de Silêncio (22h às 06h)',
+      titulo: 'Horário de Silêncio (20h às 06h)',
       descricao: 'Respeite o descanso dos colegas de turno. Uso de som alto é estritamente proibido.',
       icone: 'fa-volume-xmark',
       cor: 'amber'

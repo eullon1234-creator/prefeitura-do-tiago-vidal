@@ -28,7 +28,7 @@ app-10.mp3  -> "Para fechar, todo o sistema é protegido por login Firebase com 
 ------------------------------------------------------------------------
 ABA 2 — O QUE PODE (DEVE FAZER) NO ALOJAMENTO
 ------------------------------------------------------------------------
-regra-pode-01.mp3 -> "Regra de Ouro número um: pode e deve respeitar o horário de silêncio das dez da noite às seis da manhã! Use fone de ouvido e ajude seus colegas a descansar bem para trabalhar com segurança."
+regra-pode-01.mp3 -> "Regra de Ouro número um: pode e deve respeitar o horário de silêncio das oito da noite às seis da manhã! Use fone de ouvido e ajude seus colegas a descansar bem para trabalhar com segurança."
 regra-pode-02.mp3 -> "Segunda boa prática: desligue o ar-condicionado e as luzes sempre que sair do quarto, e mantenha portas e janelas fechadas enquanto ele estiver ligado. Assim o aparelho gela forte e não dá defeito!"
 regra-pode-03.mp3 -> "Terceira regra: mantenha sua cama arrumada e jogue o lixo sempre no cesto! Quarto organizado evita insetos, mantém o ar saudável e agiliza a limpeza diária da nossa equipe."
 regra-pode-04.mp3 -> "Quarta dica importante: queimou uma lâmpada ou precisa de manutenção? Não tente improvisar! Aponte a câmera para o QR Code na porta do seu quarto e toque em Alojado Reclamar sem precisar de senha."
