@@ -1099,7 +1099,7 @@ assert(appJsContentSec16.includes("collection('canteiro_metadata').doc('snapshot
 
 // 5. PWA Offline em sw.js
 const swContent = fs.readFileSync('sw.js', 'utf8');
-assert(/prefeitura-pwa-v[56]\.[0-9]+/.test(swContent), 'Versão do cache atualizada para prefeitura-pwa-v6.x em sw.js');
+assert(/prefeitura-pwa-v[567]\.[0-9]+/.test(swContent), 'Versão do cache atualizada para prefeitura-pwa-v6.x/v7.x em sw.js');
 assert(swContent.includes("'ronda.html'"), 'ronda.html incluído no pré-cache offline de sw.js');
 assert(swContent.includes("response.type !== 'opaque'"), 'Suporte a cache de recursos de CDN (Tailwind, FontAwesome) ativo em sw.js');
 
@@ -2194,7 +2194,7 @@ assert(alojadoHtml.includes('id="imgQrCodeCrachaMorador"'), 'Crachá Digital QR 
 
 // 4. Integração com chamado.html e Service Worker v6.10
 assert(chamadoHtmlPortal.includes('alojado.html'), 'Banner de acesso rápido ao Portal do Alojado presente em chamado.html');
-assert(/CACHE_NAME\s*=\s*'prefeitura-pwa-v6\.\d+'/.test(swJsPortal), 'Service Worker atualizado para série prefeitura-pwa-v6.x (v6.10)');
+assert(/CACHE_NAME\s*=\s*'prefeitura-pwa-v[67]\.\d+'/.test(swJsPortal), 'Service Worker atualizado para série prefeitura-pwa-v6.x/v7.x');
 assert(swJsPortal.includes("'alojado.html'"), 'alojado.html incluído no cache offline do Service Worker');
 
 // 5. Painel do Prefeito (index.html + app.js - 5 Sub-Abas de Edição Completa)

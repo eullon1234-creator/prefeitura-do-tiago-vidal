@@ -3597,6 +3597,7 @@ function tocarSaudacaoBoasVindas(forcar = false) {
   if (slug) candidatosMp3.push(`audios_apresentacao/boas-vindas-${slug}.mp3`);
   candidatosMp3.push('audios_apresentacao/boas-vindas.mp3');
 
+  const isLocalProxyHost = (typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'));
   const cfgVoz = (typeof obterConfigVidalzinho === 'function') ? obterConfigVidalzinho() : { modoVoz: 'neural:pt-BR-AntonioNeural' };
   const texto = montarTextoSaudacaoBoasVindas();
   const resumo = montarResumoFaladoPendencias();
@@ -3611,9 +3612,12 @@ function tocarSaudacaoBoasVindas(forcar = false) {
     }, 250);
   };
 
-  // Só usa MP3 estúdio do Adrian (Fish Audio) se o usuário selecionou Fish Audio;
-  // caso contrário fala tudo (boas-vindas + pendências) na mesma voz fixa escolhida!
-  if (cfgVoz.modoVoz === 'fish:estudio') {
+  // No GitHub Pages (!isLocalProxyHost), usa sempre o MP3 de estúdio (boas-vindas-tiago-vidal.mp3 / boas-vindas.mp3)
+  // exceto quando o usuário selecionou explicitamente Gemini (com chave) ou Navegador Offline.
+  const usarMp3Estudio = (cfgVoz.modoVoz === 'fish:estudio')
+    || (!isLocalProxyHost && !(cfgVoz.modoVoz && cfgVoz.modoVoz.startsWith('gemini:') && cfgVoz.geminiKey) && cfgVoz.modoVoz !== 'instantaneo');
+
+  if (usarMp3Estudio) {
     tentarTocarMp3Saudacao(candidatosMp3, 0, () => {
       if (typeof falarComoVidalzinho === 'function') {
         falarComoVidalzinho(textoCompleto, null, true, null, () => agendarSaudacaoNaPrimeiraInteracao());
@@ -3954,6 +3958,55 @@ let vidalzinhoActiveSources = [];
 let vidalzinhoQuotaToastExibido = false;
 
 let vidalzinhoUltimoProvider = null;
+let vidalzinhoCloudKeys = {
+  groqKey: '',
+  geminiKey: '',
+  fishKey: '',
+  fishVoice: ''
+};
+const vidalzinhoBrowserTtsCache = new Map();
+
+async function carregarChavesVidalzinhoFirestore() {
+  if (typeof firestoreDb === 'undefined' || !firestoreDb) return false;
+  try {
+    const snap = await firestoreDb.collection('configuracoes').doc('vidalzinho_ia').get();
+    if (!snap || !snap.exists) return false;
+    const d = snap.data() || {};
+    if (d.groq_key) vidalzinhoCloudKeys.groqKey = String(d.groq_key).trim();
+    if (d.gemini_key) vidalzinhoCloudKeys.geminiKey = String(d.gemini_key).trim();
+    if (d.fish_key) vidalzinhoCloudKeys.fishKey = String(d.fish_key).trim();
+    if (d.fish_voice) vidalzinhoCloudKeys.fishVoice = String(d.fish_voice).trim();
+    atualizarResumoMotorAtivoVidalzinho();
+    return true;
+  } catch (e) {
+    console.warn('Aviso ao carregar config nuvem do Vidalzinho:', e);
+    return false;
+  }
+}
+
+async function salvarChavesVidalzinhoFirestore(dados = {}) {
+  if (typeof firestoreDb === 'undefined' || !firestoreDb) return false;
+  try {
+    const payload = {
+      groq_key: String(dados.groqKey ?? vidalzinhoCloudKeys.groqKey ?? '').trim(),
+      gemini_key: String(dados.geminiKey ?? vidalzinhoCloudKeys.geminiKey ?? '').trim(),
+      fish_key: String(dados.fishKey ?? vidalzinhoCloudKeys.fishKey ?? '').trim(),
+      fish_voice: String(dados.fishVoice || vidalzinhoCloudKeys.fishVoice || VIDALZINHO_DEFAULT_FISH_VOICE).trim(),
+      atualizado_em: new Date().toISOString(),
+      atualizado_por: String(typeof currentUserName !== 'undefined' ? currentUserName : 'Prefeito').slice(0, 140)
+    };
+    await firestoreDb.collection('configuracoes').doc('vidalzinho_ia').set(payload, { merge: true });
+    vidalzinhoCloudKeys.groqKey = payload.groq_key;
+    vidalzinhoCloudKeys.geminiKey = payload.gemini_key;
+    vidalzinhoCloudKeys.fishKey = payload.fish_key;
+    vidalzinhoCloudKeys.fishVoice = payload.fish_voice;
+    atualizarResumoMotorAtivoVidalzinho();
+    return true;
+  } catch (e) {
+    console.warn('Aviso ao sincronizar chaves do Vidalzinho na nuvem:', e);
+    return false;
+  }
+}
 
 function obterConfigVidalzinho() {
   try {
@@ -3963,15 +4016,22 @@ function obterConfigVidalzinho() {
     const velRaw = parseFloat(localStorage.getItem('vidalzinho_velocidade_voz') || '1.15');
     const velocidadeVoz = (!isNaN(velRaw) && velRaw >= 0.9 && velRaw <= 1.5) ? velRaw : 1.15;
     const legacyAiKey = localStorage.getItem('vidalzinho_ai_key') || '';
-    const groqKey = localStorage.getItem('vidalzinho_groq_key') || (legacyAiKey.startsWith('gsk_') ? legacyAiKey : '');
-    const geminiKey = localStorage.getItem('vidalzinho_gemini_key') || (legacyAiKey && !legacyAiKey.startsWith('gsk_') ? legacyAiKey : '');
+    const localGroq = localStorage.getItem('vidalzinho_groq_key') || (legacyAiKey.startsWith('gsk_') ? legacyAiKey : '');
+    const localGemini = localStorage.getItem('vidalzinho_gemini_key') || (legacyAiKey && !legacyAiKey.startsWith('gsk_') ? legacyAiKey : '');
+    const localFish = localStorage.getItem('vidalzinho_fish_key') || '';
+    const groqKey = localGroq || vidalzinhoCloudKeys.groqKey || '';
+    const geminiKey = localGemini || vidalzinhoCloudKeys.geminiKey || '';
+    const fishKey = localFish || vidalzinhoCloudKeys.fishKey || '';
     return {
       provider: localStorage.getItem('vidalzinho_ai_provider') || 'local',
       aiKey: groqKey || geminiKey || legacyAiKey,
       groqKey,
       geminiKey,
-      fishKey: localStorage.getItem('vidalzinho_fish_key') || '',
-      fishVoice: localStorage.getItem('vidalzinho_fish_voice') || VIDALZINHO_DEFAULT_FISH_VOICE,
+      fishKey,
+      localGroq,
+      localGemini,
+      localFish,
+      fishVoice: localStorage.getItem('vidalzinho_fish_voice') || vidalzinhoCloudKeys.fishVoice || VIDALZINHO_DEFAULT_FISH_VOICE,
       modoVoz,
       velocidadeVoz,
       falarRespostas: localStorage.getItem('vidalzinho_falar_respostas') !== '0'
@@ -3979,11 +4039,14 @@ function obterConfigVidalzinho() {
   } catch {
     return {
       provider: 'local',
-      aiKey: '',
-      groqKey: '',
-      geminiKey: '',
-      fishKey: '',
-      fishVoice: VIDALZINHO_DEFAULT_FISH_VOICE,
+      aiKey: vidalzinhoCloudKeys.groqKey || vidalzinhoCloudKeys.geminiKey || '',
+      groqKey: vidalzinhoCloudKeys.groqKey || '',
+      geminiKey: vidalzinhoCloudKeys.geminiKey || '',
+      fishKey: vidalzinhoCloudKeys.fishKey || '',
+      localGroq: '',
+      localGemini: '',
+      localFish: '',
+      fishVoice: vidalzinhoCloudKeys.fishVoice || VIDALZINHO_DEFAULT_FISH_VOICE,
       modoVoz: 'neural:pt-BR-AntonioNeural',
       velocidadeVoz: 1.15,
       falarRespostas: true
@@ -3995,12 +4058,14 @@ function atualizarResumoMotorAtivoVidalzinho() {
   const el = document.getElementById('vidalzinhoMotorAtivoInfo');
   if (!el) return;
   const cfg = obterConfigVidalzinho();
+  const isLocal = (typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'));
   const motorTxt = cfg.provider === 'gemini'
     ? 'Gemini (fallback Groq)'
     : (cfg.provider === 'groq' ? 'Groq (fallback Gemini)' : 'Groq primário (fallback Gemini)');
-  const groqOrigem = cfg.groqKey ? 'Chave personalizada' : 'Padrão (.env.local)';
-  const geminiOrigem = cfg.geminiKey ? 'Chave personalizada' : 'Padrão (.env.local)';
-  const ultimo = vidalzinhoUltimoProvider ? ` • Última resposta: ${escapeHTML(vidalzinhoUltimoProvider)}` : '';
+  const origemChave = (localVal, cloudVal) => localVal ? 'Navegador' : (cloudVal ? 'Nuvem Firebase' : (isLocal ? 'Servidor local' : 'Não configurada'));
+  const groqOrigem = origemChave(cfg.localGroq, vidalzinhoCloudKeys.groqKey);
+  const geminiOrigem = origemChave(cfg.localGemini, vidalzinhoCloudKeys.geminiKey);
+  const ultimo = vidalzinhoUltimoProvider ? ` • Última: ${escapeHTML(vidalzinhoUltimoProvider)}` : '';
   el.innerHTML = `Cérebro: <strong class="text-emerald-300">${motorTxt}</strong>${ultimo}<br><span class="text-slate-400">Groq: ${groqOrigem} | Gemini: ${geminiOrigem}</span>`;
 }
 
@@ -4016,9 +4081,9 @@ function carregarConfigVidalzinhoNaUI() {
   const falarEl = document.getElementById('vidalzinhoFalarToggle');
 
   if (sel) sel.value = cfg.provider;
-  if (groqKeyEl) groqKeyEl.value = cfg.groqKey;
-  if (geminiKeyEl) geminiKeyEl.value = cfg.geminiKey;
-  if (fishKeyEl) fishKeyEl.value = cfg.fishKey;
+  if (groqKeyEl) groqKeyEl.value = cfg.localGroq || '';
+  if (geminiKeyEl) geminiKeyEl.value = cfg.localGemini || '';
+  if (fishKeyEl) fishKeyEl.value = cfg.localFish || '';
   if (fishVoiceEl) fishVoiceEl.value = cfg.fishVoice || VIDALZINHO_DEFAULT_FISH_VOICE;
   if (modoVozEl) modoVozEl.value = cfg.modoVoz || 'neural:pt-BR-AntonioNeural';
   if (velEl) velEl.value = String(cfg.velocidadeVoz || 1.15);
@@ -4062,6 +4127,14 @@ function salvarConfigVidalzinho() {
     localStorage.setItem('vidalzinho_velocidade_voz', String(velocidadeVoz));
     localStorage.setItem('vidalzinho_falar_respostas', falar ? '1' : '0');
     vidalzinhoQuotaToastExibido = false;
+    if (groqKey || geminiKey || fishKey) {
+      salvarChavesVidalzinhoFirestore({
+        groqKey: groqKey || vidalzinhoCloudKeys.groqKey,
+        geminiKey: geminiKey || vidalzinhoCloudKeys.geminiKey,
+        fishKey: fishKey || vidalzinhoCloudKeys.fishKey,
+        fishVoice
+      });
+    }
     atualizarResumoMotorAtivoVidalzinho();
 
     const painelCfg = document.getElementById('vidalzinhoConfigPanel');
@@ -4326,6 +4399,100 @@ function aplicarVelocidadeAudioComTom(audio, velocidade) {
   try { audio.playbackRate = vel; } catch {}
 }
 
+function pcm16BytesToWavBlob(pcmBytes, sampleRate = 24000) {
+  if (
+    pcmBytes.length >= 4 &&
+    pcmBytes[0] === 0x52 && pcmBytes[1] === 0x49 && pcmBytes[2] === 0x46 && pcmBytes[3] === 0x46
+  ) {
+    return new Blob([pcmBytes], { type: 'audio/wav' });
+  }
+  const header = new ArrayBuffer(44);
+  const v = new DataView(header);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  v.setUint32(4, 36 + pcmBytes.byteLength, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  v.setUint32(40, pcmBytes.byteLength, true);
+  return new Blob([header, pcmBytes], { type: 'audio/wav' });
+}
+
+async function buscarGeminiWavPublicadoComCache(frase, voiceName, geminiKey) {
+  const cacheKey = `gem::${voiceName}::${frase}`;
+  if (vidalzinhoBrowserTtsCache.has(cacheKey)) {
+    return vidalzinhoBrowserTtsCache.get(cacheKey);
+  }
+  const modelosPub = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview'];
+  let saw429 = 0;
+  for (const mod of modelosPub) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${mod}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: frase }] }],
+        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } }
+      })
+    });
+    if (r.status === 429) { saw429 += 1; continue; }
+    if (!r.ok) continue;
+    const j = await r.json();
+    const b64 = j?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+    if (!b64) continue;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blob = pcm16BytesToWavBlob(bytes, 24000);
+    if (vidalzinhoBrowserTtsCache.size >= 60) {
+      const firstKey = vidalzinhoBrowserTtsCache.keys().next().value;
+      if (firstKey !== undefined) vidalzinhoBrowserTtsCache.delete(firstKey);
+    }
+    vidalzinhoBrowserTtsCache.set(cacheKey, blob);
+    return blob;
+  }
+  if (saw429 === modelosPub.length) throw new Error('GEMINI_QUOTA_EXCEEDED');
+  throw new Error('Gemini TTS publicado indisponível');
+}
+
+async function buscarFishMp3DiretoComCache(frase, fishKey, fishVoice, signal) {
+  const cacheKey = `fish::${fishVoice}::${frase}`;
+  if (vidalzinhoBrowserTtsCache.has(cacheKey)) {
+    return vidalzinhoBrowserTtsCache.get(cacheKey);
+  }
+  const res = await fetch('https://api.fish.audio/v1/tts', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${fishKey}`,
+      'Content-Type': 'application/json',
+      'model': 's3-pro-free'
+    },
+    body: JSON.stringify({
+      text: frase,
+      reference_id: fishVoice || VIDALZINHO_DEFAULT_FISH_VOICE,
+      format: 'mp3',
+      latency: 'balanced'
+    }),
+    signal
+  });
+  if (!res.ok) return null;
+  const blob = await res.blob();
+  if (!blob || blob.size <= 500) return null;
+  if (vidalzinhoBrowserTtsCache.size >= 60) {
+    const firstKey = vidalzinhoBrowserTtsCache.keys().next().value;
+    if (firstKey !== undefined) vidalzinhoBrowserTtsCache.delete(firstKey);
+  }
+  vidalzinhoBrowserTtsCache.set(cacheKey, blob);
+  return blob;
+}
+
 async function tocarBlobAudioAguardando(blob, velocidade, meuSeq, restaurarStatusPadrao, onAutoplayBlocked = null) {
   if (!blob || blob.size < 200 || meuSeq !== vidalzinhoFalaSeq) return 'cancelled';
   const objUrl = URL.createObjectURL(blob);
@@ -4488,8 +4655,8 @@ async function falarComoVidalzinho(texto, mp3Opcional = null, forcarFala = false
   const modoVoz = cfg.modoVoz || 'neural:pt-BR-AntonioNeural';
   const isLocalProxyHost = (typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'));
 
-  // 1. MP3 opcional (somente quando realmente fornecido, ex.: Adrian / Fish Audio)
-  if (mp3Opcional && modoVoz === 'fish:estudio') {
+  // 1. MP3 opcional (ex.: apresentação / saudação gravada em estúdio)
+  if (mp3Opcional) {
     const tocouMp3 = await new Promise((resolve) => {
       try {
         const audio = new Audio(mp3Opcional);
@@ -4555,9 +4722,20 @@ async function falarComoVidalzinho(texto, mp3Opcional = null, forcarFala = false
 
   const frases = dividirFrasesParaFalaRapida(textoLimpo);
 
-  // 3. Vozes Neural PT-BR (TRAVA DE VOZ FIXA + pré-busca paralela por frases + velocidade nativa neural)
-  if (modoVoz.startsWith('neural:') && isLocalProxyHost) {
-    const voiceName = modoVoz.slice('neural:'.length) || 'pt-BR-AntonioNeural';
+  // No GitHub Pages (!isLocalProxyHost), não existe o worker Python local da voz Neural:
+  // roteia automaticamente neural:* para a voz equivalente de alta qualidade na nuvem (Gemini 3.8 Charon/Aoede -> fallback Fish Audio)
+  let modoEfetivo = modoVoz;
+  if (!isLocalProxyHost && modoVoz.startsWith('neural:')) {
+    if (cfg.geminiKey) {
+      modoEfetivo = modoVoz.includes('Francisca') ? 'gemini:Aoede' : 'gemini:Charon';
+    } else if (cfg.fishKey) {
+      modoEfetivo = 'fish:estudio';
+    }
+  }
+
+  // 3. Vozes Neural PT-BR (no servidor local com StandbyWSPool)
+  if (modoEfetivo.startsWith('neural:') && isLocalProxyHost) {
+    const voiceName = modoEfetivo.slice('neural:'.length) || 'pt-BR-AntonioNeural';
     const neuralRate = velocidadeParaRateNeural(velocidade);
     atualizarStatusVidalzinho(vidalzinhoModoLive ? '🔴 Ao Vivo — Gerando voz...' : 'Gerando voz...', 'amber');
 
@@ -4609,13 +4787,13 @@ async function falarComoVidalzinho(texto, mp3Opcional = null, forcarFala = false
     return;
   }
 
-  // 4. Vozes Gemini 3.8/3.1 (TRAVA DE VOZ FIXA + streaming PCM16 sub-segundo OU pipelining com preservesPitch; funciona local e publicado!)
-  if (modoVoz.startsWith('gemini:') && (isLocalProxyHost || cfg.geminiKey)) {
-    const voiceName = modoVoz.slice('gemini:'.length) || 'Charon';
+  // 4. Vozes Gemini 3.8/3.1 (funciona local e publicado no GitHub Pages!)
+  if (modoEfetivo.startsWith('gemini:') && (isLocalProxyHost || cfg.geminiKey)) {
+    const voiceName = modoEfetivo.slice('gemini:'.length) || 'Charon';
     atualizarStatusVidalzinho(vidalzinhoModoLive ? `🔴 Ao Vivo — Gerando (${voiceName})...` : `Gerando voz (${voiceName})...`, 'amber');
     try {
       if (isLocalProxyHost && velocidade <= 1.08) {
-        await reproduzirGeminiStreamVidalzinho(textoLimpo, voiceName, velocidade, meuSeq, cfg.geminiKey);
+        await reproduzirGeminiStreamVidalzinho(textoLimpo, voiceName, velocidade, meuSeq, cfg.localGemini);
         if (meuSeq === vidalzinhoFalaSeq) {
           restaurarStatusPadrao();
           concluirFala();
@@ -4623,44 +4801,19 @@ async function falarComoVidalzinho(texto, mp3Opcional = null, forcarFala = false
         return;
       }
 
-      // Velocidade > 1.08 ou modo publicado com chave Gemini do navegador: pré-busca paralela + preservesPitch=true
       const promises = frases.map(async (frase) => {
         if (meuSeq !== vidalzinhoFalaSeq) return null;
         if (isLocalProxyHost) {
           const res = await fetch('/vidalzinho-proxy/tts-gemini', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: frase, voiceName, customGeminiKey: cfg.geminiKey || undefined })
+            body: JSON.stringify({ text: frase, voiceName, customGeminiKey: cfg.localGemini || undefined })
           });
           if (res.status === 429) throw new Error('GEMINI_QUOTA_EXCEEDED');
           if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
           return await res.blob();
         }
-        // Modo publicado (sem proxy local): chama Gemini 3.8 TTS direto com a chave salva no navegador
-        const modelosPub = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview'];
-        let saw429 = 0;
-        for (const mod of modelosPub) {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${mod}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`;
-          const r = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: frase }] }],
-              generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } }
-            })
-          });
-          if (r.status === 429) { saw429 += 1; continue; }
-          if (!r.ok) continue;
-          const j = await r.json();
-          const b64 = j?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-          if (!b64) continue;
-          const bin = atob(b64);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          return new Blob([bytes], { type: 'audio/wav' });
-        }
-        if (saw429 === modelosPub.length) throw new Error('GEMINI_QUOTA_EXCEEDED');
-        throw new Error('Gemini TTS publicado indisponível');
+        return await buscarGeminiWavPublicadoComCache(frase, voiceName, cfg.geminiKey);
       });
 
       for (const p of promises) {
@@ -4677,24 +4830,32 @@ async function falarComoVidalzinho(texto, mp3Opcional = null, forcarFala = false
       }
       return;
     } catch (err) {
-      if (err && err.message === 'GEMINI_QUOTA_EXCEEDED') {
-        if (!vidalzinhoQuotaToastExibido && typeof showToast === 'function') {
-          vidalzinhoQuotaToastExibido = true;
-          showToast('Cota diária gratuita do Gemini TTS atingida hoje. Mude para Antônio (Neural Ilimitada) na engrenagem do Vidalzinho.', 'warning');
-        }
+      // Se bateu cota diária do Gemini no GitHub Pages e há chave Fish Audio, usa Fish Audio estúdio antes de desistir
+      if (!isLocalProxyHost && cfg.fishKey) {
+        modoEfetivo = 'fish:estudio';
       } else {
-        console.warn('Gemini TTS falhou (voz mantida fixa, sem cair para voz do Google):', err);
+        if (err && err.message === 'GEMINI_QUOTA_EXCEEDED' && !vidalzinhoQuotaToastExibido && typeof showToast === 'function') {
+          vidalzinhoQuotaToastExibido = true;
+          showToast('Cota diária gratuita do Gemini TTS atingida. Cole outra chave Gemini na engrenagem do Vidalzinho.', 'warning');
+        }
+        if (!isLocalProxyHost) {
+          falarTextoComVozNavegador(textoLimpo, () => {
+            restaurarStatusPadrao();
+            concluirFala();
+          });
+          return;
+        }
+        if (meuSeq === vidalzinhoFalaSeq) {
+          restaurarStatusPadrao();
+          concluirFala();
+        }
+        return;
       }
-      if (meuSeq === vidalzinhoFalaSeq) {
-        restaurarStatusPadrao();
-        concluirFala();
-      }
-      return;
     }
   }
 
-  // 5. Fish Audio Estúdio (Adrian) — TRAVA DE VOZ FIXA (sem cair para Antônio nem voz do Google!)
-  if (modoVoz === 'fish:estudio') {
+  // 5. Fish Audio Estúdio (Adrian) — local ou publicado via CORS com header model: s3-pro-free
+  if (modoEfetivo === 'fish:estudio') {
     atualizarStatusVidalzinho(vidalzinhoModoLive ? '🔴 Ao Vivo — Gerando Fish Audio...' : 'Gerando voz Fish Audio...', 'amber');
     const buscarFraseFish = async (frase) => {
       if (meuSeq !== vidalzinhoFalaSeq) return null;
@@ -4708,7 +4869,7 @@ async function falarComoVidalzinho(texto, mp3Opcional = null, forcarFala = false
             body: JSON.stringify({
               text: frase,
               voiceId: cfg.fishVoice || VIDALZINHO_DEFAULT_FISH_VOICE,
-              customFishKey: cfg.fishKey || undefined,
+              customFishKey: cfg.localFish || undefined,
               noTimeout: true
             }),
             signal: controller.signal
@@ -4718,28 +4879,10 @@ async function falarComoVidalzinho(texto, mp3Opcional = null, forcarFala = false
             if (blob && blob.size > 500) return blob;
           }
         } else if (cfg.fishKey) {
-          const res = await fetch('https://api.fish.audio/v1/tts', {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${cfg.fishKey}`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              text: frase,
-              model: 's3-pro-free',
-              reference_id: cfg.fishVoice || VIDALZINHO_DEFAULT_FISH_VOICE,
-              format: 'mp3',
-              latency: 'balanced'
-            }),
-            signal: controller.signal
-          });
-          if (res.ok) {
-            const blob = await res.blob();
-            if (blob && blob.size > 500) return blob;
-          }
+          return await buscarFishMp3DiretoComCache(frase, cfg.fishKey, cfg.fishVoice, controller.signal);
         }
       } catch (e) {
-        console.warn('Fish Audio indisponível (mantendo voz fixa sem cair para Google):', e);
+        console.warn('Fish Audio indisponível:', e);
       } finally {
         clearTimeout(timer);
       }
@@ -4757,13 +4900,29 @@ async function falarComoVidalzinho(texto, mp3Opcional = null, forcarFala = false
         if (st === 'blocked' || st === 'cancelled') break;
       }
     }
-    if (!tocouFish && meuSeq === vidalzinhoFalaSeq && typeof showToast === 'function') {
-      showToast('Fish Audio (plano grátis) demorou demais. Troque para Antônio (Neural) ou Gemini na engrenagem para falar em ~1s.', 'warning');
+    if (!tocouFish && !isLocalProxyHost && meuSeq === vidalzinhoFalaSeq) {
+      falarTextoComVozNavegador(textoLimpo, () => {
+        restaurarStatusPadrao();
+        concluirFala();
+      });
+      return;
     }
     if (meuSeq === vidalzinhoFalaSeq) {
       restaurarStatusPadrao();
       concluirFala();
     }
+    return;
+  }
+
+  // Último fallback apenas em hospedagem estática (GitHub Pages) quando nenhuma chave de nuvem está carregada ainda
+  if (!isLocalProxyHost && meuSeq === vidalzinhoFalaSeq) {
+    if (typeof showToast === 'function') {
+      showToast('Configure ou sincronize sua chave Gemini/Groq na engrenagem do Vidalzinho para ativar a voz neural na nuvem.', 'info');
+    }
+    falarTextoComVozNavegador(textoLimpo, () => {
+      restaurarStatusPadrao();
+      concluirFala();
+    });
     return;
   }
 
@@ -5567,7 +5726,7 @@ function responderConsultaLocalVidalzinho(pergunta) {
   if (/(apresenta|quem e voce|quem eh voce|quem e o vidalzinho|o que voce faz|seu nome|teu nome)/.test(qNorm)) {
     return {
       texto: 'Olá! Eu sou o Vidalzinho, assistente de inteligência e voz da Prefeitura de Canteiro. Posso consultar vagas livres, localizar colaboradores mesmo com nomes parecidos, mover funcionários de quarto, ler e anotar no seu bloco de notas e analisar qualquer setor da obra!',
-      mp3: obterConfigVidalzinho().modoVoz === 'fish:estudio' ? VIDALZINHO_APRESENTACAO_MP3 : null,
+      mp3: (obterConfigVidalzinho().modoVoz === 'fish:estudio' || (typeof window !== 'undefined' && window.location.hostname !== '127.0.0.1' && window.location.hostname !== 'localhost' && !obterConfigVidalzinho().modoVoz.startsWith('gemini:'))) ? VIDALZINHO_APRESENTACAO_MP3 : null,
       acoes: [
         { label: '📊 Ver pendências', onclick: "perguntarAoVidalzinho('Quais são as pendências de hoje?')" },
         { label: '🛏️ Ver vagas livres', onclick: "perguntarAoVidalzinho('Quantas vagas livres temos?')" }
@@ -6066,7 +6225,9 @@ function tocarApresentacaoVidalzinho() {
   }
   const intro = 'Olá! Eu sou o Vidalzinho, assistente de inteligência e voz da Prefeitura de Canteiro. Estou pronto para ajudar na gestão dos alojamentos, vagas, colaboradores e chamados!';
   adicionarMensagemVidalzinho('assistant', intro);
-  falarComoVidalzinho(intro, obterConfigVidalzinho().modoVoz === 'fish:estudio' ? VIDALZINHO_APRESENTACAO_MP3 : null, true);
+  const isLocal = (typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'));
+  const usarMp3Apres = obterConfigVidalzinho().modoVoz === 'fish:estudio' || (!isLocal && !obterConfigVidalzinho().modoVoz.startsWith('gemini:'));
+  falarComoVidalzinho(intro, usarMp3Apres ? VIDALZINHO_APRESENTACAO_MP3 : null, true);
 }
 
 function atualizarBotaoLiveVidalzinho() {
@@ -6330,6 +6491,8 @@ window.limparChavesPersonalizadasVidalzinho = limparChavesPersonalizadasVidalzin
 window.desbloquearVidalzinhoDev = desbloquearVidalzinhoDev;
 window.bloquearVidalzinhoDev = bloquearVidalzinhoDev;
 window.vidalzinhoEstaDesbloqueado = vidalzinhoEstaDesbloqueado;
+window.carregarChavesVidalzinhoFirestore = carregarChavesVidalzinhoFirestore;
+window.salvarChavesVidalzinhoFirestore = salvarChavesVidalzinhoFirestore;
 window.tocarApresentacaoVidalzinho = tocarApresentacaoVidalzinho;
 window.perguntarAoVidalzinho = perguntarAoVidalzinho;
 window.enviarPerguntaVidalzinho = enviarPerguntaVidalzinho;
@@ -6360,9 +6523,11 @@ function iniciarAppAposLogin() {
   inicializarConfigNotificacoes();
   verificarAcaoUrlParametros();
   atualizarUIVozBoasVindas();
-  inicializarVidalzinho();
+  carregarChavesVidalzinhoFirestore().finally(() => {
+    inicializarVidalzinho();
+    setTimeout(() => tocarSaudacaoBoasVindas(false), 450);
+  });
   renderizarNotasSidebar();
-  setTimeout(() => tocarSaudacaoBoasVindas(false), 600);
 }
 window.iniciarAppAposLogin = iniciarAppAposLogin;
 

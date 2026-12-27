@@ -1,7 +1,7 @@
 // ========================================================
 // SERVICE WORKER - PREFEITURA DE CANTEIRO (PWA OFFLINE)
 // ========================================================
-const CACHE_NAME = 'prefeitura-pwa-v6.18';
+const CACHE_NAME = 'prefeitura-pwa-v7.1';
 const ASSETS_TO_CACHE = [
   './',
   'index.html',
