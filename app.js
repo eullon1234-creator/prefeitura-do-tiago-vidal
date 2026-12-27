@@ -3364,6 +3364,2987 @@ async function confirmarCropFoto() {
   }
 }
 
+// ========================================================
+// SISTEMA DE SAUDAÇÃO POR VOZ (HÍBRIDO: FISH AUDIO MP3 + VOZ PT-BR)
+// ========================================================
+let boasVindasAudioAtual = null;
+let boasVindasAguardandoInteracao = false;
+
+function vozBoasVindasAtiva() {
+  try {
+    return localStorage.getItem('prefeitura_voz_boas_vindas') !== '0';
+  } catch {
+    return true;
+  }
+}
+
+function atualizarUIVozBoasVindas() {
+  const ativa = vozBoasVindasAtiva();
+  const iconEl = document.getElementById('dropdownVozIcon');
+  const statusEl = document.getElementById('dropdownVozStatus');
+  if (iconEl) {
+    iconEl.className = ativa
+      ? 'fa-solid fa-volume-high text-emerald-400 w-4 text-center'
+      : 'fa-solid fa-volume-xmark text-slate-500 w-4 text-center';
+  }
+  if (statusEl) {
+    statusEl.textContent = ativa ? 'ON' : 'OFF';
+    statusEl.className = ativa
+      ? 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+      : 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-400 border border-slate-600';
+  }
+}
+
+function alternarVozBoasVindas() {
+  const novoEstado = !vozBoasVindasAtiva();
+  try {
+    localStorage.setItem('prefeitura_voz_boas_vindas', novoEstado ? '1' : '0');
+  } catch {}
+  atualizarUIVozBoasVindas();
+  if (!novoEstado) {
+    try { if (boasVindasAudioAtual) { boasVindasAudioAtual.pause(); boasVindasAudioAtual = null; } } catch {}
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch {}
+    showToast('Voz de boas-vindas desativada.', 'info');
+  } else {
+    showToast('Voz de boas-vindas ativada!', 'success');
+    tocarSaudacaoBoasVindas(true);
+  }
+}
+
+function obterNomeParaSaudacaoVoz() {
+  const perfil = (typeof window !== 'undefined' && window.PrefeituraAuthUser) ? window.PrefeituraAuthUser : null;
+  let nome = (perfil && (perfil.nome || perfil.displayName || perfil.usuario))
+    || (typeof currentUserName !== 'undefined' ? currentUserName : '')
+    || '';
+  nome = String(nome)
+    .replace(/\(.*?\)/g, '')
+    .replace(/^@/, '')
+    .replace(/[._]+/g, ' ')
+    .trim();
+  if (!nome || /^(prefeito da obra|fiscal|consulta)$/i.test(nome)) {
+    return '';
+  }
+  return nome;
+}
+
+function slugSaudacaoUsuario(nome) {
+  return String(nome || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function montarTextoSaudacaoBoasVindas() {
+  const hora = new Date().getHours();
+  const cumprimento = hora >= 5 && hora < 12 ? 'Bom dia' : (hora >= 12 && hora < 18 ? 'Boa tarde' : 'Boa noite');
+  const nome = obterNomeParaSaudacaoVoz();
+  if (nome) {
+    return `${cumprimento}, ${nome}! Seja bem-vindo à Prefeitura de Canteiro.`;
+  }
+  return `${cumprimento}! Seja bem-vindo à Prefeitura de Canteiro.`;
+}
+
+function falarTextoComVozNavegador(texto, onEnd = null) {
+  let finalizado = false;
+  const dispararFim = () => {
+    if (finalizado) return;
+    finalizado = true;
+    if (typeof onEnd === 'function') {
+      try { onEnd(); } catch {}
+    }
+  };
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    dispararFim();
+    return false;
+  }
+  try {
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const utter = new SpeechSynthesisUtterance(texto);
+    utter.lang = 'pt-BR';
+    utter.rate = 1.04;
+    utter.pitch = 1.0;
+    utter.volume = 1.0;
+    utter.onend = dispararFim;
+    utter.onerror = dispararFim;
+
+    const escolherVoz = () => {
+      const vozes = synth.getVoices() || [];
+      return vozes.find(v => /pt[-_]br/i.test(v.lang) && /google|francisca|antonio|thalita|natural|neural/i.test(v.name))
+        || vozes.find(v => /pt[-_]br/i.test(v.lang))
+        || vozes.find(v => /^pt/i.test(v.lang))
+        || null;
+    };
+
+    const voz = escolherVoz();
+    if (voz) utter.voice = voz;
+    synth.speak(utter);
+    return true;
+  } catch (e) {
+    dispararFim();
+    return false;
+  }
+}
+
+function tentarTocarMp3Saudacao(caminhos, idx, onFalhaTotal, onEndedCallback, onPlayedCallback) {
+  if (idx >= caminhos.length) {
+    onFalhaTotal();
+    return;
+  }
+  const src = caminhos[idx];
+  const audio = new Audio(src);
+  audio.preload = 'auto';
+  audio.volume = 1.0;
+  let resolvido = false;
+
+  const proximo = () => {
+    if (resolvido) return;
+    resolvido = true;
+    tentarTocarMp3Saudacao(caminhos, idx + 1, onFalhaTotal, onEndedCallback, onPlayedCallback);
+  };
+
+  const iniciarReproducao = () => {
+    if (resolvido) return;
+    resolvido = true;
+    boasVindasAudioAtual = audio;
+    if (typeof onEndedCallback === 'function') {
+      audio.addEventListener('ended', () => {
+        try { onEndedCallback(); } catch {}
+      }, { once: true });
+    }
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise.then(() => {
+        if (typeof onPlayedCallback === 'function') {
+          try { onPlayedCallback(); } catch {}
+        }
+      }).catch(() => {
+        // Autoplay bloqueado: NÃO marca como tocada ainda; agenda para a primeira interação
+        agendarSaudacaoNaPrimeiraInteracao();
+      });
+    } else if (typeof onPlayedCallback === 'function') {
+      try { onPlayedCallback(); } catch {}
+    }
+  };
+
+  audio.addEventListener('error', proximo, { once: true });
+  audio.addEventListener('canplay', iniciarReproducao, { once: true });
+
+  try {
+    audio.load();
+  } catch {
+    proximo();
+  }
+}
+
+function agendarSaudacaoNaPrimeiraInteracao() {
+  if (boasVindasAguardandoInteracao) return;
+  boasVindasAguardandoInteracao = true;
+  const disparar = () => {
+    boasVindasAguardandoInteracao = false;
+    window.removeEventListener('pointerdown', disparar);
+    window.removeEventListener('keydown', disparar);
+    window.removeEventListener('touchstart', disparar);
+    window.removeEventListener('click', disparar);
+    tocarSaudacaoBoasVindas(true);
+  };
+  window.addEventListener('pointerdown', disparar, { once: true });
+  window.addEventListener('keydown', disparar, { once: true });
+  window.addEventListener('touchstart', disparar, { once: true });
+  window.addEventListener('click', disparar, { once: true });
+}
+
+function montarResumoFaladoPendencias() {
+  try {
+    const info = coletarMetricasVidalzinho();
+    const partes = [];
+    if (info.chamadosAbertos > 0) {
+      partes.push(`${info.chamadosAbertos} ${info.chamadosAbertos === 1 ? 'chamado aberto' : 'chamados abertos'}`);
+    }
+    if (info.alertasManutencao > 0) {
+      partes.push(`${info.alertasManutencao} ${info.alertasManutencao === 1 ? 'alerta de manutenção' : 'alertas de manutenção'}`);
+    }
+    if (info.usuariosPendentes > 0) {
+      partes.push(`${info.usuariosPendentes} ${info.usuariosPendentes === 1 ? 'usuário aguardando aprovação' : 'usuários aguardando aprovação'}`);
+    }
+    if (partes.length === 0) return '';
+    return `Atenção: hoje temos ${partes.join(', ')}.`;
+  } catch {
+    return '';
+  }
+}
+
+function tocarSaudacaoBoasVindas(forcar = false) {
+  atualizarUIVozBoasVindas();
+  if (!forcar && !vozBoasVindasAtiva()) return;
+  if (!forcar) {
+    try {
+      if (sessionStorage.getItem('prefeitura_boas_vindas_tocada') === '1') return;
+    } catch {}
+  }
+
+  const marcarSaudacaoTocada = () => {
+    try { sessionStorage.setItem('prefeitura_boas_vindas_tocada', '1'); } catch {}
+  };
+
+  try { if (boasVindasAudioAtual) { boasVindasAudioAtual.pause(); boasVindasAudioAtual = null; } } catch {}
+
+  const nome = obterNomeParaSaudacaoVoz();
+  const slug = slugSaudacaoUsuario(nome);
+  const candidatosMp3 = [];
+  if (slug) candidatosMp3.push(`audios_apresentacao/boas-vindas-${slug}.mp3`);
+  candidatosMp3.push('audios_apresentacao/boas-vindas.mp3');
+
+  const cfgVoz = (typeof obterConfigVidalzinho === 'function') ? obterConfigVidalzinho() : { modoVoz: 'neural:pt-BR-AntonioNeural' };
+  const texto = montarTextoSaudacaoBoasVindas();
+  const resumo = montarResumoFaladoPendencias();
+  const textoCompleto = resumo ? `${texto} ${resumo}` : texto;
+
+  const anunciarPendenciasMesmaVoz = () => {
+    if (!vozBoasVindasAtiva() || !resumo) return;
+    setTimeout(() => {
+      if (typeof falarComoVidalzinho === 'function') {
+        falarComoVidalzinho(resumo, null, true);
+      }
+    }, 250);
+  };
+
+  // Só usa MP3 estúdio do Adrian (Fish Audio) se o usuário selecionou Fish Audio;
+  // caso contrário fala tudo (boas-vindas + pendências) na mesma voz fixa escolhida!
+  if (cfgVoz.modoVoz === 'fish:estudio') {
+    tentarTocarMp3Saudacao(candidatosMp3, 0, () => {
+      if (typeof falarComoVidalzinho === 'function') {
+        falarComoVidalzinho(textoCompleto, null, true, null, () => agendarSaudacaoNaPrimeiraInteracao());
+        marcarSaudacaoTocada();
+      }
+    }, anunciarPendenciasMesmaVoz, marcarSaudacaoTocada);
+    return;
+  }
+
+  if (typeof falarComoVidalzinho === 'function') {
+    falarComoVidalzinho(textoCompleto, null, true, null, () => agendarSaudacaoNaPrimeiraInteracao());
+    marcarSaudacaoTocada();
+  }
+}
+window.alternarVozBoasVindas = alternarVozBoasVindas;
+window.tocarSaudacaoBoasVindas = tocarSaudacaoBoasVindas;
+
+// ========================================================
+// ASSISTENTE IA & VOZ: VIDALZINHO (PREFEITURA DE CANTEIRO)
+// ========================================================
+const VIDALZINHO_DEFAULT_FISH_VOICE = '0ffee1af32254090b3630823baade12b';
+const VIDALZINHO_APRESENTACAO_MP3 = 'audios_apresentacao/vidalzinho-apresentacao.mp3';
+
+let vidalzinhoInicializado = false;
+let vidalzinhoAudioAtual = null;
+let vidalzinhoAudioObjectUrl = null;
+let vidalzinhoReconhecimento = null;
+let vidalzinhoOuvindo = false;
+let vidalzinhoModoLive = false;
+let vidalzinhoLiveRestartTimer = null;
+let vidalzinhoLiveProcessando = false;
+let vidalzinhoHistorico = [];
+let vidalzinhoMemoria = {
+  ultimoColaborador: null,
+  ultimoQuarto: null
+};
+
+const VIDALZINHO_STOPWORDS_NOMES = new Set([
+  'de', 'da', 'do', 'das', 'dos', 'e', 'o', 'a', 'os', 'as', 'um', 'uma',
+  'sr', 'sra', 'senhor', 'senhora', 'colaborador', 'funcionario', 'alojado',
+  'morador', 'peao', 'pessoa', 'quarto', 'cama', 'bloco', 'casa', 'qual',
+  'onde', 'fica', 'esta', 'ta', 'procura', 'procurar', 'pesquisa', 'pesquisar',
+  'busca', 'buscar', 'acha', 'achar', 'localiza', 'localizar', 'ver', 've',
+  'para', 'pra', 'mim', 'me', 'ai', 'por', 'favor', 'meu', 'minha'
+]);
+
+const VIDALZINHO_PREPOSICOES_QUARTO = new Set([
+  'do', 'da', 'de', 'dos', 'das', 'o', 'a', 'os', 'as', 'um', 'uma',
+  'no', 'na', 'pro', 'pra', 'para', 'que', 'qual', 'dele', 'dela', 'desse', 'dessa', 'esse', 'essa', 'este', 'esta'
+]);
+
+function normalizarTextoVidalzinho(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizarFoneticoTokenPtBr(token) {
+  let s = normalizarTextoVidalzinho(token).replace(/[^a-z0-9]/g, '');
+  if (!s) return '';
+  s = s
+    .replace(/th/g, 't')
+    .replace(/ph/g, 'f')
+    .replace(/y/g, 'i')
+    .replace(/w/g, 'v')
+    .replace(/ch/g, 'x')
+    .replace(/ss/g, 's')
+    .replace(/sc(?=[ei])/g, 's')
+    .replace(/c(?=[ei])/g, 's')
+    .replace(/ct/g, 't')
+    .replace(/pt/g, 't')
+    .replace(/qu(?=[ei])/g, 'k')
+    .replace(/c(?=[aou])/g, 'k')
+    .replace(/z$/g, 's')
+    .replace(/m$/g, 'n')
+    .replace(/([a-z])\1+/g, '$1');
+  return s;
+}
+
+function distanciaLevenshtein(a, b) {
+  const s = String(a || '');
+  const t = String(b || '');
+  const m = s.length;
+  const n = t.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const dp = new Array(n + 1);
+  for (let j = 0; j <= n; j++) dp[j] = j;
+  for (let i = 1; i <= m; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const temp = dp[j];
+      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+      prev = temp;
+    }
+  }
+  return dp[n];
+}
+
+function normalizarNumeroQuartoVidalzinho(num) {
+  return String(num ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^quarto\s*/i, '')
+    .replace(/^n[°º.]?\s*/i, '')
+    .replace(/^0+(?=\d)/, '');
+}
+
+function coletarTodasPessoasSistema(opcoes = {}) {
+  const apenasCanteiro = Boolean(opcoes.apenasCanteiro);
+  const incluirInativos = Boolean(opcoes.incluirInativos);
+  const db = (window.StaticApiEngine && window.StaticApiEngine.dbState) ? window.StaticApiEngine.dbState : {};
+  const quartos = Array.isArray(db.quartos) ? db.quartos : [];
+  const alojados = Array.isArray(db.alojados) ? db.alojados : [];
+  const pessoas = [];
+
+  for (const a of alojados) {
+    if (!a || !a.nome_completo) continue;
+    if (!incluirInativos && a.status && a.status !== 'ativo') continue;
+    const qObj = quartos.find(q =>
+      normalizarNumeroQuartoVidalzinho(q.numero) === normalizarNumeroQuartoVidalzinho(a.quarto_numero) &&
+      (!a.bloco_nome || normalizarTextoVidalzinho(q.bloco_nome) === normalizarTextoVidalzinho(a.bloco_nome))
+    ) || quartos.find(q => (q.vagas || []).some(v => Number(v.alojado_id) === Number(a.id)));
+
+    pessoas.push({
+      id: a.id,
+      nome_completo: String(a.nome_completo).trim(),
+      matricula: a.matricula ? String(a.matricula).trim() : '',
+      empresa_nome: a.empresa_nome || '',
+      funcao: a.funcao || '',
+      bloco_nome: a.bloco_nome || (qObj && qObj.bloco_nome) || 'Sem bloco',
+      quarto_numero: String(a.quarto_numero || (qObj && qObj.numero) || '-'),
+      quarto_id: qObj ? Number(qObj.id) : null,
+      numero_cama: a.numero_cama || '-',
+      status: a.status || 'ativo',
+      tipo_local: 'alojamento',
+      casa_id: null,
+      raw: a
+    });
+  }
+
+  if (!apenasCanteiro) {
+    const casas = (typeof listaCasasCidade !== 'undefined' && Array.isArray(listaCasasCidade)) ? listaCasasCidade : [];
+    for (const c of casas) {
+      if (!c) continue;
+      for (const com of (c.comodos || [])) {
+        if (!com || com.tipo !== 'quarto') continue;
+        const camas = Array.isArray(com.camas) ? com.camas : [];
+        camas.forEach((cm, idx) => {
+          const m = cm && cm.morador;
+          if (!m || !m.nome) return;
+          pessoas.push({
+            id: m.id || `casa_${c.id}_${idx}`,
+            nome_completo: String(m.nome).trim(),
+            matricula: m.matricula ? String(m.matricula).trim() : '',
+            empresa_nome: m.empresa || '',
+            funcao: m.cargo || m.funcao || '',
+            bloco_nome: c.nome || 'Casa na Cidade',
+            quarto_numero: String(com.nome || 'Quarto'),
+            quarto_id: null,
+            numero_cama: cm.numero || (idx + 1),
+            status: 'ativo',
+            tipo_local: 'casa_cidade',
+            casa_id: c.id,
+            raw: m
+          });
+        });
+      }
+    }
+  }
+
+  return pessoas;
+}
+
+function extrairTokensNomeVidalzinho(texto, filtrarStopwords = false) {
+  const tokens = normalizarTextoVidalzinho(texto)
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(tk => tk.length >= 2);
+  if (!filtrarStopwords) return tokens;
+  const filtrados = tokens.filter(tk => !VIDALZINHO_STOPWORDS_NOMES.has(tk));
+  return filtrados.length > 0 ? filtrados : tokens;
+}
+
+function buscarColaboradoresInteligente(consulta, opcoes = {}) {
+  const qRaw = normalizarTextoVidalzinho(consulta).replace(/[?!.,;:]+$/g, '').trim();
+  if (!qRaw || qRaw.length < 2) return [];
+
+  const pessoas = coletarTodasPessoasSistema(opcoes);
+  if (pessoas.length === 0) return [];
+
+  // Frequência fonética de cada token em todo o cadastro (sobrenomes raros têm mais peso!)
+  const freqFonetica = new Map();
+  const pessoasComTokens = pessoas.map(p => {
+    const rawTokens = extrairTokensNomeVidalzinho(p.nome_completo, false);
+    const tokInfo = rawTokens.map((base, idx) => ({
+      base,
+      fon: normalizarFoneticoTokenPtBr(base),
+      isSobrenome: idx > 0
+    }));
+    const vistosPessoa = new Set();
+    for (const tk of tokInfo) {
+      if (tk.fon && !vistosPessoa.has(tk.fon)) {
+        vistosPessoa.add(tk.fon);
+        freqFonetica.set(tk.fon, (freqFonetica.get(tk.fon) || 0) + 1);
+      }
+    }
+    return { pessoa: p, tokInfo };
+  });
+
+  const qTokensBase = extrairTokensNomeVidalzinho(qRaw, true);
+  if (qTokensBase.length === 0) return [];
+  const qTokens = qTokensBase.map(base => ({
+    base,
+    fon: normalizarFoneticoTokenPtBr(base)
+  }));
+  const qEhMatricula = /\d/.test(qRaw) && qRaw.replace(/[^a-z0-9]/g, '').length >= 2;
+  const qCompact = qRaw.replace(/[^a-z0-9]/g, '');
+
+  const avaliados = [];
+  for (const item of pessoasComTokens) {
+    const { pessoa, tokInfo } = item;
+    let score = 0;
+    let matchedTokens = 0;
+    const usados = new Set();
+
+    // Prioridade máxima para matrícula exata ou parcial
+    if (qEhMatricula && pessoa.matricula) {
+      const matNorm = normalizarTextoVidalzinho(pessoa.matricula).replace(/[^a-z0-9]/g, '');
+      if (matNorm === qCompact) {
+        score += 300;
+        matchedTokens = qTokens.length;
+      } else if (matNorm.includes(qCompact) && qCompact.length >= 3) {
+        score += 220;
+        matchedTokens = qTokens.length;
+      }
+    }
+
+    for (const qTk of qTokens) {
+      let melhorIdx = -1;
+      let melhorBasePts = 0;
+
+      for (let ci = 0; ci < tokInfo.length; ci++) {
+        if (usados.has(ci)) continue;
+        const cTk = tokInfo[ci];
+        let basePts = 0;
+
+        if (qTk.base === cTk.base) {
+          basePts = 40;
+        } else if (qTk.fon && cTk.fon && qTk.fon === cTk.fon) {
+          basePts = 38;
+        } else if (qTk.fon.length >= 4 && cTk.fon.length >= 4) {
+          const dist = distanciaLevenshtein(qTk.fon, cTk.fon);
+          if (dist <= 1) {
+            basePts = 25;
+          } else if (cTk.fon.startsWith(qTk.fon) || qTk.fon.startsWith(cTk.fon)) {
+            basePts = 18;
+          }
+        } else if (qTk.base.length >= 3 && cTk.base.startsWith(qTk.base)) {
+          basePts = 16;
+        }
+
+        if (basePts > melhorBasePts) {
+          melhorBasePts = basePts;
+          melhorIdx = ci;
+        }
+      }
+
+      if (melhorIdx >= 0) {
+        usados.add(melhorIdx);
+        matchedTokens += 1;
+        const matched = tokInfo[melhorIdx];
+        const freq = freqFonetica.get(matched.fon) || 1;
+        const bonusSobrenome = matched.isSobrenome ? 35 : 0;
+        const bonusRaridade = Math.max(0, 32 - (freq - 1) * 8);
+        score += melhorBasePts + bonusSobrenome + bonusRaridade;
+      }
+    }
+
+    if (matchedTokens === 0 && score === 0) continue;
+
+    if (qTokens.length >= 2 && matchedTokens === qTokens.length) {
+      score += 120;
+    }
+
+    // Bônus se nome inteiro começa ou é foneticamente idêntico
+    const nomeCompletoFon = tokInfo.map(t => t.fon).join(' ');
+    const queryFon = qTokens.map(t => t.fon).join(' ');
+    if (queryFon && nomeCompletoFon === queryFon) {
+      score += 60;
+    }
+
+    avaliados.push({
+      ...pessoa,
+      score,
+      matchedTokens
+    });
+  }
+
+  if (avaliados.length === 0) return [];
+
+  // Regra decisiva: se usuário informou 2+ termos (ex.: "Thiago Vidal") e há quem casou 2+ termos,
+  // descarta todos os que casaram apenas 1 termo (elimina "THIAGO SILVA" e "TIAGO OLIVEIRA"!).
+  if (qTokens.length >= 2) {
+    const multiMatch = avaliados.filter(a => a.matchedTokens >= 2);
+    if (multiMatch.length > 0) {
+      multiMatch.sort((a, b) => b.score - a.score || b.matchedTokens - a.matchedTokens);
+      return multiMatch;
+    }
+  }
+
+  avaliados.sort((a, b) => b.score - a.score || b.matchedTokens - a.matchedTokens);
+  return avaliados;
+}
+
+const VIDALZINHO_VOZES_VALIDAS = [
+  'neural:pt-BR-AntonioNeural',
+  'neural:pt-BR-DonatoNeural',
+  'neural:pt-BR-FabioNeural',
+  'neural:pt-BR-FranciscaNeural',
+  'gemini:Charon',
+  'gemini:Orus',
+  'gemini:Puck',
+  'gemini:Aoede',
+  'fish:estudio',
+  'instantaneo'
+];
+
+let vidalzinhoFalaSeq = 0;
+let vidalzinhoAudioCtx = null;
+let vidalzinhoStreamAbort = null;
+let vidalzinhoActiveSources = [];
+let vidalzinhoQuotaToastExibido = false;
+
+let vidalzinhoUltimoProvider = null;
+
+function obterConfigVidalzinho() {
+  try {
+    let modoSalvo = localStorage.getItem('vidalzinho_voz_perfil_v2') || 'neural:pt-BR-AntonioNeural';
+    if (modoSalvo === 'gemini:Fenrir') modoSalvo = 'gemini:Orus';
+    const modoVoz = VIDALZINHO_VOZES_VALIDAS.includes(modoSalvo) ? modoSalvo : 'neural:pt-BR-AntonioNeural';
+    const velRaw = parseFloat(localStorage.getItem('vidalzinho_velocidade_voz') || '1.15');
+    const velocidadeVoz = (!isNaN(velRaw) && velRaw >= 0.9 && velRaw <= 1.5) ? velRaw : 1.15;
+    const legacyAiKey = localStorage.getItem('vidalzinho_ai_key') || '';
+    const groqKey = localStorage.getItem('vidalzinho_groq_key') || (legacyAiKey.startsWith('gsk_') ? legacyAiKey : '');
+    const geminiKey = localStorage.getItem('vidalzinho_gemini_key') || (legacyAiKey && !legacyAiKey.startsWith('gsk_') ? legacyAiKey : '');
+    return {
+      provider: localStorage.getItem('vidalzinho_ai_provider') || 'local',
+      aiKey: groqKey || geminiKey || legacyAiKey,
+      groqKey,
+      geminiKey,
+      fishKey: localStorage.getItem('vidalzinho_fish_key') || '',
+      fishVoice: localStorage.getItem('vidalzinho_fish_voice') || VIDALZINHO_DEFAULT_FISH_VOICE,
+      modoVoz,
+      velocidadeVoz,
+      falarRespostas: localStorage.getItem('vidalzinho_falar_respostas') !== '0'
+    };
+  } catch {
+    return {
+      provider: 'local',
+      aiKey: '',
+      groqKey: '',
+      geminiKey: '',
+      fishKey: '',
+      fishVoice: VIDALZINHO_DEFAULT_FISH_VOICE,
+      modoVoz: 'neural:pt-BR-AntonioNeural',
+      velocidadeVoz: 1.15,
+      falarRespostas: true
+    };
+  }
+}
+
+function atualizarResumoMotorAtivoVidalzinho() {
+  const el = document.getElementById('vidalzinhoMotorAtivoInfo');
+  if (!el) return;
+  const cfg = obterConfigVidalzinho();
+  const motorTxt = cfg.provider === 'gemini'
+    ? 'Gemini (fallback Groq)'
+    : (cfg.provider === 'groq' ? 'Groq (fallback Gemini)' : 'Groq primário (fallback Gemini)');
+  const groqOrigem = cfg.groqKey ? 'Chave personalizada' : 'Padrão (.env.local)';
+  const geminiOrigem = cfg.geminiKey ? 'Chave personalizada' : 'Padrão (.env.local)';
+  const ultimo = vidalzinhoUltimoProvider ? ` • Última resposta: ${escapeHTML(vidalzinhoUltimoProvider)}` : '';
+  el.innerHTML = `Cérebro: <strong class="text-emerald-300">${motorTxt}</strong>${ultimo}<br><span class="text-slate-400">Groq: ${groqOrigem} | Gemini: ${geminiOrigem}</span>`;
+}
+
+function carregarConfigVidalzinhoNaUI() {
+  const cfg = obterConfigVidalzinho();
+  const sel = document.getElementById('vidalzinhoProviderSelect');
+  const groqKeyEl = document.getElementById('vidalzinhoGroqKeyInput');
+  const geminiKeyEl = document.getElementById('vidalzinhoGeminiKeyInput');
+  const fishKeyEl = document.getElementById('vidalzinhoFishKeyInput');
+  const fishVoiceEl = document.getElementById('vidalzinhoFishVoiceInput');
+  const modoVozEl = document.getElementById('vidalzinhoModoVoz');
+  const velEl = document.getElementById('vidalzinhoVelocidadeVoz');
+  const falarEl = document.getElementById('vidalzinhoFalarToggle');
+
+  if (sel) sel.value = cfg.provider;
+  if (groqKeyEl) groqKeyEl.value = cfg.groqKey;
+  if (geminiKeyEl) geminiKeyEl.value = cfg.geminiKey;
+  if (fishKeyEl) fishKeyEl.value = cfg.fishKey;
+  if (fishVoiceEl) fishVoiceEl.value = cfg.fishVoice || VIDALZINHO_DEFAULT_FISH_VOICE;
+  if (modoVozEl) modoVozEl.value = cfg.modoVoz || 'neural:pt-BR-AntonioNeural';
+  if (velEl) velEl.value = String(cfg.velocidadeVoz || 1.15);
+  if (falarEl) falarEl.checked = cfg.falarRespostas;
+  atualizarResumoMotorAtivoVidalzinho();
+}
+
+function limparChavesPersonalizadasVidalzinho() {
+  try {
+    localStorage.removeItem('vidalzinho_groq_key');
+    localStorage.removeItem('vidalzinho_gemini_key');
+    localStorage.removeItem('vidalzinho_ai_key');
+    localStorage.removeItem('vidalzinho_fish_key');
+    vidalzinhoQuotaToastExibido = false;
+    carregarConfigVidalzinhoNaUI();
+    if (typeof showToast === 'function') {
+      showToast('Chaves personalizadas limpas! Voltando para as chaves padrão.', 'info');
+    }
+  } catch {}
+}
+
+function salvarConfigVidalzinho() {
+  try {
+    const provider = (document.getElementById('vidalzinhoProviderSelect')?.value || 'local').trim();
+    const groqKey = (document.getElementById('vidalzinhoGroqKeyInput')?.value || '').trim();
+    const geminiKey = (document.getElementById('vidalzinhoGeminiKeyInput')?.value || '').trim();
+    const fishKey = (document.getElementById('vidalzinhoFishKeyInput')?.value || '').trim();
+    const fishVoice = (document.getElementById('vidalzinhoFishVoiceInput')?.value || '').trim() || VIDALZINHO_DEFAULT_FISH_VOICE;
+    const modoVoz = (document.getElementById('vidalzinhoModoVoz')?.value || 'neural:pt-BR-AntonioNeural').trim();
+    const velVal = parseFloat(document.getElementById('vidalzinhoVelocidadeVoz')?.value || '1.15');
+    const velocidadeVoz = (!isNaN(velVal) && velVal >= 0.9 && velVal <= 1.5) ? velVal : 1.15;
+    const falar = document.getElementById('vidalzinhoFalarToggle')?.checked !== false;
+
+    localStorage.setItem('vidalzinho_ai_provider', provider);
+    localStorage.setItem('vidalzinho_groq_key', groqKey);
+    localStorage.setItem('vidalzinho_gemini_key', geminiKey);
+    localStorage.setItem('vidalzinho_ai_key', groqKey || geminiKey);
+    localStorage.setItem('vidalzinho_fish_key', fishKey);
+    localStorage.setItem('vidalzinho_fish_voice', fishVoice);
+    localStorage.setItem('vidalzinho_voz_perfil_v2', VIDALZINHO_VOZES_VALIDAS.includes(modoVoz) ? modoVoz : 'neural:pt-BR-AntonioNeural');
+    localStorage.setItem('vidalzinho_velocidade_voz', String(velocidadeVoz));
+    localStorage.setItem('vidalzinho_falar_respostas', falar ? '1' : '0');
+    vidalzinhoQuotaToastExibido = false;
+    atualizarResumoMotorAtivoVidalzinho();
+
+    const painelCfg = document.getElementById('vidalzinhoConfigPanel');
+    if (painelCfg) painelCfg.classList.add('hidden');
+    if (typeof showToast === 'function') {
+      showToast('Configurações e chaves do Vidalzinho salvas neste navegador!', 'success');
+    }
+  } catch (e) {
+    console.warn('Erro ao salvar config Vidalzinho:', e);
+  }
+}
+
+function toggleConfigVidalzinho() {
+  const painelCfg = document.getElementById('vidalzinhoConfigPanel');
+  if (!painelCfg) return;
+  const abrindo = painelCfg.classList.contains('hidden');
+  if (abrindo) carregarConfigVidalzinhoNaUI();
+  painelCfg.classList.toggle('hidden');
+}
+
+const VIDALZINHO_DEV_UNLOCK_KEY = 'vidalzinho_dev_unlocked_v7';
+const VIDALZINHO_DEV_PASS_B64 = 'MDE5MjgzNzQ=';
+
+function vidalzinhoEstaDesbloqueado() {
+  try {
+    return sessionStorage.getItem(VIDALZINHO_DEV_UNLOCK_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function aplicarEstadoTravaVidalzinho() {
+  const liberado = vidalzinhoEstaDesbloqueado();
+  const container = document.getElementById('vidalzinhoFloatContainer');
+  const painel = document.getElementById('painelVidalzinho');
+  const lockScreen = document.getElementById('vidalzinhoDevLockScreen');
+  const conteudo = document.getElementById('vidalzinhoConteudoDesbloqueado');
+  const btnLive = document.getElementById('btnVidalzinhoLive');
+  const btnVol = document.getElementById('btnVidalzinhoVolumeHeader');
+  const btnCfg = document.getElementById('btnVidalzinhoConfigHeader');
+  const btnLock = document.getElementById('btnVidalzinhoLockHeader');
+  const btnLiveMini = document.getElementById('btnVidalzinhoFloatLiveAction');
+  const btnFloat = document.getElementById('btnVidalzinhoFloat');
+  const ping = document.getElementById('vidalzinhoFloatPing');
+
+  // Card na aba Configurações
+  const cfgBadge = document.getElementById('configVidalzinhoStatusBadge');
+  const cfgForm = document.getElementById('configVidalzinhoFormLock');
+  const cfgAtivo = document.getElementById('configVidalzinhoAtivoBox');
+  if (cfgForm) cfgForm.classList.toggle('hidden', liberado);
+  if (cfgAtivo) cfgAtivo.classList.toggle('hidden', !liberado);
+  if (cfgBadge) {
+    cfgBadge.textContent = liberado ? 'Ativo nesta sessão' : 'Em Desenvolvimento';
+    cfgBadge.className = liberado
+      ? 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold uppercase tracking-wider'
+      : 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold uppercase tracking-wider';
+  }
+
+  if (lockScreen) lockScreen.classList.toggle('hidden', liberado);
+  if (conteudo) conteudo.classList.toggle('hidden', !liberado);
+  if (btnLive) btnLive.classList.toggle('hidden', !liberado);
+  if (btnVol) btnVol.classList.toggle('hidden', !liberado);
+  if (btnCfg) btnCfg.classList.toggle('hidden', !liberado);
+  if (btnLock) btnLock.classList.toggle('hidden', !liberado);
+  if (btnLiveMini) btnLiveMini.classList.toggle('hidden', !liberado);
+
+  if (!liberado) {
+    // 100% OCULTO da tela principal enquanto não for liberado nas Configurações
+    if (container) container.classList.add('hidden');
+    if (btnFloat) btnFloat.classList.add('hidden');
+    if (painel) painel.classList.add('hidden');
+  } else {
+    if (container) container.classList.remove('hidden');
+    if (btnFloat) {
+      btnFloat.classList.remove('hidden');
+      btnFloat.title = 'Abrir Assistente IA Vidalzinho';
+    }
+    if (ping) ping.classList.remove('hidden');
+    atualizarStatusVidalzinho(vidalzinhoModoLive ? '🔴 Ao Vivo — Ouvindo...' : 'Online', vidalzinhoModoLive ? 'rose' : 'emerald');
+    atualizarBotaoFlutuanteVidalzinho();
+  }
+}
+
+function desbloquearVidalzinhoDev(event, origem = 'panel') {
+  if (event && typeof event.preventDefault === 'function') event.preventDefault();
+  const isConfig = origem === 'config';
+  const input = document.getElementById(isConfig ? 'configVidalzinhoSenhaInput' : 'vidalzinhoDevSenhaInput');
+  const erroEl = document.getElementById(isConfig ? 'configVidalzinhoSenhaErro' : 'vidalzinhoDevSenhaErro');
+  const digitada = String(input ? input.value : '').trim();
+  const esperada = (typeof atob === 'function') ? atob(VIDALZINHO_DEV_PASS_B64) : '01928374';
+
+  if (digitada === esperada) {
+    try { sessionStorage.setItem(VIDALZINHO_DEV_UNLOCK_KEY, '1'); } catch {}
+    if (input) input.value = '';
+    if (erroEl) erroEl.classList.add('hidden');
+    inicializarVidalzinho();
+    aplicarEstadoTravaVidalzinho();
+    if (!isConfig) {
+      const chatInput = document.getElementById('vidalzinhoInput');
+      if (chatInput) setTimeout(() => chatInput.focus(), 60);
+    }
+    if (typeof showToast === 'function') {
+      showToast('Vidalzinho ativado! O assistente já apareceu na tela.', 'success');
+    }
+  } else {
+    if (erroEl) erroEl.classList.remove('hidden');
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+  }
+}
+
+function bloquearVidalzinhoDev() {
+  pararModoLiveVidalzinho();
+  try { sessionStorage.removeItem(VIDALZINHO_DEV_UNLOCK_KEY); } catch {}
+  aplicarEstadoTravaVidalzinho();
+  if (typeof showToast === 'function') {
+    showToast('Vidalzinho ocultado novamente (modo Em Desenvolvimento).', 'info');
+  }
+}
+
+function atualizarBotaoFlutuanteVidalzinho(statusTexto = null, cor = null) {
+  if (!vidalzinhoEstaDesbloqueado()) return;
+  const btnFloat = document.getElementById('btnVidalzinhoFloat');
+  const badgeLive = document.getElementById('vidalzinhoFloatLiveBadge');
+  const substatus = document.getElementById('vidalzinhoFloatSubstatus');
+  const ping = document.getElementById('vidalzinhoFloatPing');
+  const dot = document.getElementById('vidalzinhoFloatDot');
+  const btnLiveMini = document.getElementById('btnVidalzinhoFloatLiveAction');
+
+  if (vidalzinhoModoLive) {
+    if (btnFloat) {
+      btnFloat.className = 'group flex items-center gap-2.5 pl-3 pr-4 py-2.5 rounded-full bg-slate-900/95 hover:bg-slate-800 text-white border border-rose-500/80 shadow-2xl shadow-rose-950/60 backdrop-blur-md transition-all duration-200 hover:scale-105 active:scale-95';
+    }
+    if (badgeLive) badgeLive.classList.remove('hidden');
+    if (ping) ping.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-85';
+    if (dot) dot.className = 'relative inline-flex rounded-full h-3 w-3 bg-rose-500 border-2 border-slate-900';
+    if (substatus) {
+      let textoCurto = 'Ouvindo você...';
+      if (statusTexto) {
+        const limpo = String(statusTexto).replace(/🔴\s*Ao Vivo\s*[—-]\s*/i, '').trim();
+        if (limpo && limpo !== 'Online') textoCurto = limpo;
+      }
+      substatus.className = `text-[10px] font-semibold flex items-center gap-1 ${cor === 'amber' ? 'text-amber-300' : 'text-rose-300'}`;
+      substatus.innerHTML = `<i class="fa-solid fa-waveform-lines text-[9px]"></i> ${escapeHTML(textoCurto)}`;
+    }
+    if (btnLiveMini) {
+      btnLiveMini.title = 'Parar Modo Live';
+      btnLiveMini.className = 'h-11 px-3 rounded-full bg-rose-600 hover:bg-rose-500 text-white border border-rose-400 shadow-2xl shadow-rose-950/60 backdrop-blur-md text-[11px] font-extrabold flex items-center gap-1.5 transition active:scale-95';
+      btnLiveMini.innerHTML = '<i class="fa-solid fa-stop text-[10px]"></i> Parar';
+    }
+  } else {
+    if (btnFloat) {
+      btnFloat.className = 'group flex items-center gap-2.5 pl-3 pr-4 py-2.5 rounded-full bg-slate-900/95 hover:bg-slate-800 text-white border border-amber-500/50 shadow-2xl shadow-slate-950/60 backdrop-blur-md transition-all duration-200 hover:scale-105 active:scale-95';
+    }
+    if (badgeLive) badgeLive.classList.add('hidden');
+    if (ping) ping.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
+    if (dot) dot.className = 'relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-slate-900';
+    if (substatus) {
+      substatus.className = 'text-[10px] font-medium text-emerald-300/90 flex items-center gap-1';
+      substatus.innerHTML = '<i class="fa-solid fa-waveform-lines text-[9px]"></i> Assistente IA';
+    }
+    if (btnLiveMini) {
+      btnLiveMini.title = 'Ativar Modo Live direto (minimizado)';
+      btnLiveMini.className = 'h-11 px-3 rounded-full bg-slate-900/95 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border border-slate-700 hover:border-rose-500/50 shadow-2xl shadow-slate-950/60 backdrop-blur-md text-[11px] font-extrabold flex items-center gap-1.5 transition active:scale-95';
+      btnLiveMini.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span> Live';
+    }
+  }
+}
+
+function atualizarStatusVidalzinho(texto, cor = 'emerald') {
+  const badge = document.getElementById('vidalzinhoStatusBadge');
+  if (badge) {
+    const estilos = {
+      emerald: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+      amber: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+      rose: 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+    };
+    const ponto = {
+      emerald: 'bg-emerald-400',
+      amber: 'bg-amber-400 animate-pulse',
+      rose: 'bg-rose-400 animate-ping'
+    };
+    badge.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border flex-shrink-0 ${estilos[cor] || estilos.emerald}`;
+    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${ponto[cor] || ponto.emerald}"></span> ${escapeHTML(texto)}`;
+  }
+  atualizarBotaoFlutuanteVidalzinho(texto, cor);
+}
+
+function pararVozVidalzinho() {
+  vidalzinhoFalaSeq += 1;
+  try {
+    if (vidalzinhoStreamAbort) {
+      vidalzinhoStreamAbort.abort();
+      vidalzinhoStreamAbort = null;
+    }
+  } catch {}
+  try {
+    if (Array.isArray(vidalzinhoActiveSources) && vidalzinhoActiveSources.length > 0) {
+      for (const src of vidalzinhoActiveSources) {
+        try { src.stop(); } catch {}
+      }
+      vidalzinhoActiveSources = [];
+    }
+  } catch {}
+  try {
+    if (vidalzinhoAudioAtual) {
+      vidalzinhoAudioAtual.pause();
+      vidalzinhoAudioAtual = null;
+    }
+    if (vidalzinhoAudioObjectUrl) {
+      URL.revokeObjectURL(vidalzinhoAudioObjectUrl);
+      vidalzinhoAudioObjectUrl = null;
+    }
+  } catch {}
+  try {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  } catch {}
+}
+
+function limparTextoParaFalaVidalzinho(texto) {
+  return String(texto || '')
+    .replace(/[*_`#]/g, '')
+    .replace(/[•|]/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 650);
+}
+
+function dividirFrasesParaFalaRapida(texto) {
+  const limpo = String(texto || '').trim();
+  if (!limpo) return [];
+  const brutas = limpo.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+  if (brutas.length <= 1) return [limpo];
+  const blocos = [];
+  for (const parte of brutas) {
+    if (blocos.length > 0 && (blocos[blocos.length - 1].length < 18 || blocos.length >= 3)) {
+      blocos[blocos.length - 1] += ' ' + parte;
+    } else {
+      blocos.push(parte);
+    }
+  }
+  return blocos;
+}
+
+function velocidadeParaRateNeural(velocidade) {
+  const v = Number(velocidade) || 1.15;
+  if (v <= 1.02) return '+8%';
+  if (v <= 1.18) return '+18%';
+  if (v <= 1.28) return '+26%';
+  return '+34%';
+}
+
+function aplicarVelocidadeAudioComTom(audio, velocidade) {
+  const vel = Number(velocidade) || 1.15;
+  try { audio.preservesPitch = true; } catch {}
+  try { audio.mozPreservesPitch = true; } catch {}
+  try { audio.webkitPreservesPitch = true; } catch {}
+  try { audio.playbackRate = vel; } catch {}
+}
+
+async function tocarBlobAudioAguardando(blob, velocidade, meuSeq, restaurarStatusPadrao, onAutoplayBlocked = null) {
+  if (!blob || blob.size < 200 || meuSeq !== vidalzinhoFalaSeq) return 'cancelled';
+  const objUrl = URL.createObjectURL(blob);
+  vidalzinhoAudioObjectUrl = objUrl;
+  const audio = new Audio(objUrl);
+  aplicarVelocidadeAudioComTom(audio, velocidade);
+  vidalzinhoAudioAtual = audio;
+  atualizarStatusVidalzinho(vidalzinhoModoLive ? '🔴 Ao Vivo — Falando...' : 'Falando...', 'amber');
+
+  return await new Promise((resolve) => {
+    let finalizado = false;
+    const encerrar = (status) => {
+      if (finalizado) return;
+      finalizado = true;
+      try {
+        if (vidalzinhoAudioAtual === audio) vidalzinhoAudioAtual = null;
+        if (vidalzinhoAudioObjectUrl === objUrl) {
+          URL.revokeObjectURL(objUrl);
+          vidalzinhoAudioObjectUrl = null;
+        }
+      } catch {}
+      resolve(status);
+    };
+    audio.addEventListener('ended', () => encerrar('ok'), { once: true });
+    audio.addEventListener('error', () => encerrar('error'), { once: true });
+    const p = audio.play();
+    if (p && typeof p.then === 'function') {
+      p.catch((err) => {
+        if (err && err.name === 'NotAllowedError' && typeof onAutoplayBlocked === 'function') {
+          try { onAutoplayBlocked(); } catch {}
+          encerrar('blocked');
+          return;
+        }
+        encerrar('error');
+      });
+    }
+  });
+}
+
+async function reproduzirGeminiStreamVidalzinho(texto, voiceName, velocidade, meuSeq, customGeminiKey = '') {
+  const controller = new AbortController();
+  vidalzinhoStreamAbort = controller;
+  const res = await fetch('/vidalzinho-proxy/tts-gemini-stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: texto, voiceName, customGeminiKey: customGeminiKey || undefined }),
+    signal: controller.signal
+  });
+  if (res.status === 429) {
+    throw new Error('GEMINI_QUOTA_EXCEEDED');
+  }
+  if (!res.ok || !res.body) {
+    throw new Error(`Gemini stream HTTP ${res.status}`);
+  }
+
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) {
+    const blob = await res.blob();
+    throw new Error(`AudioContext indisponível (${blob.size})`);
+  }
+  if (!vidalzinhoAudioCtx || vidalzinhoAudioCtx.state === 'closed') {
+    vidalzinhoAudioCtx = new AudioCtx({ sampleRate: 24000 });
+  }
+  if (vidalzinhoAudioCtx.state === 'suspended') {
+    await vidalzinhoAudioCtx.resume();
+  }
+
+  const ctx = vidalzinhoAudioCtx;
+  const reader = res.body.getReader();
+  let leftover = new Uint8Array(0);
+  let nextStartTime = 0;
+  let lastEndTime = 0;
+  let firstChunkPlayed = false;
+
+  while (true) {
+    if (meuSeq !== vidalzinhoFalaSeq) {
+      try { controller.abort(); } catch {}
+      return false;
+    }
+    const { value, done } = await reader.read();
+    if (done) break;
+    if (!value || value.byteLength === 0) continue;
+
+    let combined;
+    if (leftover.byteLength > 0) {
+      combined = new Uint8Array(leftover.byteLength + value.byteLength);
+      combined.set(leftover, 0);
+      combined.set(value, leftover.byteLength);
+    } else {
+      combined = value;
+    }
+
+    const usableLen = combined.byteLength - (combined.byteLength % 2);
+    leftover = usableLen < combined.byteLength ? combined.slice(usableLen) : new Uint8Array(0);
+    if (usableLen < 2) continue;
+
+    const sampleCount = usableLen / 2;
+    const view = new DataView(combined.buffer, combined.byteOffset, usableLen);
+    const floats = new Float32Array(sampleCount);
+    for (let i = 0; i < sampleCount; i++) {
+      floats[i] = view.getInt16(i * 2, true) / 32768;
+    }
+
+    const audioBuf = ctx.createBuffer(1, sampleCount, 24000);
+    audioBuf.copyToChannel(floats, 0);
+    const source = ctx.createBufferSource();
+    source.buffer = audioBuf;
+    source.playbackRate.value = Number(velocidade) || 1.0;
+    source.connect(ctx.destination);
+
+    if (!firstChunkPlayed) {
+      firstChunkPlayed = true;
+      atualizarStatusVidalzinho(vidalzinhoModoLive ? '🔴 Ao Vivo — Falando...' : 'Falando...', 'amber');
+    }
+
+    const startAt = Math.max(ctx.currentTime + 0.02, nextStartTime);
+    source.start(startAt);
+    nextStartTime = startAt + (audioBuf.duration / (Number(velocidade) || 1.0));
+    lastEndTime = nextStartTime;
+    vidalzinhoActiveSources.push(source);
+    source.onended = () => {
+      vidalzinhoActiveSources = vidalzinhoActiveSources.filter(s => s !== source);
+    };
+  }
+
+  if (vidalzinhoStreamAbort === controller) vidalzinhoStreamAbort = null;
+  if (!firstChunkPlayed) return false;
+  const waitMs = Math.max(0, (lastEndTime - ctx.currentTime) * 1000) + 80;
+  await new Promise(resolve => setTimeout(resolve, waitMs));
+  return meuSeq === vidalzinhoFalaSeq;
+}
+
+async function falarComoVidalzinho(texto, mp3Opcional = null, forcarFala = false, onDone = null, onAutoplayBlocked = null) {
+  const cfg = obterConfigVidalzinho();
+  let falaConcluida = false;
+  const concluirFala = () => {
+    if (falaConcluida) return;
+    falaConcluida = true;
+    if (typeof onDone === 'function') {
+      try { onDone(); } catch {}
+    }
+  };
+  const restaurarStatusPadrao = () => {
+    if (vidalzinhoModoLive) {
+      atualizarStatusVidalzinho('🔴 Ao Vivo — Ouvindo...', 'rose');
+    } else {
+      atualizarStatusVidalzinho('Online', 'emerald');
+    }
+  };
+
+  if (!forcarFala && !cfg.falarRespostas && !vidalzinhoModoLive) {
+    concluirFala();
+    return;
+  }
+
+  pararVozVidalzinho();
+  const meuSeq = vidalzinhoFalaSeq;
+  const textoLimpo = limparTextoParaFalaVidalzinho(texto);
+  const velocidade = Number(cfg.velocidadeVoz) || 1.15;
+  const modoVoz = cfg.modoVoz || 'neural:pt-BR-AntonioNeural';
+  const isLocalProxyHost = (typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'));
+
+  // 1. MP3 opcional (somente quando realmente fornecido, ex.: Adrian / Fish Audio)
+  if (mp3Opcional && modoVoz === 'fish:estudio') {
+    const tocouMp3 = await new Promise((resolve) => {
+      try {
+        const audio = new Audio(mp3Opcional);
+        audio.preload = 'auto';
+        audio.volume = 1.0;
+        aplicarVelocidadeAudioComTom(audio, velocidade);
+        let iniciado = false;
+        const finalizarInicio = (ok) => {
+          if (iniciado) return;
+          iniciado = true;
+          resolve(ok);
+        };
+        const aoTerminarAudio = () => {
+          restaurarStatusPadrao();
+          concluirFala();
+        };
+        audio.addEventListener('error', () => {
+          if (!iniciado) finalizarInicio(false);
+          else aoTerminarAudio();
+        }, { once: true });
+        audio.addEventListener('ended', aoTerminarAudio, { once: true });
+        audio.addEventListener('canplay', () => {
+          if (iniciado || meuSeq !== vidalzinhoFalaSeq) return;
+          vidalzinhoAudioAtual = audio;
+          atualizarStatusVidalzinho(vidalzinhoModoLive ? '🔴 Ao Vivo — Falando...' : 'Falando...', 'amber');
+          const p = audio.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => finalizarInicio(true)).catch((err) => {
+              if (err && err.name === 'NotAllowedError' && typeof onAutoplayBlocked === 'function') {
+                try { onAutoplayBlocked(); } catch {}
+                finalizarInicio(true);
+                return;
+              }
+              finalizarInicio(false);
+            });
+          } else {
+            finalizarInicio(true);
+          }
+        }, { once: true });
+        audio.load();
+      } catch {
+        resolve(false);
+      }
+    });
+    if (tocouMp3) return;
+  }
+
+  if (!textoLimpo) {
+    restaurarStatusPadrao();
+    concluirFala();
+    return;
+  }
+
+  // 2. Navegador Offline (SOMENTE quando o usuário escolher explicitamente "instantaneo")
+  if (modoVoz === 'instantaneo') {
+    atualizarStatusVidalzinho(vidalzinhoModoLive ? '🔴 Ao Vivo — Falando...' : 'Falando...', 'amber');
+    falarTextoComVozNavegador(textoLimpo, () => {
+      restaurarStatusPadrao();
+      concluirFala();
+    });
+    return;
+  }
+
+  const frases = dividirFrasesParaFalaRapida(textoLimpo);
+
+  // 3. Vozes Neural PT-BR (TRAVA DE VOZ FIXA + pré-busca paralela por frases + velocidade nativa neural)
+  if (modoVoz.startsWith('neural:') && isLocalProxyHost) {
+    const voiceName = modoVoz.slice('neural:'.length) || 'pt-BR-AntonioNeural';
+    const neuralRate = velocidadeParaRateNeural(velocidade);
+    atualizarStatusVidalzinho(vidalzinhoModoLive ? '🔴 Ao Vivo — Gerando voz...' : 'Gerando voz...', 'amber');
+
+    const buscarFraseNeural = async (frase) => {
+      for (let tent = 0; tent < 2; tent++) {
+        if (meuSeq !== vidalzinhoFalaSeq) return null;
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 16000);
+          try {
+            const res = await fetch('/vidalzinho-proxy/tts-neural', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text: frase, voice: voiceName, rate: neuralRate }),
+              signal: controller.signal
+            });
+            if (res.ok) {
+              const blob = await res.blob();
+              if (blob && blob.size > 500) return blob;
+            }
+          } finally {
+            clearTimeout(timer);
+          }
+        } catch {}
+        await new Promise(r => setTimeout(r, 150));
+      }
+      return null;
+    };
+
+    const promises = frases.map(f => buscarFraseNeural(f));
+    let tocouAlgum = false;
+    for (const p of promises) {
+      if (meuSeq !== vidalzinhoFalaSeq) break;
+      const blob = await p;
+      if (blob && meuSeq === vidalzinhoFalaSeq) {
+        tocouAlgum = true;
+        // Velocidade já aplicada pela própria rede neural -> playbackRate 1.0 natural!
+        const st = await tocarBlobAudioAguardando(blob, 1.0, meuSeq, restaurarStatusPadrao, onAutoplayBlocked);
+        if (st === 'blocked' || st === 'cancelled') break;
+      }
+    }
+    if (!tocouAlgum && meuSeq === vidalzinhoFalaSeq && typeof showToast === 'function') {
+      showToast('Áudio neural temporariamente indisponível. A voz do navegador foi bloqueada para não trocar sua voz.', 'warning');
+    }
+    if (meuSeq === vidalzinhoFalaSeq) {
+      restaurarStatusPadrao();
+      concluirFala();
+    }
+    return;
+  }
+
+  // 4. Vozes Gemini 3.8/3.1 (TRAVA DE VOZ FIXA + streaming PCM16 sub-segundo OU pipelining com preservesPitch; funciona local e publicado!)
+  if (modoVoz.startsWith('gemini:') && (isLocalProxyHost || cfg.geminiKey)) {
+    const voiceName = modoVoz.slice('gemini:'.length) || 'Charon';
+    atualizarStatusVidalzinho(vidalzinhoModoLive ? `🔴 Ao Vivo — Gerando (${voiceName})...` : `Gerando voz (${voiceName})...`, 'amber');
+    try {
+      if (isLocalProxyHost && velocidade <= 1.08) {
+        await reproduzirGeminiStreamVidalzinho(textoLimpo, voiceName, velocidade, meuSeq, cfg.geminiKey);
+        if (meuSeq === vidalzinhoFalaSeq) {
+          restaurarStatusPadrao();
+          concluirFala();
+        }
+        return;
+      }
+
+      // Velocidade > 1.08 ou modo publicado com chave Gemini do navegador: pré-busca paralela + preservesPitch=true
+      const promises = frases.map(async (frase) => {
+        if (meuSeq !== vidalzinhoFalaSeq) return null;
+        if (isLocalProxyHost) {
+          const res = await fetch('/vidalzinho-proxy/tts-gemini', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: frase, voiceName, customGeminiKey: cfg.geminiKey || undefined })
+          });
+          if (res.status === 429) throw new Error('GEMINI_QUOTA_EXCEEDED');
+          if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+          return await res.blob();
+        }
+        // Modo publicado (sem proxy local): chama Gemini 3.8 TTS direto com a chave salva no navegador
+        const modelosPub = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview'];
+        let saw429 = 0;
+        for (const mod of modelosPub) {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${mod}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`;
+          const r = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: frase }] }],
+              generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } }
+            })
+          });
+          if (r.status === 429) { saw429 += 1; continue; }
+          if (!r.ok) continue;
+          const j = await r.json();
+          const b64 = j?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+          if (!b64) continue;
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return new Blob([bytes], { type: 'audio/wav' });
+        }
+        if (saw429 === modelosPub.length) throw new Error('GEMINI_QUOTA_EXCEEDED');
+        throw new Error('Gemini TTS publicado indisponível');
+      });
+
+      for (const p of promises) {
+        if (meuSeq !== vidalzinhoFalaSeq) break;
+        const blob = await p;
+        if (blob && meuSeq === vidalzinhoFalaSeq) {
+          const st = await tocarBlobAudioAguardando(blob, velocidade, meuSeq, restaurarStatusPadrao, onAutoplayBlocked);
+          if (st === 'blocked' || st === 'cancelled') break;
+        }
+      }
+      if (meuSeq === vidalzinhoFalaSeq) {
+        restaurarStatusPadrao();
+        concluirFala();
+      }
+      return;
+    } catch (err) {
+      if (err && err.message === 'GEMINI_QUOTA_EXCEEDED') {
+        if (!vidalzinhoQuotaToastExibido && typeof showToast === 'function') {
+          vidalzinhoQuotaToastExibido = true;
+          showToast('Cota diária gratuita do Gemini TTS atingida hoje. Mude para Antônio (Neural Ilimitada) na engrenagem do Vidalzinho.', 'warning');
+        }
+      } else {
+        console.warn('Gemini TTS falhou (voz mantida fixa, sem cair para voz do Google):', err);
+      }
+      if (meuSeq === vidalzinhoFalaSeq) {
+        restaurarStatusPadrao();
+        concluirFala();
+      }
+      return;
+    }
+  }
+
+  // 5. Fish Audio Estúdio (Adrian) — TRAVA DE VOZ FIXA (sem cair para Antônio nem voz do Google!)
+  if (modoVoz === 'fish:estudio') {
+    atualizarStatusVidalzinho(vidalzinhoModoLive ? '🔴 Ao Vivo — Gerando Fish Audio...' : 'Gerando voz Fish Audio...', 'amber');
+    const buscarFraseFish = async (frase) => {
+      if (meuSeq !== vidalzinhoFalaSeq) return null;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 35000);
+      try {
+        if (isLocalProxyHost) {
+          const res = await fetch('/vidalzinho-proxy/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text: frase,
+              voiceId: cfg.fishVoice || VIDALZINHO_DEFAULT_FISH_VOICE,
+              customFishKey: cfg.fishKey || undefined,
+              noTimeout: true
+            }),
+            signal: controller.signal
+          });
+          if (res.ok) {
+            const blob = await res.blob();
+            if (blob && blob.size > 500) return blob;
+          }
+        } else if (cfg.fishKey) {
+          const res = await fetch('https://api.fish.audio/v1/tts', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${cfg.fishKey}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              text: frase,
+              model: 's3-pro-free',
+              reference_id: cfg.fishVoice || VIDALZINHO_DEFAULT_FISH_VOICE,
+              format: 'mp3',
+              latency: 'balanced'
+            }),
+            signal: controller.signal
+          });
+          if (res.ok) {
+            const blob = await res.blob();
+            if (blob && blob.size > 500) return blob;
+          }
+        }
+      } catch (e) {
+        console.warn('Fish Audio indisponível (mantendo voz fixa sem cair para Google):', e);
+      } finally {
+        clearTimeout(timer);
+      }
+      return null;
+    };
+
+    const promises = frases.map(f => buscarFraseFish(f));
+    let tocouFish = false;
+    for (const p of promises) {
+      if (meuSeq !== vidalzinhoFalaSeq) break;
+      const blob = await p;
+      if (blob && meuSeq === vidalzinhoFalaSeq) {
+        tocouFish = true;
+        const st = await tocarBlobAudioAguardando(blob, velocidade, meuSeq, restaurarStatusPadrao, onAutoplayBlocked);
+        if (st === 'blocked' || st === 'cancelled') break;
+      }
+    }
+    if (!tocouFish && meuSeq === vidalzinhoFalaSeq && typeof showToast === 'function') {
+      showToast('Fish Audio (plano grátis) demorou demais. Troque para Antônio (Neural) ou Gemini na engrenagem para falar em ~1s.', 'warning');
+    }
+    if (meuSeq === vidalzinhoFalaSeq) {
+      restaurarStatusPadrao();
+      concluirFala();
+    }
+    return;
+  }
+
+  // Sem host local e sem chave externa: conclui limpamente sem trocar voz silenciosamente
+  if (meuSeq === vidalzinhoFalaSeq) {
+    restaurarStatusPadrao();
+    concluirFala();
+  }
+}
+
+const VIDALZINHO_TOOLS = [
+  {
+    type: 'function',
+    function: {
+      name: 'buscar_colaborador',
+      description: 'Busca colaborador alojado no canteiro ou em Casas na Cidade por nome, sobrenome (aceita erros de grafia/fonética como Thiago/Tiago) ou matrícula.',
+      parameters: {
+        type: 'object',
+        properties: {
+          consulta: { type: 'string', description: 'Nome, sobrenome ou matrícula do colaborador (ex.: "Thiago Vidal", "Eullon", "Vidal", "1234").' }
+        },
+        required: ['consulta']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'consultar_quarto',
+      description: 'Consulta vagas livres, camas disponíveis, ocupantes e alertas de manutenção de um quarto específico.',
+      parameters: {
+        type: 'object',
+        properties: {
+          numero_quarto: { type: 'string', description: 'Número ou identificador do quarto (ex.: "172", "203", "01").' },
+          bloco: { type: 'string', description: 'Nome opcional do bloco/contêiner para desambiguar.' }
+        },
+        required: ['numero_quarto']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'listar_vagas_livres',
+      description: 'Lista quantas vagas livres existem no canteiro, por bloco ou em Casas na Cidade, e os principais quartos disponíveis.',
+      parameters: {
+        type: 'object',
+        properties: {
+          bloco_ou_casa: { type: 'string', description: 'Nome opcional de um bloco, contêiner ou casa.' },
+          limite: { type: 'number', description: 'Quantidade máxima de quartos a listar (padrão 8).' }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'mover_colaborador_quarto',
+      description: 'Move/realoca um colaborador alojado para outro quarto/cama livre no sistema real. Use SOMENTE quando o usuário pedir explicitamente para mover, mudar, transferir ou colocar o funcionário no quarto.',
+      parameters: {
+        type: 'object',
+        properties: {
+          colaborador: { type: 'string', description: 'Nome, sobrenome, ID do colaborador ou "ele"/"ela" para usar o último colaborador consultado.' },
+          quarto_destino: { type: 'string', description: 'Número do quarto de destino (ex.: "172") ou "esse"/"la" para usar o último quarto consultado.' },
+          bloco_destino: { type: 'string', description: 'Bloco opcional para desambiguar quartos com mesmo número.' },
+          cama_destino: { type: 'number', description: 'Número opcional da cama desejada.' },
+          motivo: { type: 'string', description: 'Motivo da movimentação.' }
+        },
+        required: ['colaborador', 'quarto_destino']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'analisar_sistema_ou_bloco',
+      description: 'Fornece análise em tempo real de qualquer setor: geral, blocos, empresas, casas_cidade, chamados, manutencao, estoque ou tela_atual.',
+      parameters: {
+        type: 'object',
+        properties: {
+          foco: { type: 'string', description: 'Setor a analisar: geral, blocos, empresas, casas_cidade, chamados, manutencao, estoque ou tela_atual.' },
+          bloco: { type: 'string', description: 'Nome opcional de um bloco específico.' }
+        },
+        required: ['foco']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'ler_bloco_notas',
+      description: 'Lê todas as anotações e pendências salvas no Bloco de Notas da barra lateral e do plugin de notas por projeto.',
+      parameters: {
+        type: 'object',
+        properties: {
+          projeto: { type: 'string', description: 'Filtro opcional de aba/projeto.' }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'escrever_bloco_notas',
+      description: 'Adiciona, conclui ou exclui uma anotação/pendência no Bloco de Notas da barra lateral (e sincroniza com o plugin local quando disponível).',
+      parameters: {
+        type: 'object',
+        properties: {
+          acao: { type: 'string', enum: ['adicionar', 'concluir', 'excluir'], description: 'Operação a realizar na nota.' },
+          texto: { type: 'string', description: 'Texto da anotação ou trecho para concluir/excluir.' },
+          aba_projeto: { type: 'string', description: 'Aba/projeto opcional (padrão: Prefeitura de Canteiro).' }
+        },
+        required: ['acao', 'texto']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'navegar_tela',
+      description: 'Abre uma aba do sistema ou exibe o modal de detalhes de um quarto na tela do usuário.',
+      parameters: {
+        type: 'object',
+        properties: {
+          aba: { type: 'string', description: 'ID da aba: dashboard, blocos, alojados, moveis, casas_cidade, chamados, ronda, maquina_gelo, estoque, relatorios, auditoria, usuarios.' },
+          abrir_quarto_numero: { type: 'string', description: 'Número opcional de quarto para abrir detalhes na tela.' },
+          bloco: { type: 'string', description: 'Bloco opcional para desambiguar o quarto.' }
+        }
+      }
+    }
+  }
+];
+
+function coletarMetricasVidalzinho() {
+  const db = (window.StaticApiEngine && window.StaticApiEngine.dbState) ? window.StaticApiEngine.dbState : {};
+  const geral = db.geral || {};
+  const quartos = Array.isArray(db.quartos) ? db.quartos : [];
+  const blocos = Array.isArray(db.blocos) ? db.blocos : [];
+  const alojados = Array.isArray(db.alojados) ? db.alojados : [];
+
+  const chamadosFonte = (typeof listaChamados !== 'undefined' && Array.isArray(listaChamados))
+    ? listaChamados
+    : (Array.isArray(window.globalChamados) ? window.globalChamados : []);
+
+  const chamadosAbertosLista = chamadosFonte.filter(c => {
+    const st = normalizarTextoVidalzinho(c && c.status);
+    return st !== 'concluido' && st !== 'resolvido' && st !== 'cancelado' && st !== 'fechado';
+  });
+
+  const badgeAlertasEl = document.getElementById('badgeAlertasNav');
+  const alertasDom = (badgeAlertasEl && !badgeAlertasEl.classList.contains('hidden'))
+    ? (parseInt(badgeAlertasEl.textContent, 10) || 0)
+    : 0;
+  const alertasManutencao = Number(geral.total_alertas_manutencao ?? alertasDom) || 0;
+
+  const badgeUsersEl = document.getElementById('headerBadgeUsuariosPendentes');
+  const usuariosPendentes = (badgeUsersEl && !badgeUsersEl.classList.contains('hidden'))
+    ? (parseInt(badgeUsersEl.textContent, 10) || 0)
+    : 0;
+
+  const ocupadas = Number(geral.ocupadas) || alojados.filter(a => a && a.status === 'ativo').length;
+  const disponiveis = Number(geral.disponiveis) || quartos
+    .filter(q => q && q.ativo !== false && q.status !== 'desativado')
+    .reduce((acc, q) => acc + (Number(q.vagas_livres) || 0), 0);
+  const totalVagas = Number(geral.total_vagas) || (ocupadas + disponiveis);
+  const taxaOcupacao = geral.taxa_ocupacao !== undefined
+    ? Number(geral.taxa_ocupacao)
+    : (totalVagas > 0 ? Number(((ocupadas / totalVagas) * 100).toFixed(1)) : 0);
+
+  return {
+    geral,
+    quartos,
+    blocos,
+    alojados,
+    ocupadas,
+    disponiveis,
+    totalVagas,
+    taxaOcupacao,
+    alertasManutencao,
+    chamadosAbertosLista,
+    chamadosAbertos: chamadosAbertosLista.length,
+    usuariosPendentes
+  };
+}
+
+function obterResumoQuartoEstruturadoVidalzinho(q) {
+  const vagas = Array.isArray(q.vagas) ? q.vagas : [];
+  const camasLivres = vagas
+    .filter(v => v && v.status === 'livre' && !v.alojado_id)
+    .map(v => Number(v.numero_cama))
+    .filter(n => !isNaN(n))
+    .sort((a, b) => a - b);
+  const ocupantes = vagas
+    .filter(v => v && v.status === 'ocupada' && (v.nome_completo || (v.alojado && v.alojado.nome_completo)))
+    .map(v => ({
+      id: v.alojado_id || (v.alojado && v.alojado.id) || null,
+      cama: Number(v.numero_cama) || '-',
+      nome: v.nome_completo || (v.alojado && v.alojado.nome_completo),
+      empresa: v.empresa_nome || (v.alojado && v.alojado.empresa_nome) || '',
+      funcao: v.funcao || (v.alojado && v.alojado.funcao) || ''
+    }));
+  const totalCamas = Number(q.total_camas || q.capacidade || vagas.length || 4);
+  const vagasLivres = camasLivres.length > 0 ? camasLivres.length : Math.max(0, Number(q.vagas_livres) || (totalCamas - ocupantes.length));
+  return {
+    id: Number(q.id),
+    bloco_nome: q.bloco_nome || 'Alojamento',
+    numero: String(q.numero),
+    status_quarto: (q.ativo === false || q.status === 'desativado') ? 'desativado' : 'ativo',
+    capacidade: totalCamas,
+    vagas_ocupadas: ocupantes.length,
+    vagas_livres: vagasLivres,
+    camas_livres: camasLivres,
+    ocupantes,
+    itens_alerta: Number(q.itens_alerta) || 0
+  };
+}
+
+function obterContextoTelaAtualVidalzinho() {
+  const d = coletarMetricasVidalzinho();
+  const casas = (typeof listaCasasCidade !== 'undefined' && Array.isArray(listaCasasCidade)) ? listaCasasCidade : [];
+  let casasCamas = 0;
+  let casasOcup = 0;
+  for (const c of casas) {
+    for (const com of (c.comodos || [])) {
+      if (com && com.tipo === 'quarto') {
+        casasCamas += Number(com.capacidade_camas || 0);
+        casasOcup += (com.camas || []).filter(cm => cm && cm.morador && cm.morador.nome).length;
+      }
+    }
+  }
+  const notasPendentes = (typeof carregarNotasSidebar === 'function')
+    ? carregarNotasSidebar().filter(n => !n.concluida).length
+    : 0;
+
+  const linhas = [
+    `Usuário logado: ${typeof currentUserName !== 'undefined' ? currentUserName : 'Prefeito'}`,
+    `Aba ativa na tela: ${typeof activeTab !== 'undefined' ? activeTab : 'dashboard'}`,
+    `Canteiro: ${d.ocupadas} ocupadas / ${d.disponiveis} livres (${d.totalVagas} camas, ${d.taxaOcupacao}%)`,
+    `Casas na Cidade: ${casas.length} casas, ${casasOcup} moradores / ${Math.max(0, casasCamas - casasOcup)} vagas livres`,
+    `Pendências: ${d.chamadosAbertos} chamados QR abertos, ${d.alertasManutencao} alertas de manutenção, ${d.usuariosPendentes} usuários aguardando aprovação, ${notasPendentes} notas pendentes na sidebar.`
+  ];
+
+  const modalQuartoEl = document.getElementById('modalQuartoDetalhes');
+  if (modalQuartoEl && !modalQuartoEl.classList.contains('hidden') && typeof quartoSelecionadoId !== 'undefined' && quartoSelecionadoId) {
+    const qAberto = d.quartos.find(q => Number(q.id) === Number(quartoSelecionadoId));
+    if (qAberto) {
+      const rq = obterResumoQuartoEstruturadoVidalzinho(qAberto);
+      linhas.push(`QUARTO ABERTO AGORA NA TELA: ${rq.bloco_nome} - Quarto ${rq.numero} (${rq.vagas_ocupadas}/${rq.capacidade}, ${rq.vagas_livres} livre(s), alertas: ${rq.itens_alerta}). Ocupantes: ${rq.ocupantes.map(o => `Cama ${o.cama}: ${o.nome}`).join('; ') || 'Vazio'}.`);
+    }
+  }
+
+  const modalCasaEl = document.getElementById('modalCasaDetalhes');
+  if (modalCasaEl && !modalCasaEl.classList.contains('hidden') && typeof casaSelecionadaId !== 'undefined' && casaSelecionadaId) {
+    const cAberta = casas.find(c => String(c.id) === String(casaSelecionadaId));
+    if (cAberta) {
+      linhas.push(`CASA NA CIDADE ABERTA AGORA NA TELA: ${cAberta.nome}${cAberta.endereco ? ` (${cAberta.endereco})` : ''}.`);
+    }
+  }
+
+  if (vidalzinhoMemoria.ultimoColaborador) {
+    const uc = vidalzinhoMemoria.ultimoColaborador;
+    linhas.push(`Último colaborador citado nesta conversa: ${uc.nome_completo} (ID ${uc.id}, ${uc.bloco_nome}, Quarto ${uc.quarto_numero}, Cama ${uc.numero_cama}).`);
+  }
+  if (vidalzinhoMemoria.ultimoQuarto) {
+    const uq = vidalzinhoMemoria.ultimoQuarto;
+    linhas.push(`Último quarto citado nesta conversa: ${uq.bloco_nome} - Quarto ${uq.numero} (ID ${uq.id}).`);
+  }
+
+  return linhas.join('\n');
+}
+
+function adicionarAcaoUnicaVidalzinho(lista, acao) {
+  if (!Array.isArray(lista) || !acao || !acao.label) return;
+  if (lista.some(item => item.label === acao.label)) return;
+  if (lista.length < 4) lista.push(acao);
+}
+
+async function executarFerramentaVidalzinho(nome, rawArgs = {}, acoesAcumuladas = []) {
+  const args = (rawArgs && typeof rawArgs === 'object') ? rawArgs : {};
+  const d = coletarMetricasVidalzinho();
+  const isLocalProxyHost = (typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'));
+
+  if (nome === 'buscar_colaborador') {
+    const consulta = String(args.consulta || '').trim();
+    const matches = buscarColaboradoresInteligente(consulta);
+    if (matches.length === 0) {
+      return { ok: false, encontrados: [], mensagem: `Nenhum colaborador encontrado para "${consulta}".` };
+    }
+    const top = matches.slice(0, 6).map(m => ({
+      id: m.id,
+      nome_completo: m.nome_completo,
+      matricula: m.matricula,
+      empresa_nome: m.empresa_nome,
+      funcao: m.funcao,
+      local: m.bloco_nome,
+      quarto_numero: m.quarto_numero,
+      numero_cama: m.numero_cama,
+      tipo_local: m.tipo_local,
+      score: m.score
+    }));
+    const primeiro = matches[0];
+    if (matches.length === 1 || !matches[1] || primeiro.score >= matches[1].score + 15) {
+      vidalzinhoMemoria.ultimoColaborador = {
+        id: primeiro.id,
+        nome_completo: primeiro.nome_completo,
+        bloco_nome: primeiro.bloco_nome,
+        quarto_numero: primeiro.quarto_numero,
+        numero_cama: primeiro.numero_cama,
+        tipo_local: primeiro.tipo_local
+      };
+      if (primeiro.quarto_id) {
+        vidalzinhoMemoria.ultimoQuarto = {
+          id: primeiro.quarto_id,
+          numero: primeiro.quarto_numero,
+          bloco_nome: primeiro.bloco_nome
+        };
+      }
+    }
+    for (const m of matches.slice(0, 2)) {
+      if (m.tipo_local === 'casa_cidade' && m.casa_id) {
+        adicionarAcaoUnicaVidalzinho(acoesAcumuladas, {
+          label: `Abrir ${m.bloco_nome}`,
+          onclick: `abrirModalCasaDetalhes('${escapeHTML(String(m.casa_id))}')`
+        });
+      } else if (m.quarto_id) {
+        adicionarAcaoUnicaVidalzinho(acoesAcumuladas, {
+          label: `Abrir Quarto ${m.quarto_numero}`,
+          onclick: `abrirModalQuartoDetalhes(${Number(m.quarto_id)})`
+        });
+      }
+    }
+    return { ok: true, total: matches.length, encontrados: top };
+  }
+
+  if (nome === 'consultar_quarto') {
+    const numAlvo = normalizarNumeroQuartoVidalzinho(args.numero_quarto);
+    const blocoFiltro = normalizarTextoVidalzinho(args.bloco || '');
+    let encontrados = d.quartos.filter(q => normalizarNumeroQuartoVidalzinho(q.numero) === numAlvo);
+    if (blocoFiltro && encontrados.length > 1) {
+      const filtrados = encontrados.filter(q => normalizarTextoVidalzinho(q.bloco_nome).includes(blocoFiltro));
+      if (filtrados.length > 0) encontrados = filtrados;
+    }
+
+    if (encontrados.length === 0) {
+      // Tenta localizar em Casas na Cidade se não achou nos blocos do canteiro
+      const casas = (typeof listaCasasCidade !== 'undefined' && Array.isArray(listaCasasCidade)) ? listaCasasCidade : [];
+      const casasMatch = [];
+      for (const c of casas) {
+        for (const com of (c.comodos || [])) {
+          if (com && com.tipo === 'quarto' && normalizarTextoVidalzinho(com.nome).includes(numAlvo)) {
+            const ocup = (com.camas || []).filter(cm => cm && cm.morador && cm.morador.nome).map((cm, idx) => ({
+              cama: cm.numero || (idx + 1),
+              nome: cm.morador.nome
+            }));
+            const cap = Number(com.capacidade_camas || (com.camas || []).length || 0);
+            casasMatch.push({
+              casa_id: c.id,
+              bloco_nome: c.nome,
+              quarto: com.nome,
+              capacidade: cap,
+              vagas_ocupadas: ocup.length,
+              vagas_livres: Math.max(0, cap - ocup.length),
+              ocupantes: ocup
+            });
+          }
+        }
+      }
+      if (casasMatch.length > 0) {
+        return { ok: true, tipo: 'casa_cidade', quartos: casasMatch };
+      }
+      return { ok: false, mensagem: `Quarto ${args.numero_quarto} não encontrado no cadastro.` };
+    }
+
+    const resQuartos = encontrados.map(obterResumoQuartoEstruturadoVidalzinho);
+    const prim = resQuartos[0];
+    vidalzinhoMemoria.ultimoQuarto = {
+      id: prim.id,
+      numero: prim.numero,
+      bloco_nome: prim.bloco_nome
+    };
+    resQuartos.slice(0, 3).forEach(rq => {
+      adicionarAcaoUnicaVidalzinho(acoesAcumuladas, {
+        label: `Abrir Quarto ${rq.numero}${resQuartos.length > 1 ? ` (${rq.bloco_nome})` : ''}`,
+        onclick: `abrirModalQuartoDetalhes(${Number(rq.id)})`
+      });
+    });
+    return { ok: true, quartos: resQuartos };
+  }
+
+  if (nome === 'listar_vagas_livres') {
+    const limite = Math.min(20, Math.max(1, Number(args.limite) || 8));
+    const filtro = normalizarTextoVidalzinho(args.bloco_ou_casa || '');
+    const quartosAtivos = d.quartos.filter(q => q && q.ativo !== false && q.status !== 'desativado');
+
+    let resumoBlocos = d.blocos.map(b => {
+      const qs = quartosAtivos.filter(q => Number(q.bloco_id) === Number(b.id) || normalizarTextoVidalzinho(q.bloco_nome) === normalizarTextoVidalzinho(b.nome));
+      const livres = qs.reduce((s, q) => s + (Number(q.vagas_livres) || 0), 0);
+      return { bloco: b.nome, vagas_livres: livres, quartos_com_vaga: qs.filter(q => (Number(q.vagas_livres) || 0) > 0).length };
+    });
+
+    let quartosComVaga = quartosAtivos.filter(q => (Number(q.vagas_livres) || 0) > 0);
+    if (filtro) {
+      resumoBlocos = resumoBlocos.filter(b => normalizarTextoVidalzinho(b.bloco).includes(filtro));
+      quartosComVaga = quartosComVaga.filter(q => normalizarTextoVidalzinho(q.bloco_nome).includes(filtro));
+    }
+    quartosComVaga.sort((a, b) => (Number(b.vagas_livres) || 0) - (Number(a.vagas_livres) || 0));
+
+    quartosComVaga.slice(0, 3).forEach(q => {
+      adicionarAcaoUnicaVidalzinho(acoesAcumuladas, {
+        label: `Abrir Quarto ${q.numero}`,
+        onclick: `abrirModalQuartoDetalhes(${Number(q.id)})`
+      });
+    });
+
+    const casas = (typeof listaCasasCidade !== 'undefined' && Array.isArray(listaCasasCidade)) ? listaCasasCidade : [];
+    const resumoCasas = casas.map(c => {
+      let cap = 0;
+      let ocup = 0;
+      for (const com of (c.comodos || [])) {
+        if (com && com.tipo === 'quarto') {
+          cap += Number(com.capacidade_camas || 0);
+          ocup += (com.camas || []).filter(cm => cm && cm.morador && cm.morador.nome).length;
+        }
+      }
+      return { casa: c.nome, vagas_livres: Math.max(0, cap - ocup), capacidade: cap };
+    });
+
+    return {
+      ok: true,
+      total_vagas_livres_canteiro: d.disponiveis,
+      total_camas_canteiro: d.totalVagas,
+      taxa_ocupacao: d.taxaOcupacao,
+      blocos: resumoBlocos,
+      casas_cidade: filtro ? resumoCasas.filter(c => normalizarTextoVidalzinho(c.casa).includes(filtro)) : resumoCasas,
+      quartos_disponiveis: quartosComVaga.slice(0, limite).map(q => ({
+        id: q.id,
+        bloco: q.bloco_nome,
+        quarto: String(q.numero),
+        vagas_livres: Number(q.vagas_livres) || 0,
+        ocupacao: `${q.vagas_ocupadas || 0}/${q.total_camas || q.capacidade || 4}`
+      }))
+    };
+  }
+
+  if (nome === 'mover_colaborador_quarto') {
+    const temPermissao = (typeof window.PrefeituraAuth !== 'undefined' && window.PrefeituraAuth.getPerfilAtual && window.PrefeituraAuth.getPerfilAtual())
+      ? window.PrefeituraAuth.canEditTab('alojados')
+      : (typeof currentUserRole === 'undefined' || currentUserRole === 'prefeito');
+    if (!temPermissao) {
+      return { ok: false, erro: 'Seu perfil não possui permissão de edição no módulo de Alojados.' };
+    }
+
+    const colabArg = normalizarTextoVidalzinho(args.colaborador || '');
+    let alojado = null;
+    const ehPronomeColab = !colabArg || /^(ele|ela|esse|essa|este|esta|mesmo|o mesmo|a mesma|esse funcionario|essa funcionaria|esse colaborador|tal funcionario)$/.test(colabArg);
+
+    if (ehPronomeColab && vidalzinhoMemoria.ultimoColaborador && vidalzinhoMemoria.ultimoColaborador.tipo_local === 'alojamento') {
+      alojado = d.alojados.find(a => Number(a.id) === Number(vidalzinhoMemoria.ultimoColaborador.id));
+    } else if (/^\d+$/.test(colabArg)) {
+      alojado = d.alojados.find(a => Number(a.id) === Number(colabArg) && a.status === 'ativo');
+    }
+
+    if (!alojado) {
+      const matches = buscarColaboradoresInteligente(args.colaborador || '', { apenasCanteiro: true });
+      if (matches.length === 0) {
+        return { ok: false, erro: `Colaborador "${args.colaborador}" não encontrado nos alojamentos do canteiro.` };
+      }
+      if (matches.length > 1 && matches[0].score < matches[1].score + 25) {
+        return {
+          ok: false,
+          ambiguo: true,
+          mensagem: 'Encontrei mais de um colaborador parecido. Peça ao usuário para confirmar o sobrenome.',
+          opcoes: matches.slice(0, 3).map(m => ({ id: m.id, nome: m.nome_completo, bloco: m.bloco_nome, quarto: m.quarto_numero }))
+        };
+      }
+      alojado = d.alojados.find(a => Number(a.id) === Number(matches[0].id)) || matches[0].raw;
+    }
+
+    if (!alojado || !alojado.id) {
+      return { ok: false, erro: 'Não foi possível localizar o registro do colaborador para realocação.' };
+    }
+
+    const quartoArgRaw = normalizarTextoVidalzinho(args.quarto_destino || '');
+    const ehPronomeQuarto = !quartoArgRaw || /^(la|esse|esse quarto|nele|neste|ai)$/.test(quartoArgRaw);
+    const numDestino = ehPronomeQuarto && vidalzinhoMemoria.ultimoQuarto
+      ? normalizarNumeroQuartoVidalzinho(vidalzinhoMemoria.ultimoQuarto.numero)
+      : normalizarNumeroQuartoVidalzinho(args.quarto_destino);
+    const blocoDestino = normalizarTextoVidalzinho(
+      args.bloco_destino || (ehPronomeQuarto && vidalzinhoMemoria.ultimoQuarto ? vidalzinhoMemoria.ultimoQuarto.bloco_nome : '')
+    );
+
+    let candidatosQuarto = d.quartos.filter(q =>
+      q && q.ativo !== false && q.status !== 'desativado' &&
+      normalizarNumeroQuartoVidalzinho(q.numero) === numDestino
+    );
+    if (blocoDestino && candidatosQuarto.length > 1) {
+      const filt = candidatosQuarto.filter(q => normalizarTextoVidalzinho(q.bloco_nome).includes(blocoDestino));
+      if (filt.length > 0) candidatosQuarto = filt;
+    }
+    if (candidatosQuarto.length === 0) {
+      return { ok: false, erro: `Quarto de destino "${args.quarto_destino}" não encontrado ou está desativado.` };
+    }
+
+    let quartoDestinoObj = null;
+    if (candidatosQuarto.length === 1) {
+      quartoDestinoObj = candidatosQuarto[0];
+    } else {
+      const comVaga = candidatosQuarto.filter(q => (q.vagas || []).some(v => v && v.status === 'livre' && !v.alojado_id));
+      if (comVaga.length === 1) {
+        quartoDestinoObj = comVaga[0];
+      } else if (comVaga.length > 1) {
+        return {
+          ok: false,
+          ambiguo_bloco: true,
+          mensagem: `Existem vários quartos ${numDestino} com vaga. Pergunte ao usuário em qual bloco mover.`,
+          blocos_disponiveis: comVaga.map(q => ({ bloco: q.bloco_nome, quarto: String(q.numero), vagas_livres: Number(q.vagas_livres) || 0 }))
+        };
+      } else {
+        return { ok: false, erro: `O quarto ${numDestino} não possui vagas livres em nenhum bloco.` };
+      }
+    }
+
+    const vagasLivres = (quartoDestinoObj.vagas || [])
+      .filter(v => v && v.status === 'livre' && !v.alojado_id)
+      .sort((a, b) => (Number(a.numero_cama) || 99) - (Number(b.numero_cama) || 99));
+
+    if (vagasLivres.length === 0) {
+      const rqCheio = obterResumoQuartoEstruturadoVidalzinho(quartoDestinoObj);
+      return {
+        ok: false,
+        erro: `O quarto ${quartoDestinoObj.numero} (${quartoDestinoObj.bloco_nome}) está lotado, sem vagas livres.`,
+        ocupantes: rqCheio.ocupantes
+      };
+    }
+
+    let vagaEscolhida = vagasLivres[0];
+    if (args.cama_destino) {
+      const camaPedida = vagasLivres.find(v => Number(v.numero_cama) === Number(args.cama_destino));
+      if (camaPedida) vagaEscolhida = camaPedida;
+    }
+
+    const origemInfo = {
+      bloco: alojado.bloco_nome || 'Sem bloco',
+      quarto: String(alojado.quarto_numero || '-'),
+      cama: alojado.numero_cama || '-'
+    };
+
+    const motivoTxt = String(args.motivo || 'Realocação por comando de voz (Vidalzinho)').trim();
+    const apiBase = typeof API_BASE !== 'undefined' ? API_BASE : '';
+    const usuarioNome = typeof currentUserName !== 'undefined' ? currentUserName : 'Prefeito';
+    const res = await fetch(`${apiBase}/api/alojados/${alojado.id}/realocar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        alojado_id: Number(alojado.id),
+        nova_vaga_id: Number(vagaEscolhida.id || vagaEscolhida.vaga_id),
+        motivo: motivoTxt,
+        usuario: usuarioNome
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, erro: data.detail || data.message || 'Falha ao executar realocação no sistema.' };
+    }
+
+    if (typeof registrarAuditoria === 'function') {
+      try {
+        registrarAuditoria(
+          'alojamento',
+          'TRANSFERIR',
+          alojado.nome_completo,
+          `Vidalzinho moveu "${alojado.nome_completo}" de ${origemInfo.bloco}/Q${origemInfo.quarto} para ${quartoDestinoObj.bloco_nome}/Q${quartoDestinoObj.numero} (Cama ${vagaEscolhida.numero_cama}).`,
+          usuarioNome
+        );
+      } catch {}
+    }
+
+    if (typeof showToast === 'function') {
+      showToast(`${alojado.nome_completo} movido para ${quartoDestinoObj.bloco_nome} • Quarto ${quartoDestinoObj.numero}, Cama ${vagaEscolhida.numero_cama}!`, 'success');
+    }
+
+    if (typeof refreshAllData === 'function') await refreshAllData();
+    if (typeof carregarQuartos === 'function') carregarQuartos();
+    if (typeof carregarAlojados === 'function') carregarAlojados();
+
+    const modalQ = document.getElementById('modalQuartoDetalhes');
+    if (modalQ && !modalQ.classList.contains('hidden') && typeof quartoSelecionadoId !== 'undefined' && quartoSelecionadoId && typeof abrirModalQuartoDetalhes === 'function') {
+      abrirModalQuartoDetalhes(quartoSelecionadoId);
+    }
+
+    vidalzinhoMemoria.ultimoColaborador = {
+      id: alojado.id,
+      nome_completo: alojado.nome_completo,
+      bloco_nome: quartoDestinoObj.bloco_nome,
+      quarto_numero: String(quartoDestinoObj.numero),
+      numero_cama: vagaEscolhida.numero_cama,
+      tipo_local: 'alojamento'
+    };
+    vidalzinhoMemoria.ultimoQuarto = {
+      id: Number(quartoDestinoObj.id),
+      numero: String(quartoDestinoObj.numero),
+      bloco_nome: quartoDestinoObj.bloco_nome
+    };
+    adicionarAcaoUnicaVidalzinho(acoesAcumuladas, {
+      label: `Abrir Quarto ${quartoDestinoObj.numero}`,
+      onclick: `abrirModalQuartoDetalhes(${Number(quartoDestinoObj.id)})`
+    });
+
+    return {
+      ok: true,
+      colaborador: alojado.nome_completo,
+      de: origemInfo,
+      para: {
+        bloco: quartoDestinoObj.bloco_nome,
+        quarto: String(quartoDestinoObj.numero),
+        cama: vagaEscolhida.numero_cama
+      }
+    };
+  }
+
+  if (nome === 'analisar_sistema_ou_bloco') {
+    const foco = normalizarTextoVidalzinho(args.foco || 'geral');
+    const blocoFiltro = normalizarTextoVidalzinho(args.bloco || '');
+    const casas = (typeof listaCasasCidade !== 'undefined' && Array.isArray(listaCasasCidade)) ? listaCasasCidade : [];
+    const despesas = (typeof listaDespesasCasas !== 'undefined' && Array.isArray(listaDespesasCasas)) ? listaDespesasCasas : [];
+    const estoque = (typeof listaEstoqueItens !== 'undefined' && Array.isArray(listaEstoqueItens)) ? listaEstoqueItens : [];
+    const ativos = d.alojados.filter(a => a && a.status === 'ativo');
+
+    const empresasMap = new Map();
+    for (const a of ativos) {
+      const emp = a.empresa_nome || 'Não informada';
+      empresasMap.set(emp, (empresasMap.get(emp) || 0) + 1);
+    }
+    const rankingEmpresas = Array.from(empresasMap.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([empresa, qtd]) => ({ empresa, colaboradores: qtd }));
+
+    const resumoBlocos = d.blocos
+      .filter(b => !blocoFiltro || normalizarTextoVidalzinho(b.nome).includes(blocoFiltro))
+      .map(b => {
+        const qs = d.quartos.filter(q => q && q.ativo !== false && q.status !== 'desativado' && (Number(q.bloco_id) === Number(b.id) || normalizarTextoVidalzinho(q.bloco_nome) === normalizarTextoVidalzinho(b.nome)));
+        const ocup = qs.reduce((s, q) => s + (Number(q.vagas_ocupadas) || 0), 0);
+        const livres = qs.reduce((s, q) => s + (Number(q.vagas_livres) || 0), 0);
+        const alertas = qs.reduce((s, q) => s + (Number(q.itens_alerta) || 0), 0);
+        return { bloco: b.nome, quartos: qs.length, ocupadas: ocup, livres, alertas };
+      });
+
+    const estoqueBaixo = estoque
+      .filter(it => it && Number(it.quantidade || 0) <= Number(it.estoque_minimo || 0))
+      .slice(0, 8)
+      .map(it => ({ nome: it.nome || it.item || 'Item', qtd: Number(it.quantidade || 0), minimo: Number(it.estoque_minimo || 0) }));
+
+    const resumoCasas = casas.map(c => {
+      let cap = 0;
+      let ocup = 0;
+      for (const com of (c.comodos || [])) {
+        if (com && com.tipo === 'quarto') {
+          cap += Number(com.capacidade_camas || 0);
+          ocup += (com.camas || []).filter(cm => cm && cm.morador && cm.morador.nome).length;
+        }
+      }
+      return { casa: c.nome, moradores: ocup, vagas_livres: Math.max(0, cap - ocup), capacidade: cap };
+    });
+
+    const despesasPendentes = despesas.filter(dp => dp && dp.status === 'pendente');
+    const quartosAlerta = d.quartos.filter(q => (Number(q.itens_alerta) || 0) > 0).slice(0, 8).map(q => ({
+      id: q.id, bloco: q.bloco_nome, quarto: String(q.numero), alertas: Number(q.itens_alerta) || 0
+    }));
+
+    if (foco.includes('chamado')) {
+      adicionarAcaoUnicaVidalzinho(acoesAcumuladas, { label: 'Abrir Chamados', onclick: "switchTab('chamados');minimizarPainelVidalzinho();" });
+    } else if (foco.includes('casa')) {
+      adicionarAcaoUnicaVidalzinho(acoesAcumuladas, { label: 'Abrir Casas na Cidade', onclick: "switchTab('casas_cidade');minimizarPainelVidalzinho();" });
+    }
+
+    return {
+      ok: true,
+      foco,
+      tela_atual: obterContextoTelaAtualVidalzinho(),
+      geral: { ocupadas: d.ocupadas, disponiveis: d.disponiveis, total_vagas: d.totalVagas, taxa_ocupacao: d.taxaOcupacao, chamados_abertos: d.chamadosAbertos, alertas_manutencao: d.alertasManutencao, usuarios_pendentes: d.usuariosPendentes },
+      blocos: resumoBlocos,
+      ranking_empresas: rankingEmpresas,
+      casas_cidade: { total_casas: casas.length, despesas_pendentes: despesasPendentes.length, lista: resumoCasas },
+      chamados_abertos_lista: d.chamadosAbertosLista.slice(0, 6).map(c => ({ local: c.quarto_numero ? `Quarto ${c.quarto_numero}` : (c.local || c.bloco || 'Canteiro'), desc: c.categoria || c.titulo || c.descricao || 'Manutenção' })),
+      quartos_com_alerta: quartosAlerta,
+      estoque_baixo: estoqueBaixo
+    };
+  }
+
+  if (nome === 'ler_bloco_notas') {
+    const projetoFiltro = normalizarTextoVidalzinho(args.projeto || '');
+    const notasSidebar = (typeof carregarNotasSidebar === 'function') ? carregarNotasSidebar() : [];
+    let pluginTabs = [];
+    if (isLocalProxyHost) {
+      try {
+        const r = await fetch('/vidalzinho-proxy/notas');
+        if (r.ok) {
+          const j = await r.json();
+          const tabs = (j && j.state && Array.isArray(j.state.tabs)) ? j.state.tabs : [];
+          pluginTabs = tabs
+            .filter(t => !projetoFiltro || normalizarTextoVidalzinho(t.name).includes(projetoFiltro) || normalizarTextoVidalzinho(t.id).includes(projetoFiltro))
+            .map(t => ({
+              nome: t.name,
+              anotacoes: String(t.content || '').slice(0, 800),
+              tarefas: (t.tasks || []).slice(0, 15).map(tk => ({ texto: tk.text, concluida: Boolean(tk.done) }))
+            }));
+        }
+      } catch {}
+    }
+    return {
+      ok: true,
+      notas_barra_lateral: notasSidebar.slice(0, 20).map(n => ({ texto: n.texto, concluida: Boolean(n.concluida) })),
+      plugin_bloco_notas: pluginTabs
+    };
+  }
+
+  if (nome === 'escrever_bloco_notas') {
+    const acao = normalizarTextoVidalzinho(args.acao || 'adicionar');
+    const texto = String(args.texto || '').trim();
+    const abaProjeto = String(args.aba_projeto || 'Prefeitura de Canteiro').trim();
+    if (!texto) return { ok: false, erro: 'Texto da anotação vazio.' };
+
+    if (typeof carregarNotasSidebar === 'function' && typeof salvarNotasSidebar === 'function') {
+      let notas = carregarNotasSidebar();
+      if (acao === 'adicionar') {
+        notas.unshift({
+          id: 'nota_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          texto,
+          concluida: false,
+          criado_em: new Date().toISOString()
+        });
+        try { localStorage.setItem('prefeitura_sidebar_notas_aberto', 'true'); } catch {}
+      } else if (acao === 'concluir') {
+        const needle = normalizarTextoVidalzinho(texto);
+        for (const n of notas) {
+          if (normalizarTextoVidalzinho(n.texto).includes(needle)) n.concluida = true;
+        }
+      } else if (acao === 'excluir') {
+        const needle = normalizarTextoVidalzinho(texto);
+        notas = notas.filter(n => !normalizarTextoVidalzinho(n.texto).includes(needle));
+      }
+      salvarNotasSidebar(notas);
+      if (typeof renderizarNotasSidebar === 'function') renderizarNotasSidebar();
+    }
+
+    let sincronizouPlugin = false;
+    if (isLocalProxyHost) {
+      try {
+        const mapAction = acao === 'concluir' ? 'complete_task' : (acao === 'excluir' ? 'delete_task' : 'add_task');
+        const r = await fetch('/vidalzinho-proxy/notas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: mapAction, tabName: abaProjeto, text: texto })
+        });
+        sincronizouPlugin = r.ok;
+      } catch {}
+    }
+
+    if (typeof showToast === 'function') {
+      showToast(`Bloco de notas atualizado (${acao}): ${texto.slice(0, 40)}`, 'success');
+    }
+    return { ok: true, acao, texto, aba_projeto: abaProjeto, sincronizou_plugin: sincronizouPlugin };
+  }
+
+  if (nome === 'navegar_tela') {
+    const aba = normalizarTextoVidalzinho(args.aba || '');
+    const abasValidas = ['dashboard', 'blocos', 'alojados', 'moveis', 'casas_cidade', 'chamados', 'ronda', 'maquina_gelo', 'ronda_vigilancia', 'estoque', 'relatorios', 'auditoria', 'usuarios', 'gestao_cadastros'];
+    const resultado = { ok: true };
+    if (aba && abasValidas.includes(aba) && typeof switchTab === 'function') {
+      switchTab(aba);
+      resultado.aba_aberta = aba;
+    }
+    if (args.abrir_quarto_numero && typeof abrirModalQuartoDetalhes === 'function') {
+      const numAlvo = normalizarNumeroQuartoVidalzinho(args.abrir_quarto_numero);
+      const blocoFiltro = normalizarTextoVidalzinho(args.bloco || '');
+      let qs = d.quartos.filter(q => normalizarNumeroQuartoVidalzinho(q.numero) === numAlvo);
+      if (blocoFiltro && qs.length > 1) {
+        const f = qs.filter(q => normalizarTextoVidalzinho(q.bloco_nome).includes(blocoFiltro));
+        if (f.length > 0) qs = f;
+      }
+      if (qs.length > 0) {
+        abrirModalQuartoDetalhes(Number(qs[0].id));
+        resultado.quarto_aberto = `${qs[0].bloco_nome} - Quarto ${qs[0].numero}`;
+      }
+    }
+    return resultado;
+  }
+
+  return { ok: false, erro: `Ferramenta desconhecida: ${nome}` };
+}
+
+function responderConsultaLocalVidalzinho(pergunta) {
+  const qNorm = normalizarTextoVidalzinho(pergunta);
+  if (!qNorm) return null;
+
+  const dados = coletarMetricasVidalzinho();
+  const { quartos, blocos } = dados;
+
+  // 1. Apresentação / Quem é você
+  if (/(apresenta|quem e voce|quem eh voce|quem e o vidalzinho|o que voce faz|seu nome|teu nome)/.test(qNorm)) {
+    return {
+      texto: 'Olá! Eu sou o Vidalzinho, assistente de inteligência e voz da Prefeitura de Canteiro. Posso consultar vagas livres, localizar colaboradores mesmo com nomes parecidos, mover funcionários de quarto, ler e anotar no seu bloco de notas e analisar qualquer setor da obra!',
+      mp3: obterConfigVidalzinho().modoVoz === 'fish:estudio' ? VIDALZINHO_APRESENTACAO_MP3 : null,
+      acoes: [
+        { label: '📊 Ver pendências', onclick: "perguntarAoVidalzinho('Quais são as pendências de hoje?')" },
+        { label: '🛏️ Ver vagas livres', onclick: "perguntarAoVidalzinho('Quantas vagas livres temos?')" }
+      ]
+    };
+  }
+
+  // 2. Bloco de notas (leitura / escrita offline rápida)
+  if (/(bloco de notas|minhas notas|anota |anotar |anote )/.test(qNorm)) {
+    const matchAdd = pergunta.match(/(?:anot[ae]r?|escrev[ae]r?)(?:\s+no\s+(?:meu\s+)?bloco\s+de\s+notas)?[:\s-]+(.+)/i);
+    if (matchAdd && matchAdd[1] && typeof carregarNotasSidebar === 'function' && typeof salvarNotasSidebar === 'function') {
+      const txtNota = matchAdd[1].trim();
+      const notas = carregarNotasSidebar();
+      notas.unshift({ id: 'nota_' + Date.now(), texto: txtNota, concluida: false, criado_em: new Date().toISOString() });
+      salvarNotasSidebar(notas);
+      if (typeof renderizarNotasSidebar === 'function') renderizarNotasSidebar();
+      return {
+        texto: `Anotado no bloco de notas: "${txtNota}".`,
+        fala: `Anotado no seu bloco de notas: ${txtNota}.`
+      };
+    }
+    const notas = (typeof carregarNotasSidebar === 'function') ? carregarNotasSidebar() : [];
+    const pend = notas.filter(n => !n.concluida);
+    if (pend.length === 0) {
+      return { texto: 'Seu bloco de notas está vazio no momento.', fala: 'Seu bloco de notas está vazio no momento.' };
+    }
+    const txt = `📝 Você tem ${pend.length} anotação(ões) pendente(s):\n` + pend.slice(0, 5).map(n => `• ${n.texto}`).join('\n');
+    return {
+      texto: txt,
+      fala: `Você tem ${pend.length} anotações pendentes: ${pend.slice(0, 3).map(n => n.texto).join(', ')}.`
+    };
+  }
+
+  // 3. DETECÇÃO PRIORITÁRIA DE PESSOA ("quarto do Eullon", "pesquisar quarto do Tiago Vidal") — FIM DO BUG "Quarto DO"
+  const matchPossessivoPessoa = qNorm.match(/(?:quarto|cama|bloco|local|onde(?:\s+fica|\s+esta|\s+mora)?)\s+(?:do|da|de|dos|das)\s+([a-z0-9\s]{2,})/);
+  const ehPessoaPorPossessivo = matchPossessivoPessoa && matchPossessivoPessoa[1] && !/^\d/.test(matchPossessivoPessoa[1].trim());
+  const matchPessoaExplicita = qNorm.match(/(?:onde esta|onde fica|onde mora|em que quarto esta|procura|procurar|pesquisa|pesquisar|busca|buscar|localiza|localizar|acha|achar|matricula|colab(?:orador)?)\s+(.+)/);
+
+  const responderPessoa = (termoRaw) => {
+    const termoLimpo = String(termoRaw || '')
+      .replace(/^(o|a|os|as|do|da|de|dos|das|um|uma|quarto|colaborador|funcionario|alojado|senhor|sr)\s+/g, '')
+      .replace(/[?!.]+$/g, '')
+      .trim();
+    const matches = buscarColaboradoresInteligente(termoLimpo);
+    if (matches.length === 0) {
+      return {
+        texto: `Não encontrei nenhum colaborador ativo com "${termoLimpo}". Tente informar o sobrenome ou matrícula.`,
+        fala: `Não encontrei nenhum colaborador ativo com ${termoLimpo}.`
+      };
+    }
+    const linhas = [`🔎 Encontrei ${matches.length} colaborador${matches.length > 1 ? 'es' : ''}:`];
+    const acoes = [];
+    matches.slice(0, 5).forEach(a => {
+      linhas.push(`• ${a.nome_completo}${a.empresa_nome ? ` (${a.empresa_nome})` : ''} — ${a.bloco_nome}, Quarto ${a.quarto_numero}, Cama ${a.numero_cama}`);
+      if (a.quarto_id && acoes.length < 3) {
+        adicionarAcaoUnicaVidalzinho(acoes, { label: `Abrir Quarto ${a.quarto_numero}`, onclick: `abrirModalQuartoDetalhes(${Number(a.quarto_id)})` });
+      } else if (a.tipo_local === 'casa_cidade' && a.casa_id && acoes.length < 3) {
+        adicionarAcaoUnicaVidalzinho(acoes, { label: `Abrir ${a.bloco_nome}`, onclick: `abrirModalCasaDetalhes('${escapeHTML(String(a.casa_id))}')` });
+      }
+    });
+    const primeiro = matches[0];
+    vidalzinhoMemoria.ultimoColaborador = {
+      id: primeiro.id,
+      nome_completo: primeiro.nome_completo,
+      bloco_nome: primeiro.bloco_nome,
+      quarto_numero: primeiro.quarto_numero,
+      numero_cama: primeiro.numero_cama,
+      tipo_local: primeiro.tipo_local
+    };
+    const fala = matches.length === 1 || (matches[1] && primeiro.score >= matches[1].score + 20)
+      ? `${primeiro.nome_completo} está no ${primeiro.bloco_nome}, quarto ${primeiro.quarto_numero}, cama ${primeiro.numero_cama}.`
+      : `Encontrei ${matches.length} colaboradores. O mais próximo é ${primeiro.nome_completo}, no ${primeiro.bloco_nome}, quarto ${primeiro.quarto_numero}, cama ${primeiro.numero_cama}.`;
+    return { texto: linhas.join('\n'), fala, acoes };
+  };
+
+  if (ehPessoaPorPossessivo) {
+    return responderPessoa(matchPossessivoPessoa[1]);
+  }
+
+  // 4. Resumo / Bom dia / Pendências / Notificações / Status
+  if (/(pendencia|notificac|resumo do dia|resumo geral|status|como esta|bom dia|boa tarde|boa noite|visao geral|dashboard|hoje)/.test(qNorm) && !/(chamado|vaga|quarto)/.test(qNorm)) {
+    const linhas = [
+      `📊 Resumo atual do Canteiro:`,
+      `• Ocupação: ${dados.ocupadas} camas ocupadas e ${dados.disponiveis} vagas livres (${dados.taxaOcupacao}% de ocupação).`,
+      `• Chamados abertos: ${dados.chamadosAbertos}.`,
+      `• Alertas de manutenção: ${dados.alertasManutencao}.`,
+      `• Usuários aguardando aprovação: ${dados.usuariosPendentes}.`
+    ];
+    const acoes = [];
+    if (dados.chamadosAbertos > 0) {
+      acoes.push({ label: `🔧 Abrir Chamados (${dados.chamadosAbertos})`, onclick: "switchTab('chamados');minimizarPainelVidalzinho();" });
+    }
+    if (dados.usuariosPendentes > 0) {
+      acoes.push({ label: `👤 Aprovar Usuários (${dados.usuariosPendentes})`, onclick: "switchTab('usuarios');minimizarPainelVidalzinho();" });
+    }
+    return {
+      texto: linhas.join('\n'),
+      fala: `No canteiro temos ${dados.ocupadas} camas ocupadas, ${dados.disponiveis} vagas livres, ${dados.taxaOcupacao} por cento de ocupação. Há ${dados.chamadosAbertos} chamados abertos, ${dados.alertasManutencao} alertas de manutenção e ${dados.usuariosPendentes} usuários aguardando aprovação.`,
+      acoes
+    };
+  }
+
+  // 5. Chamados / Manutenção
+  if (/(chamado|manutencao|reparo|conserto|defeito|quebrad)/.test(qNorm)) {
+    const quartosComAlerta = quartos.filter(q => (Number(q.itens_alerta) || 0) > 0);
+    const linhas = [
+      `🔧 Chamados & Manutenção:`,
+      `• Chamados abertos: ${dados.chamadosAbertos}`,
+      `• Alertas de mobiliário/vistoria: ${dados.alertasManutencao} (em ${quartosComAlerta.length} quartos)`
+    ];
+    if (dados.chamadosAbertosLista.length > 0) {
+      linhas.push('', 'Últimos chamados abertos:');
+      dados.chamadosAbertosLista.slice(0, 4).forEach(c => {
+        const local = c.quarto_numero ? `Quarto ${c.quarto_numero}` : (c.local || c.bloco || 'Canteiro');
+        const desc = c.categoria || c.titulo || c.descricao || 'Manutenção';
+        linhas.push(`• ${local}: ${String(desc).slice(0, 60)}`);
+      });
+    }
+    const acoes = [{ label: '🔧 Ir para Chamados', onclick: "switchTab('chamados');minimizarPainelVidalzinho();" }];
+    quartosComAlerta.slice(0, 2).forEach(q => {
+      acoes.push({ label: `Abrir Quarto ${q.numero}`, onclick: `abrirModalQuartoDetalhes(${Number(q.id)})` });
+    });
+    return {
+      texto: linhas.join('\n'),
+      fala: `Temos ${dados.chamadosAbertos} chamados abertos e ${dados.alertasManutencao} alertas de manutenção em ${quartosComAlerta.length} quartos.`,
+      acoes
+    };
+  }
+
+  // 6. Consultar Quarto por Número (incluindo "tem vaga no quarto 172?") — nunca captura preposição "do/da/de"
+  const matchQuarto = qNorm.match(/quarto\s*(?:n[°º.]?\s*)?([a-z0-9-]+)/);
+  if (matchQuarto && matchQuarto[1]) {
+    const tokenQ = matchQuarto[1].trim().toLowerCase();
+    const ehPreposicao = VIDALZINHO_PREPOSICOES_QUARTO.has(tokenQ);
+    const temDigito = /\d/.test(tokenQ);
+    const existeExato = !ehPreposicao && quartos.some(q => normalizarNumeroQuartoVidalzinho(q.numero) === normalizarNumeroQuartoVidalzinho(tokenQ));
+    if (!ehPreposicao && (temDigito || existeExato)) {
+      const alvoNum = normalizarNumeroQuartoVidalzinho(tokenQ);
+      const encontrados = quartos.filter(q => normalizarNumeroQuartoVidalzinho(q.numero) === alvoNum);
+      if (encontrados.length === 0) {
+        return {
+          texto: `Não encontrei o Quarto ${tokenQ.toUpperCase()} no cadastro atual.`,
+          fala: `Não encontrei o quarto ${tokenQ} no cadastro atual.`
+        };
+      }
+      const q = encontrados[0];
+      const rq = obterResumoQuartoEstruturadoVidalzinho(q);
+      vidalzinhoMemoria.ultimoQuarto = { id: rq.id, numero: rq.numero, bloco_nome: rq.bloco_nome };
+      const linhas = [
+        `🚪 ${rq.bloco_nome} — Quarto ${rq.numero}`,
+        `Ocupação: ${rq.vagas_ocupadas}/${rq.capacidade} (${rq.vagas_livres} livre${rq.vagas_livres === 1 ? '' : 's'})`
+      ];
+      if (rq.ocupantes.length === 0) {
+        linhas.push('• Quarto atualmente vazio.');
+      } else {
+        rq.ocupantes.forEach(o => linhas.push(`• Cama ${o.cama}: ${o.nome}${o.empresa ? ` (${o.empresa})` : ''}`));
+      }
+      const fala = rq.vagas_livres > 0
+        ? `O quarto ${rq.numero} do ${rq.bloco_nome} tem ${rq.vagas_livres} ${rq.vagas_livres === 1 ? 'vaga livre' : 'vagas livres'}, nas camas ${rq.camas_livres.join(', ')}.`
+        : `O quarto ${rq.numero} do ${rq.bloco_nome} está lotado, com ${rq.ocupantes.length} ocupantes.`;
+      return {
+        texto: linhas.join('\n'),
+        fala,
+        acoes: encontrados.slice(0, 3).map(item => ({
+          label: `Abrir Quarto ${item.numero}${encontrados.length > 1 ? ` (${item.bloco_nome || ''})` : ''}`,
+          onclick: `abrirModalQuartoDetalhes(${Number(item.id)})`
+        }))
+      };
+    }
+  }
+
+  // 7. Vagas livres gerais ou por bloco
+  if (/(vaga|livre|disponivel|cama livre|camas livres|tem vaga|quantas vagas)/.test(qNorm)) {
+    const quartosAtivos = quartos.filter(q => q && q.ativo !== false && q.status !== 'desativado');
+    let blocoAlvo = null;
+    for (const b of blocos) {
+      const bNorm = normalizarTextoVidalzinho(b.nome);
+      if (bNorm && qNorm.includes(bNorm)) { blocoAlvo = b; break; }
+    }
+    if (blocoAlvo) {
+      const qDoBloco = quartosAtivos.filter(q => Number(q.bloco_id) === Number(blocoAlvo.id) || normalizarTextoVidalzinho(q.bloco_nome) === normalizarTextoVidalzinho(blocoAlvo.nome));
+      const comVaga = qDoBloco.filter(q => (Number(q.vagas_livres) || 0) > 0).sort((a, b) => (b.vagas_livres || 0) - (a.vagas_livres || 0));
+      const livresBloco = qDoBloco.reduce((s, q) => s + (Number(q.vagas_livres) || 0), 0);
+      const linhas = [`🛏️ ${blocoAlvo.nome}: ${livresBloco} vaga${livresBloco === 1 ? '' : 's'} livre${livresBloco === 1 ? '' : 's'} (em ${comVaga.length} quartos).`];
+      comVaga.slice(0, 5).forEach(q => linhas.push(`• Quarto ${q.numero}: ${q.vagas_livres} livre${q.vagas_livres === 1 ? '' : 's'}`));
+      return {
+        texto: linhas.join('\n'),
+        fala: `No ${blocoAlvo.nome} temos ${livresBloco} vagas livres em ${comVaga.length} quartos.`,
+        acoes: comVaga.slice(0, 3).map(q => ({ label: `Abrir Quarto ${q.numero}`, onclick: `abrirModalQuartoDetalhes(${Number(q.id)})` }))
+      };
+    }
+    const quartosComVaga = quartosAtivos.filter(q => (Number(q.vagas_livres) || 0) > 0).sort((a, b) => (b.vagas_livres || 0) - (a.vagas_livres || 0));
+    const linhas = [`🛏️ Vagas livres no canteiro: ${dados.disponiveis} de ${dados.totalVagas} camas (${dados.taxaOcupacao}% ocupado).`];
+    quartosComVaga.slice(0, 5).forEach(q => linhas.push(`• ${q.bloco_nome || 'Bloco'} • Quarto ${q.numero}: ${q.vagas_livres} livre${q.vagas_livres === 1 ? '' : 's'}`));
+    return {
+      texto: linhas.join('\n'),
+      fala: `Temos ${dados.disponiveis} vagas livres no canteiro, com ${dados.taxaOcupacao} por cento de ocupação.`,
+      acoes: quartosComVaga.slice(0, 3).map(q => ({ label: `Abrir Quarto ${q.numero}`, onclick: `abrirModalQuartoDetalhes(${Number(q.id)})` }))
+    };
+  }
+
+  // 8. Busca explícita de pessoa ou nome/matrícula direta
+  if (matchPessoaExplicita && matchPessoaExplicita[1]) {
+    return responderPessoa(matchPessoaExplicita[1]);
+  }
+  if (/^\d{3,}$/.test(qNorm) || qNorm.split(' ').length >= 2) {
+    const matchesDiretos = buscarColaboradoresInteligente(qNorm);
+    if (matchesDiretos.length > 0 && matchesDiretos[0].score >= 70) {
+      return responderPessoa(qNorm);
+    }
+  }
+
+  return null;
+}
+
+async function chamarLlmDiretoVidalzinho(messages, contexto, tools, cfg, providerPreferido = 'auto') {
+  const sys = [
+    'Você é o Vidalzinho, assistente oficial integrado ao ERP Prefeitura de Canteiro (GEL Engenharia).',
+    'Responda em português do Brasil, de forma curta e natural (1 a 3 frases). Use as ferramentas para consultar dados reais.',
+    contexto ? `CONTEXTO:\n${contexto}` : ''
+  ].filter(Boolean).join('\n');
+
+  const tentarGroq = async () => {
+    if (!cfg.groqKey) throw new Error('Chave Groq ausente');
+    for (const model of ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']) {
+      const payload = {
+        model,
+        temperature: 0.2,
+        max_tokens: 380,
+        messages: [{ role: 'system', content: sys }, ...messages.map(m => ({ role: m.role, content: m.content, tool_calls: m.tool_calls, tool_call_id: m.tool_call_id, name: m.name }))]
+      };
+      if (tools) { payload.tools = tools; payload.tool_choice = 'auto'; }
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${cfg.groqKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) continue;
+      const j = await res.json();
+      const msg = j?.choices?.[0]?.message;
+      if (msg?.tool_calls?.length) {
+        return { type: 'tool_calls', provider: 'groq', model, assistantMessage: msg, tool_calls: msg.tool_calls };
+      }
+      const txt = String(msg?.content || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+      if (txt) return { type: 'message', provider: 'groq', model, text: txt };
+    }
+    throw new Error('Groq indisponível');
+  };
+
+  const tentarGemini = async () => {
+    if (!cfg.geminiKey) throw new Error('Chave Gemini ausente');
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`;
+    const contents = [];
+    for (const m of messages) {
+      if (m._geminiRawContent) contents.push(m._geminiRawContent);
+      else if (m.role === 'tool') contents.push({ role: 'user', parts: [{ functionResponse: { name: m.name, response: { result: JSON.parse(m.content || '{}') } } }] });
+      else if (m.role === 'assistant') contents.push({ role: 'model', parts: [{ text: String(m.content || '') }] });
+      else contents.push({ role: 'user', parts: [{ text: String(m.content || '') }] });
+    }
+    const payload = {
+      systemInstruction: { parts: [{ text: sys }] },
+      contents,
+      generationConfig: { temperature: 0.2, maxOutputTokens: 380 }
+    };
+    if (tools) payload.tools = [{ functionDeclarations: tools.map(t => t.function) }];
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+    const j = await res.json();
+    const cand = j?.candidates?.[0]?.content;
+    const parts = Array.isArray(cand?.parts) ? cand.parts : [];
+    const fnParts = parts.filter(p => p && p.functionCall);
+    if (fnParts.length) {
+      const tool_calls = fnParts.map((p, idx) => ({
+        id: p.functionCall.id || `gem_${Date.now()}_${idx}`,
+        type: 'function',
+        function: { name: p.functionCall.name, arguments: JSON.stringify(p.functionCall.args || {}) }
+      }));
+      return { type: 'tool_calls', provider: 'gemini', model: 'gemini-3.5-flash-lite', assistantMessage: { role: 'assistant', content: null, tool_calls, _geminiRawContent: cand }, tool_calls };
+    }
+    return { type: 'message', provider: 'gemini', model: 'gemini-3.5-flash-lite', text: parts.map(p => p.text || '').join('').trim() };
+  };
+
+  const ordem = (providerPreferido === 'gemini' || (!cfg.groqKey && cfg.geminiKey)) ? [tentarGemini, tentarGroq] : [tentarGroq, tentarGemini];
+  for (const fn of ordem) {
+    try {
+      const r = await fn();
+      if (r) return r;
+    } catch {}
+  }
+  return null;
+}
+
+async function executarAgenteIAVidalzinho(pergunta) {
+  const cfg = obterConfigVidalzinho();
+  const isLocalProxyHost = (typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'));
+  if (!isLocalProxyHost && !cfg.groqKey && !cfg.geminiKey) {
+    return null;
+  }
+
+  const contexto = obterContextoTelaAtualVidalzinho();
+  const historicoRecente = vidalzinhoHistorico.slice(-8);
+  const messages = [...historicoRecente, { role: 'user', content: pergunta }];
+  const acoesAcumuladas = [];
+  let providerPreferido = (cfg.provider === 'gemini' || cfg.provider === 'groq') ? cfg.provider : 'auto';
+
+  for (let rodada = 0; rodada < 4; rodada++) {
+    let resp = null;
+    if (isLocalProxyHost) {
+      const resProxy = await fetch('/vidalzinho-proxy/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages,
+          contexto,
+          tools: VIDALZINHO_TOOLS,
+          provider: providerPreferido,
+          customGroqKey: cfg.groqKey || undefined,
+          customGeminiKey: cfg.geminiKey || undefined
+        })
+      });
+      if (!resProxy.ok) throw new Error(`Proxy IA HTTP ${resProxy.status}`);
+      resp = await resProxy.json();
+    } else {
+      resp = await chamarLlmDiretoVidalzinho(messages, contexto, VIDALZINHO_TOOLS, cfg, providerPreferido);
+    }
+
+    if (!resp) break;
+    if (resp.provider) {
+      providerPreferido = resp.provider;
+      vidalzinhoUltimoProvider = resp.model ? `${resp.provider.toUpperCase()} (${resp.model})` : resp.provider.toUpperCase();
+      atualizarResumoMotorAtivoVidalzinho();
+    }
+
+    if (resp.type === 'tool_calls' && Array.isArray(resp.tool_calls) && resp.tool_calls.length > 0) {
+      messages.push(resp.assistantMessage || { role: 'assistant', content: null, tool_calls: resp.tool_calls });
+      for (const tc of resp.tool_calls) {
+        let parsedArgs = {};
+        try { parsedArgs = JSON.parse(tc.function?.arguments || '{}'); } catch {}
+        const resultado = await executarFerramentaVidalzinho(tc.function?.name, parsedArgs, acoesAcumuladas);
+        messages.push({
+          role: 'tool',
+          tool_call_id: tc.id,
+          name: tc.function?.name,
+          content: JSON.stringify(resultado)
+        });
+      }
+      continue;
+    }
+
+    const textoFinal = String(resp.text || '').trim();
+    if (textoFinal) {
+      vidalzinhoHistorico.push({ role: 'user', content: pergunta });
+      vidalzinhoHistorico.push({ role: 'assistant', content: textoFinal });
+      if (vidalzinhoHistorico.length > 10) vidalzinhoHistorico = vidalzinhoHistorico.slice(-10);
+      return { texto: textoFinal, acoes: acoesAcumuladas, provider: resp.provider, model: resp.model };
+    }
+    break;
+  }
+
+  return null;
+}
+
+async function consultarIAExternaVidalzinho(pergunta) {
+  const r = await executarAgenteIAVidalzinho(pergunta);
+  return r ? r.texto : null;
+}
+
+function adicionarMensagemVidalzinho(autor, texto, acoes = []) {
+  const feed = document.getElementById('vidalzinhoMensagens');
+  if (!feed) return;
+
+  const isUser = autor === 'user';
+  const wrapper = document.createElement('div');
+  wrapper.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+
+  const bolha = document.createElement('div');
+  bolha.className = isUser
+    ? 'max-w-[85%] px-3.5 py-2 rounded-2xl rounded-br-sm bg-amber-500 text-slate-950 font-semibold text-xs leading-relaxed shadow-sm whitespace-pre-line'
+    : 'max-w-[90%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-slate-800 border border-slate-700/80 text-slate-100 text-xs leading-relaxed shadow-sm whitespace-pre-line';
+
+  bolha.textContent = String(texto || '');
+
+  if (!isUser && Array.isArray(acoes) && acoes.length > 0) {
+    const actionsRow = document.createElement('div');
+    actionsRow.className = 'mt-2.5 pt-2 border-t border-slate-700/80 flex flex-wrap gap-1.5';
+    acoes.forEach(ac => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold transition';
+      btn.textContent = ac.label;
+      btn.setAttribute('onclick', ac.onclick);
+      actionsRow.appendChild(btn);
+    });
+    bolha.appendChild(actionsRow);
+  }
+
+  wrapper.appendChild(bolha);
+  feed.appendChild(wrapper);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+async function perguntarAoVidalzinho(pergunta, opcoes = {}) {
+  if (!vidalzinhoEstaDesbloqueado()) {
+    togglePainelVidalzinho(true);
+    return;
+  }
+  const textoPergunta = String(pergunta || '').trim();
+  if (!textoPergunta) return;
+
+  const emLive = Boolean(opcoes.modoLive || vidalzinhoModoLive);
+  let falaDisparada = false;
+  const aoTerminarFala = () => {
+    vidalzinhoLiveProcessando = false;
+    if (vidalzinhoModoLive) {
+      agendarReescutaLiveVidalzinho(350);
+    }
+  };
+
+  // Se NÃO estiver em Modo Live, abre o painel para mostrar a conversa; em Live minimizado, mantém minimizado!
+  const painel = document.getElementById('painelVidalzinho');
+  if (painel && painel.classList.contains('hidden') && !emLive) {
+    togglePainelVidalzinho(true);
+  }
+
+  adicionarMensagemVidalzinho('user', textoPergunta);
+
+  try {
+    const qNorm = normalizarTextoVidalzinho(textoPergunta);
+    if (/(apresenta|quem e voce|quem eh voce|quem e o vidalzinho)/.test(qNorm) && qNorm.length < 40) {
+      const respApres = responderConsultaLocalVidalzinho(textoPergunta);
+      if (respApres) {
+        adicionarMensagemVidalzinho('assistant', respApres.texto, respApres.acoes || []);
+        falaDisparada = true;
+        falarComoVidalzinho(respApres.fala || respApres.texto, respApres.mp3 || null, emLive, aoTerminarFala);
+        return;
+      }
+    }
+
+    // 1. PRIORIDADE: Agente IA com Tool-Calling Real sobre todos os dados do sistema
+    const cfg = obterConfigVidalzinho();
+    const isLocalProxyHost = (typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'));
+    if (isLocalProxyHost || cfg.groqKey || cfg.geminiKey) {
+      atualizarStatusVidalzinho(emLive ? '🔴 Ao Vivo — Pensando...' : 'Pensando...', 'amber');
+      try {
+        const respIA = await executarAgenteIAVidalzinho(textoPergunta);
+        if (respIA && respIA.texto) {
+          adicionarMensagemVidalzinho('assistant', respIA.texto, respIA.acoes || []);
+          falaDisparada = true;
+          falarComoVidalzinho(respIA.texto, null, emLive, aoTerminarFala);
+          return;
+        }
+      } catch (err) {
+        console.warn('Erro Agente IA Vidalzinho, usando fallback local inteligente:', err);
+      }
+    }
+
+    // 2. Fallback Local Inteligente (já com busca fonética/sobrenome e sem bug "Quarto DO")
+    const respLocal = responderConsultaLocalVidalzinho(textoPergunta);
+    if (respLocal) {
+      adicionarMensagemVidalzinho('assistant', respLocal.texto, respLocal.acoes || []);
+      falaDisparada = true;
+      falarComoVidalzinho(respLocal.fala || respLocal.texto, respLocal.mp3 || null, emLive, aoTerminarFala);
+      return;
+    }
+
+    // 3. Ajuda quando offline / sem entender
+    const ajuda = 'Não entendi essa pergunta agora. Você pode pedir: "Qual o quarto do Thiago Vidal?", "Tem vaga no quarto 172?", "Mova o Thiago para o quarto 172", "Quais as pendências de hoje?" ou "Anota no bloco de notas: ...".';
+    adicionarMensagemVidalzinho('assistant', ajuda);
+    falaDisparada = true;
+    falarComoVidalzinho('Não entendi essa pergunta. Você pode perguntar o quarto de alguém, checar vagas, pedir para mover um funcionário ou anotar no bloco de notas.', null, emLive, aoTerminarFala);
+  } finally {
+    if (!falaDisparada) {
+      atualizarStatusVidalzinho(vidalzinhoModoLive ? '🔴 Ao Vivo — Ouvindo...' : 'Online', vidalzinhoModoLive ? 'rose' : 'emerald');
+      aoTerminarFala();
+    }
+  }
+}
+
+function enviarPerguntaVidalzinho() {
+  const input = document.getElementById('vidalzinhoInput');
+  if (!input) return;
+  const val = input.value.trim();
+  if (!val) return;
+  input.value = '';
+  perguntarAoVidalzinho(val);
+}
+
+function tocarApresentacaoVidalzinho() {
+  if (!vidalzinhoEstaDesbloqueado()) {
+    togglePainelVidalzinho(true);
+    return;
+  }
+  const painel = document.getElementById('painelVidalzinho');
+  if (painel && painel.classList.contains('hidden')) {
+    togglePainelVidalzinho(true);
+  }
+  const intro = 'Olá! Eu sou o Vidalzinho, assistente de inteligência e voz da Prefeitura de Canteiro. Estou pronto para ajudar na gestão dos alojamentos, vagas, colaboradores e chamados!';
+  adicionarMensagemVidalzinho('assistant', intro);
+  falarComoVidalzinho(intro, obterConfigVidalzinho().modoVoz === 'fish:estudio' ? VIDALZINHO_APRESENTACAO_MP3 : null, true);
+}
+
+function atualizarBotaoLiveVidalzinho() {
+  const btnLive = document.getElementById('btnVidalzinhoLive');
+  if (btnLive) {
+    if (vidalzinhoModoLive) {
+      btnLive.className = 'px-2.5 h-8 rounded-lg bg-rose-600 hover:bg-rose-500 text-white border border-rose-400 text-[11px] font-extrabold flex items-center gap-1.5 shadow-lg shadow-rose-950/50 transition';
+      btnLive.innerHTML = '<span class="w-2 h-2 rounded-full bg-white animate-ping"></span> Ao Vivo';
+    } else {
+      btnLive.className = 'px-2.5 h-8 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border border-slate-700 hover:border-rose-500/40 text-[11px] font-extrabold flex items-center gap-1.5 transition';
+      btnLive.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span> Live';
+    }
+  }
+  atualizarBotaoFlutuanteVidalzinho();
+}
+
+function agendarReescutaLiveVidalzinho(delayMs = 350) {
+  if (vidalzinhoLiveRestartTimer) {
+    clearTimeout(vidalzinhoLiveRestartTimer);
+    vidalzinhoLiveRestartTimer = null;
+  }
+  if (!vidalzinhoModoLive) return;
+  vidalzinhoLiveRestartTimer = setTimeout(() => {
+    vidalzinhoLiveRestartTimer = null;
+    if (vidalzinhoModoLive && !vidalzinhoOuvindo && !vidalzinhoLiveProcessando) {
+      iniciarEscutaVidalzinho(true);
+    }
+  }, delayMs);
+}
+
+function pararModoLiveVidalzinho() {
+  vidalzinhoModoLive = false;
+  vidalzinhoLiveProcessando = false;
+  if (vidalzinhoLiveRestartTimer) {
+    clearTimeout(vidalzinhoLiveRestartTimer);
+    vidalzinhoLiveRestartTimer = null;
+  }
+  if (vidalzinhoReconhecimento) {
+    try { vidalzinhoReconhecimento.abort(); } catch {
+      try { vidalzinhoReconhecimento.stop(); } catch {}
+    }
+    vidalzinhoReconhecimento = null;
+  }
+  vidalzinhoOuvindo = false;
+  pararVozVidalzinho();
+  const btnMic = document.getElementById('btnVidalzinhoMic');
+  if (btnMic) btnMic.className = 'w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 flex items-center justify-center flex-shrink-0 transition';
+  atualizarBotaoLiveVidalzinho();
+  atualizarStatusVidalzinho('Online', 'emerald');
+}
+
+function iniciarEscutaVidalzinho(emModoLive = false) {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    if (typeof showToast === 'function') {
+      showToast('Seu navegador não suporta reconhecimento de voz. Digite sua pergunta.', 'warning');
+    }
+    if (emModoLive) pararModoLiveVidalzinho();
+    return false;
+  }
+
+  const btnMic = document.getElementById('btnVidalzinhoMic');
+  pararVozVidalzinho();
+
+  const rec = new SpeechRec();
+  rec.lang = 'pt-BR';
+  rec.interimResults = false;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+  vidalzinhoReconhecimento = rec;
+  vidalzinhoOuvindo = true;
+
+  atualizarStatusVidalzinho(emModoLive ? '🔴 Ao Vivo — Ouvindo...' : 'Ouvindo...', 'rose');
+  if (btnMic) btnMic.className = 'w-9 h-9 rounded-xl bg-rose-600 text-white border border-rose-400 animate-pulse flex items-center justify-center flex-shrink-0 transition';
+
+  rec.onresult = (event) => {
+    const transcript = event?.results?.[0]?.[0]?.transcript || '';
+    const input = document.getElementById('vidalzinhoInput');
+    if (input) input.value = transcript;
+    if (transcript.trim()) {
+      if (vidalzinhoModoLive) vidalzinhoLiveProcessando = true;
+      perguntarAoVidalzinho(transcript.trim(), { modoLive: vidalzinhoModoLive });
+    }
+  };
+
+  rec.onerror = (event) => {
+    vidalzinhoOuvindo = false;
+    const errCode = event && event.error ? String(event.error) : '';
+    if (vidalzinhoModoLive) {
+      if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+        pararModoLiveVidalzinho();
+        if (typeof showToast === 'function') {
+          showToast('Permissão do microfone negada. Libere o microfone para usar o Modo Live.', 'warning');
+        }
+        return;
+      }
+      if (!vidalzinhoLiveProcessando) {
+        agendarReescutaLiveVidalzinho(450);
+      }
+      return;
+    }
+    atualizarStatusVidalzinho('Online', 'emerald');
+    if (btnMic) btnMic.className = 'w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 flex items-center justify-center flex-shrink-0 transition';
+  };
+
+  rec.onend = () => {
+    vidalzinhoOuvindo = false;
+    if (vidalzinhoModoLive) {
+      if (!vidalzinhoLiveProcessando) {
+        agendarReescutaLiveVidalzinho(350);
+      }
+      return;
+    }
+    atualizarStatusVidalzinho('Online', 'emerald');
+    if (btnMic) btnMic.className = 'w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 flex items-center justify-center flex-shrink-0 transition';
+  };
+
+  try {
+    rec.start();
+    return true;
+  } catch {
+    vidalzinhoOuvindo = false;
+    if (vidalzinhoModoLive) {
+      agendarReescutaLiveVidalzinho(500);
+    } else {
+      atualizarStatusVidalzinho('Online', 'emerald');
+      if (btnMic) btnMic.className = 'w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 flex items-center justify-center flex-shrink-0 transition';
+    }
+    return false;
+  }
+}
+
+function alternarModoLiveVidalzinho() {
+  if (!vidalzinhoEstaDesbloqueado()) {
+    togglePainelVidalzinho(true);
+    return;
+  }
+  if (vidalzinhoModoLive) {
+    pararModoLiveVidalzinho();
+    return;
+  }
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    if (typeof showToast === 'function') {
+      showToast('Seu navegador não suporta reconhecimento de voz para o Modo Live.', 'warning');
+    }
+    return;
+  }
+  const painel = document.getElementById('painelVidalzinho');
+  if (painel && painel.classList.contains('hidden')) {
+    togglePainelVidalzinho(true);
+  }
+  vidalzinhoModoLive = true;
+  vidalzinhoLiveProcessando = false;
+  atualizarBotaoLiveVidalzinho();
+  iniciarEscutaVidalzinho(true);
+}
+
+function alternarMicrofoneVidalzinho() {
+  if (vidalzinhoModoLive) {
+    pararModoLiveVidalzinho();
+    return;
+  }
+
+  const btnMic = document.getElementById('btnVidalzinhoMic');
+
+  if (vidalzinhoOuvindo && vidalzinhoReconhecimento) {
+    try { vidalzinhoReconhecimento.stop(); } catch {}
+    vidalzinhoOuvindo = false;
+    atualizarStatusVidalzinho('Online', 'emerald');
+    if (btnMic) btnMic.className = 'w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 flex items-center justify-center flex-shrink-0 transition';
+    return;
+  }
+
+  iniciarEscutaVidalzinho(false);
+}
+
+function alternarModoLiveMinimizado(event) {
+  if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+  inicializarVidalzinho();
+  if (!vidalzinhoEstaDesbloqueado()) {
+    togglePainelVidalzinho(true);
+    return;
+  }
+  if (vidalzinhoModoLive) {
+    pararModoLiveVidalzinho();
+    return;
+  }
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    if (typeof showToast === 'function') {
+      showToast('Seu navegador não suporta reconhecimento de voz para o Modo Live.', 'warning');
+    }
+    return;
+  }
+  vidalzinhoModoLive = true;
+  vidalzinhoLiveProcessando = false;
+  atualizarBotaoLiveVidalzinho();
+  iniciarEscutaVidalzinho(true);
+}
+
+function inicializarVidalzinho() {
+  if (vidalzinhoInicializado) {
+    aplicarEstadoTravaVidalzinho();
+    return;
+  }
+  vidalzinhoInicializado = true;
+  carregarConfigVidalzinhoNaUI();
+  aplicarEstadoTravaVidalzinho();
+
+  const feed = document.getElementById('vidalzinhoMensagens');
+  if (feed && feed.children.length === 0) {
+    const nome = obterNomeParaSaudacaoVoz();
+    const ola = nome ? `Olá, ${nome}!` : 'Olá!';
+    adicionarMensagemVidalzinho(
+      'assistant',
+      `${ola} Sou o Vidalzinho, seu assistente inteligente da Prefeitura de Canteiro. Consulte qualquer colaborador, quarto, vaga ou pendência, peça para mover funcionários ou anotar no bloco de notas — inclusive no Modo Live minimizado!`
+    );
+  }
+}
+
+function minimizarPainelVidalzinho() {
+  const painel = document.getElementById('painelVidalzinho');
+  if (painel) painel.classList.add('hidden');
+  // Mantém Modo Live ativo e fala em andamento!
+  atualizarBotaoFlutuanteVidalzinho();
+}
+
+function fecharPainelVidalzinho() {
+  const painel = document.getElementById('painelVidalzinho');
+  if (painel) painel.classList.add('hidden');
+  pararModoLiveVidalzinho();
+}
+
+function togglePainelVidalzinho(forcarEstado) {
+  const painel = document.getElementById('painelVidalzinho');
+  if (!painel) return;
+  inicializarVidalzinho();
+  const abrir = typeof forcarEstado === 'boolean' ? forcarEstado : painel.classList.contains('hidden');
+  if (abrir) {
+    painel.classList.remove('hidden');
+    aplicarEstadoTravaVidalzinho();
+    const input = document.getElementById(vidalzinhoEstaDesbloqueado() ? 'vidalzinhoInput' : 'vidalzinhoDevSenhaInput');
+    if (input) setTimeout(() => input.focus(), 60);
+  } else {
+    // Se Modo Live estiver ativo, minimizar sem interromper o Live
+    if (vidalzinhoModoLive) {
+      minimizarPainelVidalzinho();
+    } else {
+      fecharPainelVidalzinho();
+    }
+  }
+}
+
+window.togglePainelVidalzinho = togglePainelVidalzinho;
+window.minimizarPainelVidalzinho = minimizarPainelVidalzinho;
+window.fecharPainelVidalzinho = fecharPainelVidalzinho;
+window.toggleConfigVidalzinho = toggleConfigVidalzinho;
+window.salvarConfigVidalzinho = salvarConfigVidalzinho;
+window.limparChavesPersonalizadasVidalzinho = limparChavesPersonalizadasVidalzinho;
+window.desbloquearVidalzinhoDev = desbloquearVidalzinhoDev;
+window.bloquearVidalzinhoDev = bloquearVidalzinhoDev;
+window.vidalzinhoEstaDesbloqueado = vidalzinhoEstaDesbloqueado;
+window.tocarApresentacaoVidalzinho = tocarApresentacaoVidalzinho;
+window.perguntarAoVidalzinho = perguntarAoVidalzinho;
+window.enviarPerguntaVidalzinho = enviarPerguntaVidalzinho;
+window.alternarMicrofoneVidalzinho = alternarMicrofoneVidalzinho;
+window.alternarModoLiveVidalzinho = alternarModoLiveVidalzinho;
+window.alternarModoLiveMinimizado = alternarModoLiveMinimizado;
+window.pararModoLiveVidalzinho = pararModoLiveVidalzinho;
+window.pararVozVidalzinho = pararVozVidalzinho;
+window.responderConsultaLocalVidalzinho = responderConsultaLocalVidalzinho;
+window.buscarColaboradoresInteligente = buscarColaboradoresInteligente;
+window.normalizarFoneticoTokenPtBr = normalizarFoneticoTokenPtBr;
+window.executarFerramentaVidalzinho = executarFerramentaVidalzinho;
+window.executarAgenteIAVidalzinho = executarAgenteIAVidalzinho;
+window.falarComoVidalzinho = falarComoVidalzinho;
+
 // Inicialização protegida por Autenticação (PrefeituraAuth)
 function iniciarAppAposLogin() {
   if (firebaseInitialized && firestoreDb) {
@@ -3378,6 +6359,10 @@ function iniciarAppAposLogin() {
   inicializarRondaCanteiro();
   inicializarConfigNotificacoes();
   verificarAcaoUrlParametros();
+  atualizarUIVozBoasVindas();
+  inicializarVidalzinho();
+  renderizarNotasSidebar();
+  setTimeout(() => tocarSaudacaoBoasVindas(false), 600);
 }
 window.iniciarAppAposLogin = iniciarAppAposLogin;
 
@@ -26833,3 +29818,204 @@ window.exportarGeloExcel = exportarGeloExcel;
 window.PESO_PADRAO_SACO_GELO_KG = PESO_PADRAO_SACO_GELO_KG;
 
 window.reconciliarSaldoGelo = reconciliarSaldoGelo;
+
+// ============================================================================
+// BLOCO DE NOTAS RÁPIDO NA SIDEBAR (LOCALSTORAGE)
+// ============================================================================
+const STORAGE_KEY_NOTAS_SIDEBAR = 'prefeitura_sidebar_notas_v1';
+const STORAGE_KEY_NOTAS_SIDEBAR_ABERTO = 'prefeitura_sidebar_notas_aberto';
+let sidebarNotasCache = null;
+
+function formatarDataHoraCurtaNota(isoStr) {
+  if (!isoStr) return '';
+  try {
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return '';
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return `${dd}/${mm} ${hh}:${min}`;
+  } catch (e) {
+    return '';
+  }
+}
+
+function carregarNotasSidebar() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_NOTAS_SIDEBAR);
+    if (!raw) {
+      sidebarNotasCache = [];
+      return sidebarNotasCache;
+    }
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      sidebarNotasCache = parsed
+        .filter(item => item && typeof item.texto === 'string')
+        .map(item => ({
+          id: String(item.id || ('nota_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
+          texto: item.texto,
+          concluida: Boolean(item.concluida),
+          criado_em: item.criado_em || new Date().toISOString()
+        }));
+      return sidebarNotasCache;
+    }
+  } catch (e) {
+    console.warn('Erro ao carregar notas da sidebar:', e);
+  }
+  sidebarNotasCache = [];
+  return sidebarNotasCache;
+}
+
+function salvarNotasSidebar(notas) {
+  if (Array.isArray(notas)) {
+    sidebarNotasCache = notas;
+  } else if (!Array.isArray(sidebarNotasCache)) {
+    sidebarNotasCache = [];
+  }
+  try {
+    localStorage.setItem(STORAGE_KEY_NOTAS_SIDEBAR, JSON.stringify(sidebarNotasCache));
+  } catch (e) {
+    console.warn('Erro ao salvar notas da sidebar:', e);
+  }
+}
+
+function aplicarEstadoAbertoBlocoNotasSidebar() {
+  const body = document.getElementById('sidebarBlocoNotasBody');
+  const chevron = document.getElementById('chevronBlocoNotasSidebar');
+  if (!body) return;
+  let aberto = true;
+  try {
+    const salvo = localStorage.getItem(STORAGE_KEY_NOTAS_SIDEBAR_ABERTO);
+    if (salvo !== null) {
+      aberto = salvo !== 'false';
+    }
+  } catch (e) {
+    aberto = true;
+  }
+  body.classList.toggle('hidden', !aberto);
+  if (chevron) {
+    chevron.classList.toggle('rotate-180', aberto);
+  }
+}
+
+function toggleBlocoNotasSidebar() {
+  const body = document.getElementById('sidebarBlocoNotasBody');
+  const chevron = document.getElementById('chevronBlocoNotasSidebar');
+  if (!body) return;
+  const vaiAbrir = body.classList.contains('hidden');
+  body.classList.toggle('hidden', !vaiAbrir);
+  if (chevron) {
+    chevron.classList.toggle('rotate-180', vaiAbrir);
+  }
+  try {
+    localStorage.setItem(STORAGE_KEY_NOTAS_SIDEBAR_ABERTO, vaiAbrir ? 'true' : 'false');
+  } catch (e) {
+    console.warn('Erro ao persistir estado do bloco de notas:', e);
+  }
+}
+
+function renderizarNotasSidebar() {
+  aplicarEstadoAbertoBlocoNotasSidebar();
+  const notas = carregarNotasSidebar();
+  const listaEl = document.getElementById('sidebarNotasLista');
+  const badgeEl = document.getElementById('badgeQtdNotasSidebar');
+  const footerEl = document.getElementById('sidebarNotasFooter');
+
+  const pendentes = notas.filter(n => !n.concluida).length;
+  const concluidas = notas.length - pendentes;
+
+  if (badgeEl) {
+    badgeEl.textContent = String(pendentes);
+    badgeEl.classList.toggle('hidden', pendentes === 0);
+  }
+
+  if (footerEl) {
+    footerEl.classList.toggle('hidden', concluidas === 0);
+  }
+
+  if (!listaEl) return;
+
+  if (notas.length === 0) {
+    listaEl.innerHTML = '<p class="text-[11px] text-slate-500 text-center py-2 italic">Nenhuma anotação rápida ainda.</p>';
+    return;
+  }
+
+  listaEl.innerHTML = notas.map(nota => {
+    const idEsc = escapeHTML(String(nota.id));
+    const textoEsc = escapeHTML(String(nota.texto));
+    const dataEsc = escapeHTML(formatarDataHoraCurtaNota(nota.criado_em));
+    const checkClasses = nota.concluida
+      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+      : 'bg-slate-900 border-slate-600 hover:border-amber-400 text-transparent';
+    const textClasses = nota.concluida
+      ? 'line-through text-slate-500'
+      : 'text-slate-200';
+
+    return `
+      <div class="group flex items-start gap-2 p-1.5 rounded-lg bg-slate-900/70 border border-slate-700/60 hover:border-slate-600 transition">
+        <button type="button" onclick="alternarStatusNotaSidebar('${idEsc}')" title="${nota.concluida ? 'Reabrir anotação' : 'Marcar como concluída'}" aria-label="${nota.concluida ? 'Reabrir anotação' : 'Marcar como concluída'}" class="mt-0.5 w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition cursor-pointer ${checkClasses}">
+          <i class="fa-solid fa-check text-[9px]"></i>
+        </button>
+        <div class="flex-1 min-w-0">
+          <p class="text-[11px] leading-snug break-words ${textClasses}">${textoEsc}</p>
+          ${dataEsc ? `<span class="block text-[9px] text-slate-500 mt-0.5">${dataEsc}</span>` : ''}
+        </div>
+        <button type="button" onclick="excluirNotaSidebar('${idEsc}')" title="Excluir anotação" aria-label="Excluir anotação" class="p-1 text-slate-500 hover:text-rose-400 transition flex-shrink-0 cursor-pointer">
+          <i class="fa-solid fa-trash-can text-[10px]"></i>
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function adicionarNotaSidebar() {
+  const input = document.getElementById('sidebarNotaInput');
+  if (!input) return;
+  const texto = String(input.value || '').trim();
+  if (!texto) {
+    input.focus();
+    return;
+  }
+  const notas = carregarNotasSidebar();
+  notas.unshift({
+    id: 'nota_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    texto,
+    concluida: false,
+    criado_em: new Date().toISOString()
+  });
+  salvarNotasSidebar(notas);
+  input.value = '';
+  renderizarNotasSidebar();
+  input.focus();
+}
+
+function alternarStatusNotaSidebar(id) {
+  const notas = carregarNotasSidebar();
+  const alvo = notas.find(n => String(n.id) === String(id));
+  if (!alvo) return;
+  alvo.concluida = !alvo.concluida;
+  salvarNotasSidebar(notas);
+  renderizarNotasSidebar();
+}
+
+function excluirNotaSidebar(id) {
+  const notas = carregarNotasSidebar().filter(n => String(n.id) !== String(id));
+  salvarNotasSidebar(notas);
+  renderizarNotasSidebar();
+}
+
+function limparNotasConcluidasSidebar() {
+  const notas = carregarNotasSidebar().filter(n => !n.concluida);
+  salvarNotasSidebar(notas);
+  renderizarNotasSidebar();
+}
+
+window.carregarNotasSidebar = carregarNotasSidebar;
+window.salvarNotasSidebar = salvarNotasSidebar;
+window.renderizarNotasSidebar = renderizarNotasSidebar;
+window.adicionarNotaSidebar = adicionarNotaSidebar;
+window.alternarStatusNotaSidebar = alternarStatusNotaSidebar;
+window.excluirNotaSidebar = excluirNotaSidebar;
+window.limparNotasConcluidasSidebar = limparNotasConcluidasSidebar;
+window.toggleBlocoNotasSidebar = toggleBlocoNotasSidebar;

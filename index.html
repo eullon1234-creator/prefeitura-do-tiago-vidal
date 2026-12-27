@@ -997,6 +997,17 @@
                 <i class="fa-solid fa-key text-sky-400 w-4 text-center"></i>
                 <span>Minha Conta & Alterar Senha</span>
               </button>
+              <button type="button" onclick="alternarVozBoasVindas()" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-amber-300 transition text-left">
+                <span class="flex items-center gap-2.5">
+                  <i id="dropdownVozIcon" class="fa-solid fa-volume-high text-emerald-400 w-4 text-center"></i>
+                  <span>Voz de Boas-Vindas</span>
+                </span>
+                <span id="dropdownVozStatus" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ON</span>
+              </button>
+              <button type="button" onclick="PrefeituraAuth.fecharDropdownUsuario(); tocarSaudacaoBoasVindas(true);" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-sky-300 transition text-left">
+                <i class="fa-solid fa-play text-sky-400 w-4 text-center"></i>
+                <span>Testar Saudação por Voz</span>
+              </button>
               <div class="border-t border-slate-800 my-1"></div>
               <button type="button" onclick="PrefeituraAuth.logout()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-400 hover:bg-rose-500/15 transition text-left">
                 <i class="fa-solid fa-right-from-bracket w-4 text-center"></i>
@@ -1196,6 +1207,41 @@
               <i class="fa-solid fa-sliders w-5 text-indigo-400"></i>
               <span>Configurações & Firebase</span>
             </button>
+          </div>
+        </div>
+
+        <!-- Bloco de Notas Rápido (Sidebar) -->
+        <div id="sidebarBlocoNotasCard" class="mt-3 rounded-xl bg-slate-800/80 border border-slate-700/80 shadow-sm overflow-hidden">
+          <button type="button" onclick="toggleBlocoNotasSidebar()" class="w-full flex items-center justify-between px-3 py-2.5 text-left hover:bg-slate-800 transition cursor-pointer">
+            <span class="flex items-center gap-2 min-w-0">
+              <i class="fa-solid fa-note-sticky text-amber-400 text-xs flex-shrink-0"></i>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-100 truncate">Bloco de Notas</span>
+              <span id="badgeQtdNotasSidebar" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 hidden">0</span>
+            </span>
+            <i id="chevronBlocoNotasSidebar" class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200 rotate-180 flex-shrink-0"></i>
+          </button>
+
+          <div id="sidebarBlocoNotasBody" class="px-2.5 pb-2.5 pt-1 border-t border-slate-700/60 space-y-2">
+            <!-- Form de adição rápida -->
+            <div class="flex items-center gap-1.5">
+              <input type="text" id="sidebarNotaInput" maxlength="200" placeholder="Anotar pendência rápida..." onkeydown="if(event.key==='Enter'){event.preventDefault();adicionarNotaSidebar();}" class="flex-1 min-w-0 bg-slate-900/90 border border-slate-700 focus:border-amber-400 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 transition">
+              <button type="button" onclick="adicionarNotaSidebar()" title="Adicionar nota" aria-label="Adicionar nota" class="w-7 h-7 flex-shrink-0 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center transition shadow-xs cursor-pointer">
+                <i class="fa-solid fa-plus"></i>
+              </button>
+            </div>
+
+            <!-- Lista de Notas -->
+            <div id="sidebarNotasLista" class="max-h-44 overflow-y-auto custom-scrollbar space-y-1.5 pr-0.5">
+              <p class="text-[11px] text-slate-500 text-center py-2 italic">Nenhuma anotação rápida ainda.</p>
+            </div>
+
+            <!-- Rodapé para limpar concluídas -->
+            <div id="sidebarNotasFooter" class="hidden pt-1.5 border-t border-slate-700/60 flex items-center justify-end">
+              <button type="button" onclick="limparNotasConcluidasSidebar()" class="text-[10px] font-semibold text-amber-400 hover:text-amber-300 transition flex items-center gap-1 cursor-pointer">
+                <i class="fa-solid fa-broom text-[9px]"></i>
+                <span>Limpar concluídas</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -3005,6 +3051,48 @@
             <i class="fa-solid fa-download"></i>
             <span>Instalar Aplicativo Oficial</span>
           </button>
+        </div>
+
+        <!-- CARD DISCRETO: ASSISTENTE IA VIDALZINHO (EM DESENVOLVIMENTO — ATIVAÇÃO POR SENHA) -->
+        <div id="cardConfigVidalzinhoDev" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 border border-amber-500/30 flex items-center justify-center text-lg flex-shrink-0">
+                <i class="fa-solid fa-robot"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-bold text-slate-900 text-sm sm:text-base">Assistente de Voz & IA (Vidalzinho)</h3>
+                  <span id="configVidalzinhoStatusBadge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold uppercase tracking-wider">Em Desenvolvimento</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Módulo experimental oculto da tela principal. Informe a senha de desenvolvimento para ativar o assistente nesta sessão.</p>
+              </div>
+            </div>
+          </div>
+
+          <form id="configVidalzinhoFormLock" onsubmit="desbloquearVidalzinhoDev(event, 'config')" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+            <input type="password" id="configVidalzinhoSenhaInput" autocomplete="off" inputmode="numeric" placeholder="Digite a senha de liberação..." class="flex-1 max-w-xs px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 focus:border-amber-500 focus:bg-white text-xs text-slate-900 tracking-widest outline-none transition">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-unlock-keyhole text-[11px]"></i>
+              <span>Ativar Assistente</span>
+            </button>
+            <span id="configVidalzinhoSenhaErro" class="hidden text-xs font-semibold text-rose-600">Senha incorreta.</span>
+          </form>
+
+          <div id="configVidalzinhoAtivoBox" class="hidden flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="flex items-center gap-2 text-xs font-bold text-emerald-800">
+              <i class="fa-solid fa-circle-check text-emerald-600"></i>
+              <span>Vidalzinho ativado e visível na tela nesta sessão!</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="togglePainelVidalzinho(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition cursor-pointer">
+                <i class="fa-solid fa-comments mr-1"></i> Abrir Vidalzinho
+              </button>
+              <button type="button" onclick="bloquearVidalzinhoDev()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs transition cursor-pointer">
+                <i class="fa-solid fa-eye-slash mr-1"></i> Ocultar novamente
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- SEÇÃO: BACKUP COMPLETO & RESTAURAÇÃO SEGURA (1 CLIQUE) -->
@@ -10965,7 +11053,7 @@ service cloud.firestore {
 
   <!-- Scripts da Aplicação e Sistema de Autenticação (RBAC) -->
   <script src="auth.js?v=6.5"></script>
-  <script src="app.js?v=6.7"></script>
+  <script src="app.js?v=7.0"></script>
 
   <!-- MODAL DE CHECK-IN RÁPIDO EM LOTE (FASE 2) -->
   <div id="modalCheckinLote" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
@@ -11237,6 +11325,217 @@ service cloud.firestore {
       <div id="containerCartazPortalAlojadoA4" class="p-6 overflow-y-auto flex-1 bg-slate-100 print:bg-white print:p-0 print:m-0 flex justify-center">
         <!-- Preenchido via JS -->
       </div>
+    </div>
+  </div>
+
+  <!-- ================= WIDGET ASSISTENTE IA & VOZ: VIDALZINHO ================= -->
+  <div id="vidalzinhoFloatContainer" class="hidden app-protected print:hidden fixed bottom-5 right-5 z-[95] flex items-center gap-1.5">
+    <button type="button" id="btnVidalzinhoFloat" onclick="togglePainelVidalzinho()" title="Vidalzinho IA (Em Desenvolvimento)" class="hidden group flex items-center gap-2.5 pl-3 pr-4 py-2 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white border border-slate-700/80 shadow-xl shadow-slate-950/50 backdrop-blur-md opacity-75 hover:opacity-100 transition-all duration-200 hover:scale-105 active:scale-95">
+      <span class="relative flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-slate-700 to-slate-800 text-amber-400 border border-slate-600/80 shadow-inner">
+        <i class="fa-solid fa-robot text-sm"></i>
+        <span class="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
+          <span id="vidalzinhoFloatPing" class="hidden animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span id="vidalzinhoFloatDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-400 border-2 border-slate-900"></span>
+        </span>
+      </span>
+      <span class="flex flex-col items-start leading-tight">
+        <span class="flex items-center gap-1.5">
+          <span class="text-xs font-extrabold tracking-wide text-slate-200 group-hover:text-amber-200">Vidalzinho</span>
+          <span id="vidalzinhoFloatLiveBadge" class="hidden px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-black uppercase tracking-wider animate-pulse">LIVE ATIVO</span>
+        </span>
+        <span id="vidalzinhoFloatSubstatus" class="text-[10px] font-medium text-amber-300/90 flex items-center gap-1">
+          <i class="fa-solid fa-lock text-[9px]"></i> Em desenvolvimento
+        </span>
+      </span>
+    </button>
+    <button type="button" id="btnVidalzinhoFloatLiveAction" onclick="alternarModoLiveMinimizado(event)" title="Ativar/Parar Modo Live direto daqui" class="hidden h-11 px-3 rounded-full bg-slate-900/95 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border border-slate-700 hover:border-rose-500/50 shadow-2xl shadow-slate-950/60 backdrop-blur-md text-[11px] font-extrabold flex items-center gap-1.5 transition active:scale-95">
+      <span class="w-2 h-2 rounded-full bg-rose-500"></span> Live
+    </button>
+  </div>
+
+  <div id="painelVidalzinho" class="hidden app-protected print:hidden fixed bottom-20 right-4 sm:right-5 z-[96] w-[calc(100vw-2rem)] sm:w-[390px] max-h-[75vh] bg-slate-900 border border-slate-700/90 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100">
+    <!-- Header -->
+    <div class="px-4 py-3 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border-b border-slate-800 flex items-center justify-between gap-2 flex-shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-emerald-500 text-slate-950 font-black text-xs flex items-center justify-center shadow-md flex-shrink-0">
+          VZ
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-extrabold text-white truncate">Vidalzinho</h3>
+            <span id="vidalzinhoStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex-shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Online
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate">Assistente IA • Prefeitura de Canteiro</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 flex-shrink-0">
+        <button type="button" id="btnVidalzinhoLive" onclick="alternarModoLiveVidalzinho()" title="Modo Live: conversa contínua por voz sem clicar" class="hidden px-2.5 h-8 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border border-slate-700 hover:border-rose-500/40 text-[11px] font-extrabold flex items-center gap-1.5 transition">
+          <span class="w-2 h-2 rounded-full bg-rose-500"></span> Live
+        </button>
+        <button type="button" id="btnVidalzinhoVolumeHeader" onclick="tocarApresentacaoVidalzinho()" title="Ouvir apresentação do Vidalzinho" class="hidden w-8 h-8 rounded-lg bg-slate-800 hover:bg-amber-500/20 text-amber-400 hover:text-amber-300 flex items-center justify-center transition">
+          <i class="fa-solid fa-volume-high text-xs"></i>
+        </button>
+        <button type="button" id="btnVidalzinhoConfigHeader" onclick="toggleConfigVidalzinho()" title="Configurações de IA e Voz" class="hidden w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition">
+          <i class="fa-solid fa-gear text-xs"></i>
+        </button>
+        <button type="button" id="btnVidalzinhoLockHeader" onclick="bloquearVidalzinhoDev()" title="Bloquear modo desenvolvimento" class="hidden w-8 h-8 rounded-lg bg-slate-800 hover:bg-amber-500/20 text-slate-400 hover:text-amber-300 flex items-center justify-center transition">
+          <i class="fa-solid fa-lock text-xs"></i>
+        </button>
+        <button type="button" onclick="minimizarPainelVidalzinho()" title="Minimizar janela e manter Modo Live ativo" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-amber-500/20 text-slate-300 hover:text-amber-300 flex items-center justify-center transition">
+          <i class="fa-solid fa-minus text-xs"></i>
+        </button>
+        <button type="button" onclick="fecharPainelVidalzinho()" title="Fechar Vidalzinho" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tela de Bloqueio: Em Desenvolvimento (Senha Obrigatória) -->
+    <div id="vidalzinhoDevLockScreen" class="p-5 bg-slate-950/90 flex flex-col items-center text-center space-y-3.5">
+      <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-400 flex items-center justify-center shadow-inner">
+        <i class="fa-solid fa-flask text-xl"></i>
+      </div>
+      <div class="space-y-1">
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black uppercase tracking-wider">
+          <i class="fa-solid fa-screwdriver-wrench text-[9px]"></i> Em Desenvolvimento
+        </span>
+        <h4 class="text-sm font-extrabold text-white pt-1">Vidalzinho IA — Acesso Restrito</h4>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Este assistente de voz e IA está em fase de desenvolvimento. Informe a senha de liberação para testar.
+        </p>
+      </div>
+      <form onsubmit="desbloquearVidalzinhoDev(event)" class="w-full space-y-2.5 pt-1">
+        <input type="password" id="vidalzinhoDevSenhaInput" autocomplete="off" inputmode="numeric" placeholder="Digite a senha de acesso..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 text-xs text-white text-center tracking-widest placeholder-slate-500 outline-none transition">
+        <p id="vidalzinhoDevSenhaErro" class="hidden text-[11px] font-semibold text-rose-400">Senha incorreta. Acesso restrito.</p>
+        <button type="submit" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-md transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-unlock-keyhole text-[11px]"></i> Liberar Acesso
+        </button>
+      </form>
+    </div>
+
+    <div id="vidalzinhoConteudoDesbloqueado" class="hidden flex-1 flex flex-col min-h-0">
+
+    <!-- Painel Colapsável de Configurações -->
+    <div id="vidalzinhoConfigPanel" class="hidden px-4 py-3 bg-slate-950/90 border-b border-slate-800 space-y-2.5 text-xs flex-shrink-0 max-h-[42vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-amber-400 flex items-center gap-1.5">
+          <i class="fa-solid fa-sliders"></i> Configurações do Vidalzinho
+        </span>
+        <span class="text-[10px] text-emerald-400 font-semibold">
+          <i class="fa-solid fa-shield-halved mr-0.5"></i> LocalStorage
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-2">
+        <div>
+          <label for="vidalzinhoProviderSelect" class="block text-[11px] font-semibold text-slate-300 mb-1">Motor de IA (Fallback para perguntas abertas)</label>
+          <select id="vidalzinhoProviderSelect" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs outline-none focus:border-amber-500">
+            <option value="local">Automático Inteligente (Proxy Groq/Gemini + Dados Reais)</option>
+            <option value="groq">Groq (GPT-OSS 120B / Qwen 3.8 — Ultra Rápido)</option>
+            <option value="gemini">Google Gemini (3.5 Flash-Lite)</option>
+          </select>
+        </div>
+
+        <div id="vidalzinhoMotorAtivoInfo" class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-[10px] text-slate-300 leading-snug">
+          Cérebro: <strong class="text-emerald-300">Groq</strong> (fallback Gemini) • Chaves padrão ativas
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="vidalzinhoGroqKeyInput" class="block text-[11px] font-semibold text-slate-300 mb-1">Chave API Groq (opcional / trocar)</label>
+            <input type="password" id="vidalzinhoGroqKeyInput" autocomplete="off" placeholder="Padrão ativa • cole outra gsk_..." class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs outline-none focus:border-amber-500 placeholder-slate-500">
+          </div>
+          <div>
+            <label for="vidalzinhoGeminiKeyInput" class="block text-[11px] font-semibold text-slate-300 mb-1">Chave API Gemini (opcional / trocar)</label>
+            <input type="password" id="vidalzinhoGeminiKeyInput" autocomplete="off" placeholder="Padrão ativa • cole outra chave..." class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs outline-none focus:border-amber-500 placeholder-slate-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="vidalzinhoFishKeyInput" class="block text-[11px] font-semibold text-slate-300 mb-1">Fish Audio API Key (opcional)</label>
+            <input type="password" id="vidalzinhoFishKeyInput" autocomplete="off" placeholder="Chave Fish Audio..." class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs outline-none focus:border-emerald-500 placeholder-slate-500">
+          </div>
+          <div>
+            <label for="vidalzinhoFishVoiceInput" class="block text-[11px] font-semibold text-slate-300 mb-1">Fish Voice ID</label>
+            <input type="text" id="vidalzinhoFishVoiceInput" value="0ffee1af32254090b3630823baade12b" placeholder="0ffee1af32254090b3630823baade12b" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs font-mono outline-none focus:border-emerald-500">
+          </div>
+        </div>
+
+        <div>
+          <label for="vidalzinhoModoVoz" class="block text-[11px] font-semibold text-slate-300 mb-1">Voz do Vidalzinho</label>
+          <select id="vidalzinhoModoVoz" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs outline-none focus:border-emerald-500">
+            <option value="neural:pt-BR-AntonioNeural">🎙️ Antônio (Neural PT-BR — Rápida e Ilimitada)</option>
+            <option value="neural:pt-BR-DonatoNeural">🎙️ Donato (Neural PT-BR — Grave e Ilimitada)</option>
+            <option value="neural:pt-BR-FabioNeural">🎙️ Fábio (Neural PT-BR — Firme e Ilimitada)</option>
+            <option value="neural:pt-BR-FranciscaNeural">🎙️ Francisca (Neural PT-BR — Feminina e Ilimitada)</option>
+            <option value="gemini:Charon">⚡ Charon (Gemini 3.8 Live Stream ~0.6s — Tom JARVIS)</option>
+            <option value="gemini:Orus">⚡ Orus (Gemini 3.8 Live Stream ~0.6s — Executivo)</option>
+            <option value="gemini:Puck">⚡ Puck (Gemini 3.8 Live Stream ~0.6s — Dinâmico)</option>
+            <option value="gemini:Aoede">⚡ Aoede (Gemini 3.8 Live Stream ~0.6s — Feminina)</option>
+            <option value="fish:estudio">🎬 Adrian (Fish Audio Estúdio — Mais Lenta no Plano Free)</option>
+            <option value="instantaneo">🔊 Navegador Offline (Voz Local do Sistema)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="vidalzinhoVelocidadeVoz" class="block text-[11px] font-semibold text-slate-300 mb-1">Velocidade da Fala (Mantém a Voz Fixa)</label>
+          <select id="vidalzinhoVelocidadeVoz" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs outline-none focus:border-emerald-500">
+            <option value="1.0">1.0x — Natural</option>
+            <option value="1.15" selected>1.15x — Ágil (Recomendado)</option>
+            <option value="1.25">1.25x — Rápida</option>
+            <option value="1.35">1.35x — Turbo</option>
+          </select>
+        </div>
+
+        <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer select-none">
+          <span class="text-[11px] font-semibold text-slate-200">Falar respostas em voz alta</span>
+          <input type="checkbox" id="vidalzinhoFalarToggle" checked class="w-4 h-4 rounded accent-emerald-500 cursor-pointer">
+        </label>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800">
+        <button type="button" onclick="limparChavesPersonalizadasVidalzinho()" class="text-[10px] text-slate-400 hover:text-amber-300 underline transition">Usar chaves padrão</button>
+        <button type="button" onclick="salvarConfigVidalzinho()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] transition flex items-center gap-1">
+          <i class="fa-solid fa-check"></i> Salvar
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Action Chips -->
+    <div class="px-3 py-2 bg-slate-900/95 border-b border-slate-800/80 flex items-center gap-1.5 overflow-x-auto flex-shrink-0">
+      <button type="button" onclick="perguntarAoVidalzinho('Quais são as pendências de hoje?')" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-amber-500/20 hover:text-amber-300 border border-slate-700 text-[11px] font-semibold text-slate-200 whitespace-nowrap transition">
+        📊 Pendências de hoje
+      </button>
+      <button type="button" onclick="perguntarAoVidalzinho('Quantas vagas livres temos?')" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 border border-slate-700 text-[11px] font-semibold text-slate-200 whitespace-nowrap transition">
+        🛏️ Vagas livres
+      </button>
+      <button type="button" onclick="perguntarAoVidalzinho('Resumo dos chamados abertos')" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-amber-500/20 hover:text-amber-300 border border-slate-700 text-[11px] font-semibold text-slate-200 whitespace-nowrap transition">
+        🔧 Chamados
+      </button>
+      <button type="button" onclick="tocarApresentacaoVidalzinho()" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 border border-slate-700 text-[11px] font-semibold text-slate-200 whitespace-nowrap transition">
+        🔊 Apresentação
+      </button>
+    </div>
+
+    <!-- Feed de Mensagens -->
+    <div id="vidalzinhoMensagens" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-950/60 min-h-[220px]">
+      <!-- Mensagens renderizadas dinamicamente -->
+    </div>
+
+    <!-- Barra de Entrada -->
+    <div class="p-2.5 bg-slate-900 border-t border-slate-800 flex items-center gap-2 flex-shrink-0">
+      <button type="button" id="btnVidalzinhoMic" onclick="alternarMicrofoneVidalzinho()" title="Falar por voz (PT-BR)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 flex items-center justify-center flex-shrink-0 transition">
+        <i class="fa-solid fa-microphone text-sm"></i>
+      </button>
+      <input type="text" id="vidalzinhoInput" placeholder="Pergunte sobre quartos, vagas, nomes..." onkeydown="if(event.key==='Enter'){event.preventDefault();enviarPerguntaVidalzinho();}" class="flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 focus:border-amber-500 text-xs text-white placeholder-slate-400 outline-none transition">
+      <button type="button" onclick="enviarPerguntaVidalzinho()" title="Enviar pergunta" class="w-9 h-9 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold flex items-center justify-center flex-shrink-0 shadow-sm transition active:scale-95">
+        <i class="fa-solid fa-paper-plane text-xs"></i>
+      </button>
+    </div>
     </div>
   </div>
 </body>

@@ -4,5 +4,10 @@ __pycache__/
 .~lock.*
 .DS_Store
 Thumbs.db
+.env
+.env.local
+.env.*.local
+.apresentacao-build/
+.tmp.driveupload/
 .agents/*
 !.agents/skills/
