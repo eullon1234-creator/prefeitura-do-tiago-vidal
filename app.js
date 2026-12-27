@@ -3968,16 +3968,30 @@ const vidalzinhoBrowserTtsCache = new Map();
 
 async function carregarChavesVidalzinhoFirestore() {
   if (typeof firestoreDb === 'undefined' || !firestoreDb) return false;
+  const isLocal = (typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'));
   try {
     const snap = await firestoreDb.collection('configuracoes').doc('vidalzinho_ia').get();
-    if (!snap || !snap.exists) return false;
-    const d = snap.data() || {};
-    if (d.groq_key) vidalzinhoCloudKeys.groqKey = String(d.groq_key).trim();
-    if (d.gemini_key) vidalzinhoCloudKeys.geminiKey = String(d.gemini_key).trim();
-    if (d.fish_key) vidalzinhoCloudKeys.fishKey = String(d.fish_key).trim();
-    if (d.fish_voice) vidalzinhoCloudKeys.fishVoice = String(d.fish_voice).trim();
+    if (snap && snap.exists) {
+      const d = snap.data() || {};
+      if (d.groq_key) vidalzinhoCloudKeys.groqKey = String(d.groq_key).trim();
+      if (d.gemini_key) vidalzinhoCloudKeys.geminiKey = String(d.gemini_key).trim();
+      if (d.fish_key) vidalzinhoCloudKeys.fishKey = String(d.fish_key).trim();
+      if (d.fish_voice) vidalzinhoCloudKeys.fishVoice = String(d.fish_voice).trim();
+    }
+    // Se estiver no servidor local autenticado e a nuvem ainda não tiver as chaves, sincroniza automaticamente do .env.local
+    if (isLocal && (!vidalzinhoCloudKeys.groqKey || !vidalzinhoCloudKeys.geminiKey)) {
+      try {
+        const rb = await fetch('/vidalzinho-proxy/bootstrap-keys');
+        if (rb.ok) {
+          const kb = await rb.json();
+          if (kb && (kb.groqKey || kb.geminiKey)) {
+            await salvarChavesVidalzinhoFirestore(kb);
+          }
+        }
+      } catch {}
+    }
     atualizarResumoMotorAtivoVidalzinho();
-    return true;
+    return Boolean(vidalzinhoCloudKeys.groqKey || vidalzinhoCloudKeys.geminiKey);
   } catch (e) {
     console.warn('Aviso ao carregar config nuvem do Vidalzinho:', e);
     return false;
