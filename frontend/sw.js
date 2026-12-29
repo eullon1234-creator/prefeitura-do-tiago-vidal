@@ -1,7 +1,7 @@
 // ========================================================
 // SERVICE WORKER - PREFEITURA DE CANTEIRO (PWA OFFLINE)
 // ========================================================
-const CACHE_NAME = 'prefeitura-pwa-v7.1';
+const CACHE_NAME = 'prefeitura-pwa-v7.2';
 const ASSETS_TO_CACHE = [
   './',
   'index.html',
@@ -41,7 +41,9 @@ const ASSETS_TO_CACHE = [
   'banner_pavilhao.jpg',
   'logo_gel.png',
   'logo_gel_cropped.png',
-  'logo_gel_oficial.png'
+  'logo_gel_oficial.png',
+  'audios_apresentacao/boas-vindas-tiago-vidal.mp3',
+  'audios_apresentacao/boas-vindas.mp3'
 ];
 
 // Instalação do Service Worker com cache resiliente

@@ -3369,6 +3369,7 @@ async function confirmarCropFoto() {
 // ========================================================
 let boasVindasAudioAtual = null;
 let boasVindasAguardandoInteracao = false;
+let boasVindasPendenteCtx = null;
 
 function vozBoasVindasAtiva() {
   try {
@@ -3496,6 +3497,8 @@ function tentarTocarMp3Saudacao(caminhos, idx, onFalhaTotal, onEndedCallback, on
   const src = caminhos[idx];
   const audio = new Audio(src);
   audio.preload = 'auto';
+  audio.playsInline = true;
+  audio.setAttribute('playsinline', '');
   audio.volume = 1.0;
   let resolvido = false;
 
@@ -3505,35 +3508,40 @@ function tentarTocarMp3Saudacao(caminhos, idx, onFalhaTotal, onEndedCallback, on
     tentarTocarMp3Saudacao(caminhos, idx + 1, onFalhaTotal, onEndedCallback, onPlayedCallback);
   };
 
-  const iniciarReproducao = () => {
-    if (resolvido) return;
-    resolvido = true;
-    boasVindasAudioAtual = audio;
-    if (typeof onEndedCallback === 'function') {
-      audio.addEventListener('ended', () => {
-        try { onEndedCallback(); } catch {}
-      }, { once: true });
-    }
+  audio.addEventListener('error', proximo, { once: true });
+  if (typeof onEndedCallback === 'function') {
+    audio.addEventListener('ended', () => {
+      try { onEndedCallback(); } catch {}
+    }, { once: true });
+  }
+
+  // Chama audio.play() SINCRONAMENTE (sem esperar canplay) para manter o token de gesto do usuário no iOS/Android!
+  boasVindasAudioAtual = audio;
+  try {
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.then === 'function') {
       playPromise.then(() => {
+        if (resolvido) return;
+        resolvido = true;
+        boasVindasPendenteCtx = null;
         if (typeof onPlayedCallback === 'function') {
           try { onPlayedCallback(); } catch {}
         }
-      }).catch(() => {
-        // Autoplay bloqueado: NÃO marca como tocada ainda; agenda para a primeira interação
-        agendarSaudacaoNaPrimeiraInteracao();
+      }).catch((err) => {
+        if (resolvido) return;
+        if (err && err.name === 'NotAllowedError') {
+          resolvido = true;
+          // Autoplay bloqueado no celular: guarda o próprio objeto Audio já carregado para tocar SINCRONAMENTE no 1º toque!
+          boasVindasPendenteCtx = { audio, onEndedCallback, onPlayedCallback };
+          agendarSaudacaoNaPrimeiraInteracao();
+        } else {
+          proximo();
+        }
       });
     } else if (typeof onPlayedCallback === 'function') {
+      resolvido = true;
       try { onPlayedCallback(); } catch {}
     }
-  };
-
-  audio.addEventListener('error', proximo, { once: true });
-  audio.addEventListener('canplay', iniciarReproducao, { once: true });
-
-  try {
-    audio.load();
   } catch {
     proximo();
   }
@@ -3544,16 +3552,39 @@ function agendarSaudacaoNaPrimeiraInteracao() {
   boasVindasAguardandoInteracao = true;
   const disparar = () => {
     boasVindasAguardandoInteracao = false;
-    window.removeEventListener('pointerdown', disparar);
-    window.removeEventListener('keydown', disparar);
-    window.removeEventListener('touchstart', disparar);
-    window.removeEventListener('click', disparar);
+    window.removeEventListener('click', disparar, true);
+    window.removeEventListener('touchend', disparar, true);
+    window.removeEventListener('keydown', disparar, true);
+
+    // No iOS Safari / Android Chrome, tocar SINCRONAMENTE no mesmo tick do click/touchend garante 100% de liberação!
+    if (boasVindasPendenteCtx && boasVindasPendenteCtx.audio) {
+      const ctx = boasVindasPendenteCtx;
+      boasVindasPendenteCtx = null;
+      boasVindasAudioAtual = ctx.audio;
+      try {
+        const p = ctx.audio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (typeof ctx.onPlayedCallback === 'function') {
+              try { ctx.onPlayedCallback(); } catch {}
+            }
+          }).catch(() => {
+            // Se ainda falhar (ex.: toque apenas de scroll), re-agenda para o próximo clique
+            boasVindasPendenteCtx = ctx;
+            agendarSaudacaoNaPrimeiraInteracao();
+          });
+        } else if (typeof ctx.onPlayedCallback === 'function') {
+          try { ctx.onPlayedCallback(); } catch {}
+        }
+        return;
+      } catch {}
+    }
     tocarSaudacaoBoasVindas(true);
   };
-  window.addEventListener('pointerdown', disparar, { once: true });
-  window.addEventListener('keydown', disparar, { once: true });
-  window.addEventListener('touchstart', disparar, { once: true });
-  window.addEventListener('click', disparar, { once: true });
+  // Usa click/touchend (NUNCA touchstart, pois o iOS Safari bloqueia áudio em touchstart!)
+  window.addEventListener('click', disparar, { capture: true, passive: true });
+  window.addEventListener('touchend', disparar, { capture: true, passive: true });
+  window.addEventListener('keydown', disparar, { capture: true, passive: true });
 }
 
 function montarResumoFaladoPendencias() {
