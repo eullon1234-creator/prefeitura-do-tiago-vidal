@@ -3370,6 +3370,215 @@ async function confirmarCropFoto() {
 let boasVindasAudioAtual = null;
 let boasVindasAguardandoInteracao = false;
 let boasVindasPendenteCtx = null;
+let narracaoAbaAudioAtual = null;
+let appBootCompletoParaNarracao = false;
+const abasJaNarradasSessao = new Set();
+
+const ABAS_COM_NARRACAO_VOZ = new Set([
+  'dashboard', 'blocos', 'alojados', 'moveis', 'casas_cidade',
+  'chamados', 'ronda', 'maquina_gelo', 'ronda_vigilancia', 'portal_alojado',
+  'sorteio', 'estoque', 'erp_canteiro', 'gestao_cadastros', 'relatorios',
+  'importacao', 'auditoria', 'usuarios', 'configuracoes'
+]);
+
+function narracaoAbasAtiva() {
+  try {
+    return localStorage.getItem('prefeitura_narracao_abas') !== '0';
+  } catch {
+    return true;
+  }
+}
+
+function modoNarracaoAbas() {
+  try {
+    const modo = localStorage.getItem('prefeitura_narracao_abas_modo');
+    return modo === 'sempre' ? 'sempre' : 'sessao';
+  } catch {
+    return 'sessao';
+  }
+}
+
+function alterarModoNarracaoAbas(novoModo) {
+  const modo = novoModo === 'sempre' ? 'sempre' : 'sessao';
+  try {
+    localStorage.setItem('prefeitura_narracao_abas_modo', modo);
+  } catch {}
+  abasJaNarradasSessao.clear();
+  atualizarUINarracaoAbas();
+  if (typeof showToast === 'function') {
+    showToast(
+      modo === 'sempre'
+        ? 'Narração ajustada: falará sempre que você trocar de aba.'
+        : 'Narração ajustada: falará 1x por aba na sessão (sem repetir).',
+      'info'
+    );
+  }
+}
+
+function atualizarUINarracaoAbas() {
+  const ativa = narracaoAbasAtiva();
+  const modo = modoNarracaoAbas();
+  const iconEl = document.getElementById('dropdownNarracaoAbasIcon');
+  const statusEl = document.getElementById('dropdownNarracaoAbasStatus');
+  if (iconEl) {
+    iconEl.className = ativa
+      ? 'fa-solid fa-bullhorn text-emerald-400 w-4 text-center'
+      : 'fa-solid fa-volume-xmark text-slate-500 w-4 text-center';
+  }
+  if (statusEl) {
+    statusEl.textContent = ativa ? 'ON' : 'OFF';
+    statusEl.className = ativa
+      ? 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+      : 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-400 border border-slate-600';
+  }
+  const cfgBadge = document.getElementById('cfgBadgeNarracaoAbas');
+  const cfgBtn = document.getElementById('cfgBtnToggleNarracaoAbas');
+  const cfgModo = document.getElementById('cfgModoNarracaoAbas');
+  if (cfgBadge) {
+    cfgBadge.textContent = ativa ? 'ATIVADA' : 'DESATIVADA';
+    cfgBadge.className = ativa
+      ? 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold'
+      : 'px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 border border-slate-300 text-[10px] font-extrabold';
+  }
+  if (cfgBtn) {
+    cfgBtn.textContent = ativa ? 'Desativar' : 'Ativar';
+    cfgBtn.className = ativa
+      ? 'px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs transition flex-shrink-0 cursor-pointer'
+      : 'px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex-shrink-0 cursor-pointer';
+  }
+  if (cfgModo) {
+    cfgModo.value = modo;
+    cfgModo.disabled = !ativa;
+    cfgModo.classList.toggle('opacity-50', !ativa);
+  }
+}
+
+function pararNarracaoAba() {
+  try {
+    if (narracaoAbaAudioAtual) {
+      narracaoAbaAudioAtual.pause();
+      narracaoAbaAudioAtual = null;
+    }
+  } catch {}
+}
+
+function alternarNarracaoAbas() {
+  const novoEstado = !narracaoAbasAtiva();
+  try {
+    localStorage.setItem('prefeitura_narracao_abas', novoEstado ? '1' : '0');
+  } catch {}
+  abasJaNarradasSessao.clear();
+  atualizarUINarracaoAbas();
+  if (!novoEstado) {
+    pararNarracaoAba();
+    if (typeof showToast === 'function') showToast('Narração das abas desativada.', 'info');
+  } else {
+    if (typeof showToast === 'function') showToast('Narração das abas ativada!', 'success');
+  }
+}
+
+function silenciarTodasVozesSistema() {
+  try {
+    localStorage.setItem('prefeitura_voz_boas_vindas', '0');
+    localStorage.setItem('prefeitura_narracao_abas', '0');
+  } catch {}
+  pararNarracaoAba();
+  boasVindasAguardandoInteracao = false;
+  boasVindasPendenteCtx = null;
+  try {
+    if (boasVindasAudioAtual) {
+      boasVindasAudioAtual.pause();
+      boasVindasAudioAtual = null;
+    }
+  } catch {}
+  try {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  } catch {}
+  atualizarUIVozBoasVindas();
+  atualizarUINarracaoAbas();
+  if (typeof showToast === 'function') {
+    showToast('Todas as vozes automáticas foram desativadas. Você pode reativar quando quiser.', 'info');
+  }
+}
+
+function selecionarSubAbaConfiguracoes(grupo = 'voz') {
+  const grupoValido = ['voz', 'aparencia', 'operacao', 'nuvem', 'todas'].includes(grupo) ? grupo : 'voz';
+  try {
+    sessionStorage.setItem('prefeitura_cfg_subaba', grupoValido);
+  } catch {}
+  const container = document.getElementById('tab-configuracoes');
+  if (!container) return;
+
+  container.querySelectorAll('.cfg-subtab-btn[data-cfg-tab]').forEach((btn) => {
+    const isAtivo = btn.getAttribute('data-cfg-tab') === grupoValido;
+    const isTodas = btn.getAttribute('data-cfg-tab') === 'todas';
+    const base = isTodas
+      ? 'cfg-subtab-btn ml-auto px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer'
+      : 'cfg-subtab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition cursor-pointer';
+    btn.className = isAtivo
+      ? `${base} bg-slate-900 text-amber-400 shadow-sm`
+      : `${base} text-slate-600 hover:bg-slate-100`;
+  });
+
+  container.querySelectorAll('[data-cfg-group]').forEach((card) => {
+    const cardGrupo = card.getAttribute('data-cfg-group');
+    const mostrar = grupoValido === 'todas' || cardGrupo === grupoValido;
+    card.classList.toggle('hidden', !mostrar);
+  });
+}
+
+function tocarNarracaoAba(tabId) {
+  if (!tabId || !ABAS_COM_NARRACAO_VOZ.has(tabId)) return;
+  if (!narracaoAbasAtiva()) return;
+  // TRAVA DE PRIORIDADE 1: nunca falar durante o carregamento inicial do Dashboard na entrada
+  if (!appBootCompletoParaNarracao) return;
+  // TRAVA DE PRIORIDADE 2: nunca falar por cima do Modo Live do Vidalzinho
+  if (typeof vidalzinhoModoLive !== 'undefined' && vidalzinhoModoLive) return;
+  // TRAVA DE PRIORIDADE 3: nunca falar enquanto o Vidalzinho estiver falando
+  if ((typeof vidalzinhoAudioAtual !== 'undefined' && vidalzinhoAudioAtual && !vidalzinhoAudioAtual.paused) ||
+      (typeof vidalzinhoActiveSources !== 'undefined' && Array.isArray(vidalzinhoActiveSources) && vidalzinhoActiveSources.length > 0)) {
+    return;
+  }
+  // TRAVA DE PRIORIDADE 4: nunca falar por cima da saudação de boas-vindas (ou enquanto aguarda o 1º toque dela no celular)
+  if ((boasVindasAudioAtual && !boasVindasAudioAtual.paused) || boasVindasAguardandoInteracao || boasVindasPendenteCtx) {
+    return;
+  }
+  // ANTI-REPETIÇÃO: no modo "1x por aba na sessão", não repete a mesma aba se já falou nesta sessão
+  if (modoNarracaoAbas() === 'sessao' && abasJaNarradasSessao.has(tabId)) {
+    return;
+  }
+
+  pararNarracaoAba();
+  try {
+    const audio = new Audio(`audios_apresentacao/abas/aba-${tabId}.mp3`);
+    audio.preload = 'auto';
+    audio.playsInline = true;
+    audio.setAttribute('playsinline', '');
+    audio.volume = 0.95;
+    narracaoAbaAudioAtual = audio;
+    abasJaNarradasSessao.add(tabId);
+    audio.addEventListener('ended', () => {
+      if (narracaoAbaAudioAtual === audio) narracaoAbaAudioAtual = null;
+    }, { once: true });
+    audio.addEventListener('error', () => {
+      if (narracaoAbaAudioAtual === audio) narracaoAbaAudioAtual = null;
+      abasJaNarradasSessao.delete(tabId);
+    }, { once: true });
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        if (narracaoAbaAudioAtual === audio) narracaoAbaAudioAtual = null;
+        abasJaNarradasSessao.delete(tabId);
+      });
+    }
+  } catch {}
+}
+window.alternarNarracaoAbas = alternarNarracaoAbas;
+window.alterarModoNarracaoAbas = alterarModoNarracaoAbas;
+window.silenciarTodasVozesSistema = silenciarTodasVozesSistema;
+window.selecionarSubAbaConfiguracoes = selecionarSubAbaConfiguracoes;
+window.pararNarracaoAba = pararNarracaoAba;
+window.tocarNarracaoAba = tocarNarracaoAba;
 
 function vozBoasVindasAtiva() {
   try {
@@ -3394,6 +3603,20 @@ function atualizarUIVozBoasVindas() {
       ? 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
       : 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-400 border border-slate-600';
   }
+  const cfgBadge = document.getElementById('cfgBadgeVozBoasVindas');
+  const cfgBtn = document.getElementById('cfgBtnToggleVozBoasVindas');
+  if (cfgBadge) {
+    cfgBadge.textContent = ativa ? 'ATIVADA' : 'DESATIVADA';
+    cfgBadge.className = ativa
+      ? 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold'
+      : 'px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 border border-slate-300 text-[10px] font-extrabold';
+  }
+  if (cfgBtn) {
+    cfgBtn.textContent = ativa ? 'Desativar' : 'Ativar';
+    cfgBtn.className = ativa
+      ? 'px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs transition flex-shrink-0 cursor-pointer'
+      : 'px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex-shrink-0 cursor-pointer';
+  }
 }
 
 function alternarVozBoasVindas() {
@@ -3403,6 +3626,9 @@ function alternarVozBoasVindas() {
   } catch {}
   atualizarUIVozBoasVindas();
   if (!novoEstado) {
+    pararNarracaoAba();
+    boasVindasAguardandoInteracao = false;
+    boasVindasPendenteCtx = null;
     try { if (boasVindasAudioAtual) { boasVindasAudioAtual.pause(); boasVindasAudioAtual = null; } } catch {}
     try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch {}
     showToast('Voz de boas-vindas desativada.', 'info');
@@ -3620,6 +3846,7 @@ function tocarSaudacaoBoasVindas(forcar = false) {
     try { sessionStorage.setItem('prefeitura_boas_vindas_tocada', '1'); } catch {}
   };
 
+  pararNarracaoAba();
   try { if (boasVindasAudioAtual) { boasVindasAudioAtual.pause(); boasVindasAudioAtual = null; } } catch {}
 
   const nome = obterNomeParaSaudacaoVoz();
@@ -4371,6 +4598,7 @@ function atualizarStatusVidalzinho(texto, cor = 'emerald') {
 }
 
 function pararVozVidalzinho() {
+  pararNarracaoAba();
   vidalzinhoFalaSeq += 1;
   try {
     if (vidalzinhoStreamAbort) {
@@ -6568,9 +6796,14 @@ function iniciarAppAposLogin() {
   inicializarConfigNotificacoes();
   verificarAcaoUrlParametros();
   atualizarUIVozBoasVindas();
+  atualizarUINarracaoAbas();
+  selecionarSubAbaConfiguracoes((() => {
+    try { return sessionStorage.getItem('prefeitura_cfg_subaba') || 'voz'; } catch { return 'voz'; }
+  })());
   carregarChavesVidalzinhoFirestore().finally(() => {
     inicializarVidalzinho();
     setTimeout(() => tocarSaudacaoBoasVindas(false), 450);
+    setTimeout(() => { appBootCompletoParaNarracao = true; }, 2200);
   });
   renderizarNotasSidebar();
 }
@@ -6746,7 +6979,11 @@ function switchTab(tabId) {
     }
   }
 
+  const abaAnterior = activeTab;
   activeTab = tabId;
+  if (appBootCompletoParaNarracao && abaAnterior !== tabId) {
+    tocarNarracaoAba(tabId);
+  }
 
   // Garante que o grupo da aba ativa fique expandido no acordeão
   const grupoDestaAba = mapaGrupoAba[tabId];
@@ -6949,8 +7186,24 @@ function initScrollToTopListener() {
   }, { passive: true });
 }
 
-// Atalho global de teclado: Ctrl + B ou Alt + M para alternar barra lateral
+// Atalho global de teclado: Ctrl + B / Alt + M (barra lateral) e Ctrl + K / Cmd + K (Busca Global Instantânea)
 document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+    const authOverlay = document.getElementById('authGateOverlay');
+    const authVisivel = authOverlay && !authOverlay.classList.contains('hidden');
+    if (authVisivel) return;
+    e.preventDefault();
+    if (typeof alternarBuscaGlobal === 'function') alternarBuscaGlobal();
+    return;
+  }
+  if (e.key === 'Escape') {
+    const modalBusca = document.getElementById('modalBuscaGlobal');
+    if (modalBusca && !modalBusca.classList.contains('hidden')) {
+      e.preventDefault();
+      if (typeof fecharBuscaGlobal === 'function') fecharBuscaGlobal();
+      return;
+    }
+  }
   if ((e.ctrlKey && (e.key === 'b' || e.key === 'B')) || (e.altKey && (e.key === 'm' || e.key === 'M'))) {
     e.preventDefault();
     toggleSidebar();
@@ -30229,3 +30482,984 @@ window.alternarStatusNotaSidebar = alternarStatusNotaSidebar;
 window.excluirNotaSidebar = excluirNotaSidebar;
 window.limparNotasConcluidasSidebar = limparNotasConcluidasSidebar;
 window.toggleBlocoNotasSidebar = toggleBlocoNotasSidebar;
+
+// =========================================================================
+// BUSCA GLOBAL INSTANTÂNEA (COMMAND PALETTE CTRL+K)
+// =========================================================================
+const BUSCA_GLOBAL_RECENTES_KEY = 'prefeitura_busca_global_recentes_v1';
+let buscaGlobalCategoriaAtiva = 'todos';
+let buscaGlobalIndiceAtivo = 0;
+let buscaGlobalItensRenderizados = [];
+let buscaGlobalDebounceTimer = null;
+
+const BUSCA_GLOBAL_CATEGORIAS = [
+  { id: 'todos', label: 'Todos', icon: 'fa-layer-group' },
+  { id: 'alojados', label: 'Alojados', icon: 'fa-users' },
+  { id: 'quartos', label: 'Quartos', icon: 'fa-bed' },
+  { id: 'chamados', label: 'Chamados', icon: 'fa-wrench' },
+  { id: 'casas', label: 'Casas', icon: 'fa-house-chimney' },
+  { id: 'estoque', label: 'Estoque', icon: 'fa-boxes-stacked' },
+  { id: 'acoes', label: 'Abas', icon: 'fa-bolt' }
+];
+
+const BUSCA_GLOBAL_ABAS_CATALOGO = [
+  { tabId: 'dashboard', titulo: 'Dashboard Geral', subtitulo: 'Visão geral de ocupação, gráficos e alertas da obra', icon: 'fa-chart-pie', keywords: 'inicio painel geral kpi indicadores resumo graficos' },
+  { tabId: 'blocos', titulo: 'Mapa de Blocos & Quartos', subtitulo: 'Ver quartos, camas ocupadas, vagas livres e limpeza', icon: 'fa-building', keywords: 'quartos camas vagas pavilhoes bloco 1 2 3 4 adm conteiner mapa' },
+  { tabId: 'alojados', titulo: 'Lista de Alojados', subtitulo: 'Cadastro completo, fotos, busca e realocação de funcionários', icon: 'fa-users', keywords: 'funcionarios colaboradores pessoas trabalhadores moradores lista' },
+  { tabId: 'moveis', titulo: 'Móveis & Patrimônio de Quartos', subtitulo: 'Camas, colchões, ar-condicionado e itens em manutenção', icon: 'fa-couch', keywords: 'patrimonio camas colchao ar condicionado guarda roupa manutencao' },
+  { tabId: 'casas_cidade', titulo: 'Casas na Cidade', subtitulo: 'Gestão de casas externas, cômodos, despesas e moradores', icon: 'fa-house-chimney', keywords: 'residencias cidade alugadas casas externas despesas' },
+  { tabId: 'chamados', titulo: 'Chamados de Manutenção', subtitulo: 'Solicitações pendentes, em andamento e concluídas', icon: 'fa-screwdriver-wrench', keywords: 'manutencao conserto eletrica hidraulica ar condicionado ordem servico os' },
+  { tabId: 'ronda', titulo: 'Ronda & Limpeza de Canteiro', subtitulo: 'Pontos de ronda QR Code, histórico e ocorrências', icon: 'fa-broom', keywords: 'limpeza faxina ronda qr higienizacao' },
+  { tabId: 'maquina_gelo', titulo: 'Máquina de Gelo', subtitulo: 'Controle de produção, retirada por frente e temperatura', icon: 'fa-snowflake', keywords: 'gelo temperatura frentes producao' },
+  { tabId: 'ronda_vigilancia', titulo: 'Ronda de Vigilância', subtitulo: 'Pontos de segurança patrimonial e registros de ronda', icon: 'fa-shield-halved', keywords: 'seguranca vigilancia guarda noturna portaria' },
+  { tabId: 'portal_alojado', titulo: 'Portal do Alojado & Refeições', subtitulo: 'Avaliações de refeitório, avisos e comunicação com moradores', icon: 'fa-id-card-clip', keywords: 'refeitorio comida avaliacoes avisos mural alojado' },
+  { tabId: 'sorteio', titulo: 'Sorteio Destaque do Canteiro', subtitulo: 'Sorteio ao vivo justo por quarto ou colaborador', icon: 'fa-trophy', keywords: 'premio sorteio rifa quarto limpo destaque' },
+  { tabId: 'estoque', titulo: 'Estoque & Galpões', subtitulo: 'Controle de materiais, patrimônio, entradas e saídas', icon: 'fa-boxes-stacked', keywords: 'almoxarifado galpao materiais insumos patrimonio itens' },
+  { tabId: 'erp_canteiro', titulo: 'ERP / Compras & Contratos', subtitulo: 'Requisições, pedidos e controles administrativos', icon: 'fa-file-invoice-dollar', keywords: 'compras pedidos financeiro contratos erp' },
+  { tabId: 'gestao_cadastros', titulo: 'Gestão de Cadastros (Blocos & Empresas)', subtitulo: 'Criar blocos, quartos em lote e empresas terceirizadas', icon: 'fa-sitemap', keywords: 'empresas terceirizadas cadastrar bloco criar quarto estrutura' },
+  { tabId: 'relatorios', titulo: 'Relatórios & Rateio por Empresa', subtitulo: 'Relatórios executivos, exportações e rateio de custos', icon: 'fa-chart-column', keywords: 'rateio pdf excel relatorio executivo impressao' },
+  { tabId: 'importacao', titulo: 'Importação em Lote (Excel)', subtitulo: 'Importar planilhas de colaboradores e alojamentos', icon: 'fa-file-import', keywords: 'planilha importar excel xlsx lote' },
+  { tabId: 'auditoria', titulo: 'Auditoria & Histórico do Sistema', subtitulo: 'Log de movimentações, edições e ações dos usuários', icon: 'fa-clock-rotate-left', keywords: 'log historico rastreio quem mudou auditoria' },
+  { tabId: 'usuarios', titulo: 'Usuários & Permissões', subtitulo: 'Aprovar cadastros e controlar níveis de acesso', icon: 'fa-user-shield', keywords: 'acesso contas aprovar senha perfil rbac' },
+  { tabId: 'configuracoes', titulo: 'Configurações do Sistema & Voz', subtitulo: 'Voz de entrada, narração das abas, aparência, QR e nuvem', icon: 'fa-gear', keywords: 'configuracoes voz som narracao tema nuvem firebase backup qr' }
+];
+
+function normalizarBuscaGlobal(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function destacarTermoBuscaGlobal(texto, termoBruto) {
+  const seguro = escapeHTML(String(texto || ''));
+  const termo = String(termoBruto || '').trim();
+  if (!termo || termo.length < 2) return seguro;
+  const tokens = termo.split(/\s+/).filter(t => t.length >= 2).slice(0, 4);
+  if (tokens.length === 0) return seguro;
+  try {
+    const escapedTokens = tokens.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const re = new RegExp(`(${escapedTokens.join('|')})`, 'gi');
+    return seguro.replace(re, '<mark class="bg-amber-200/90 text-slate-950 rounded px-0.5 font-extrabold">$1</mark>');
+  } catch {
+    return seguro;
+  }
+}
+
+function carregarRecentesBuscaGlobal() {
+  try {
+    const raw = localStorage.getItem(BUSCA_GLOBAL_RECENTES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.slice(0, 6) : [];
+  } catch {
+    return [];
+  }
+}
+
+function salvarRecenteBuscaGlobal(termo) {
+  const limpo = String(termo || '').trim();
+  if (limpo.length < 2) return;
+  try {
+    const atuais = carregarRecentesBuscaGlobal().filter(t => normalizarBuscaGlobal(t) !== normalizarBuscaGlobal(limpo));
+    atuais.unshift(limpo);
+    localStorage.setItem(BUSCA_GLOBAL_RECENTES_KEY, JSON.stringify(atuais.slice(0, 6)));
+  } catch {}
+}
+
+function limparRecentesBuscaGlobal() {
+  try {
+    localStorage.removeItem(BUSCA_GLOBAL_RECENTES_KEY);
+  } catch {}
+  executarBuscaGlobal();
+}
+
+function abrirBuscaGlobal(termoInicial = '') {
+  const modal = document.getElementById('modalBuscaGlobal');
+  const input = document.getElementById('inputBuscaGlobal');
+  if (!modal || !input) return;
+
+  if (!modal.dataset.buscaEventosVinculados) {
+    modal.dataset.buscaEventosVinculados = '1';
+    const btnFechar = document.getElementById('btnFecharBuscaGlobal');
+    if (btnFechar) {
+      btnFechar.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        fecharBuscaGlobal();
+      });
+      btnFechar.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        fecharBuscaGlobal();
+      });
+    }
+    const btnLimpar = document.getElementById('btnLimparBuscaGlobal');
+    if (btnLimpar) {
+      btnLimpar.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        limparInputBuscaGlobal();
+      });
+    }
+  }
+
+  modal.style.display = '';
+  modal.classList.remove('hidden');
+  buscaGlobalCategoriaAtiva = 'todos';
+  buscaGlobalIndiceAtivo = 0;
+
+  if (typeof termoInicial === 'string' && termoInicial.trim()) {
+    input.value = termoInicial.trim();
+  }
+  atualizarResumoObraBuscaGlobal();
+  executarBuscaGlobal();
+
+  setTimeout(() => {
+    if (!modal.classList.contains('hidden')) {
+      input.focus();
+      input.select();
+    }
+  }, 30);
+}
+
+function fecharBuscaGlobal() {
+  const modal = document.getElementById('modalBuscaGlobal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.style.display = 'none';
+  const input = document.getElementById('inputBuscaGlobal');
+  if (input && document.activeElement === input) {
+    try { input.blur(); } catch {}
+  }
+}
+
+function fecharBuscaGlobalBackdrop(e) {
+  if (e && e.target && e.target.id === 'modalBuscaGlobal') {
+    fecharBuscaGlobal();
+  }
+}
+
+function alternarBuscaGlobal() {
+  const modal = document.getElementById('modalBuscaGlobal');
+  if (!modal) return;
+  if (modal.classList.contains('hidden')) {
+    abrirBuscaGlobal();
+  } else {
+    fecharBuscaGlobal();
+  }
+}
+
+function limparInputBuscaGlobal() {
+  const input = document.getElementById('inputBuscaGlobal');
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+  buscaGlobalCategoriaAtiva = 'todos';
+  buscaGlobalIndiceAtivo = 0;
+  executarBuscaGlobal();
+}
+
+function selecionarCategoriaBuscaGlobal(catId) {
+  buscaGlobalCategoriaAtiva = catId || 'todos';
+  buscaGlobalIndiceAtivo = 0;
+  executarBuscaGlobal();
+  const input = document.getElementById('inputBuscaGlobal');
+  if (input) input.focus();
+}
+
+function agendarBuscaGlobal() {
+  if (buscaGlobalDebounceTimer) clearTimeout(buscaGlobalDebounceTimer);
+  const input = document.getElementById('inputBuscaGlobal');
+  const val = input ? input.value : '';
+  const btnLimpar = document.getElementById('btnLimparBuscaGlobal');
+  if (btnLimpar) btnLimpar.classList.toggle('hidden', !val.trim());
+
+  if (!val.trim()) {
+    buscaGlobalIndiceAtivo = 0;
+    executarBuscaGlobal();
+    return;
+  }
+  buscaGlobalDebounceTimer = setTimeout(() => {
+    buscaGlobalIndiceAtivo = 0;
+    executarBuscaGlobal();
+  }, 55);
+}
+
+function obterQuartosAtuaisBuscaGlobal() {
+  const fonte = (window.StaticApiEngine && window.StaticApiEngine.dbState && Array.isArray(window.StaticApiEngine.dbState.quartos) && window.StaticApiEngine.dbState.quartos.length > 0)
+    ? window.StaticApiEngine.dbState.quartos
+    : (Array.isArray(globalQuartos) && globalQuartos.length > 0 ? globalQuartos : (Array.isArray(allQuartosData) ? allQuartosData : []));
+
+  const vistos = new Set();
+  const unicos = [];
+  for (const q of fonte) {
+    if (!q) continue;
+    const chave = `${q.id || ''}|${normalizarBuscaGlobal(q.bloco_nome)}|${normalizarBuscaGlobal(q.numero)}`;
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
+    unicos.push(q);
+  }
+  return unicos;
+}
+
+function atualizarResumoObraBuscaGlobal() {
+  const el = document.getElementById('buscaGlobalResumoObra');
+  if (!el) return;
+
+  const db = (window.StaticApiEngine && window.StaticApiEngine.dbState) ? window.StaticApiEngine.dbState : {};
+  const alojadosAtivos = (Array.isArray(db.alojados) ? db.alojados : []).filter(a => a && (!a.status || a.status === 'ativo')).length;
+  const quartos = obterQuartosAtuaisBuscaGlobal();
+  let vagasLivres = 0;
+  quartos.forEach(q => {
+    const cap = Number(q.capacidade || (Array.isArray(q.vagas) ? q.vagas.length : 0) || 0);
+    const ocup = Array.isArray(q.vagas)
+      ? q.vagas.filter(v => v && (v.status === 'ocupada' || v.alojado_id || v.nome_completo)).length
+      : Number(q.ocupadas || 0);
+    vagasLivres += Math.max(0, cap - ocup);
+  });
+  const chamadosAbertos = (typeof listaChamados !== 'undefined' && Array.isArray(listaChamados))
+    ? listaChamados.filter(c => c && (!c.status || c.status === 'pendente' || c.status === 'em_andamento')).length
+    : 0;
+  const casasTotal = (typeof listaCasasCidade !== 'undefined' && Array.isArray(listaCasasCidade)) ? listaCasasCidade.length : 0;
+
+  el.innerHTML = `
+    <span class="font-bold text-amber-900 uppercase tracking-wider text-[10px] mr-1">Ao vivo:</span>
+    <button type="button" onclick="aplicarAtalhoBuscaGlobal('alojados')" class="px-2 py-0.5 rounded-full bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold transition cursor-pointer">
+      <i class="fa-solid fa-users text-emerald-600 mr-1"></i>${alojadosAtivos} alojados
+    </button>
+    <button type="button" onclick="pesquisarTermoDiretoBuscaGlobal('vaga livre')" class="px-2 py-0.5 rounded-full bg-white hover:bg-sky-50 border border-sky-200 text-sky-800 font-bold transition cursor-pointer">
+      <i class="fa-solid fa-bed text-sky-600 mr-1"></i>${vagasLivres} vagas livres
+    </button>
+    <button type="button" onclick="pesquisarTermoDiretoBuscaGlobal('pendente')" class="px-2 py-0.5 rounded-full bg-white hover:bg-rose-50 border border-rose-200 text-rose-800 font-bold transition cursor-pointer">
+      <i class="fa-solid fa-wrench text-rose-600 mr-1"></i>${chamadosAbertos} chamados abertos
+    </button>
+    <button type="button" onclick="aplicarAtalhoBuscaGlobal('casas_cidade')" class="px-2 py-0.5 rounded-full bg-white hover:bg-violet-50 border border-violet-200 text-violet-800 font-bold transition cursor-pointer">
+      <i class="fa-solid fa-house-chimney text-violet-600 mr-1"></i>${casasTotal} casas
+    </button>
+  `;
+}
+
+function pesquisarTermoDiretoBuscaGlobal(termo) {
+  const input = document.getElementById('inputBuscaGlobal');
+  if (!input) return;
+  input.value = termo;
+  const btnLimpar = document.getElementById('btnLimparBuscaGlobal');
+  if (btnLimpar) btnLimpar.classList.remove('hidden');
+  buscaGlobalCategoriaAtiva = 'todos';
+  buscaGlobalIndiceAtivo = 0;
+  executarBuscaGlobal();
+  input.focus();
+}
+
+function aplicarAtalhoBuscaGlobal(tabId) {
+  fecharBuscaGlobal();
+  if (typeof switchTab === 'function') switchTab(tabId);
+}
+
+function coletarResultadosBuscaGlobal(termoBruto) {
+  const qNorm = normalizarBuscaGlobal(termoBruto);
+  const qTokens = qNorm.split(/\s+/).filter(Boolean);
+  const qCompact = qNorm.replace(/[^a-z0-9]/g, '');
+  const isPrefeito = (typeof currentUserRole !== 'undefined' && currentUserRole === 'prefeito');
+  const resultados = {
+    alojados: [],
+    quartos: [],
+    chamados: [],
+    casas: [],
+    estoque: [],
+    acoes: []
+  };
+
+  if (!qNorm) return resultados;
+
+  // 1. ALOJADOS & MORADORES DE CASAS (Usa motor fonético PT-BR + fallback por função/empresa!)
+  const pessoasVistas = new Set();
+  const adicionarPessoaResultado = (p, scoreCustom) => {
+    const chave = `${p.tipo_local || 'aloj'}|${p.id}|${normalizarBuscaGlobal(p.nome_completo)}`;
+    if (pessoasVistas.has(chave)) return;
+    pessoasVistas.add(chave);
+    const isCasa = p.tipo_local === 'casa_cidade';
+    const localTxt = isCasa
+      ? `${p.bloco_nome} • ${p.quarto_numero} • Cama ${p.numero_cama}`
+      : `${p.bloco_nome} • Quarto ${p.quarto_numero} • Cama ${p.numero_cama}`;
+    const detalhes = [localTxt, p.empresa_nome, p.funcao, p.matricula ? `Mat. ${p.matricula}` : ''].filter(Boolean).join(' • ');
+    const acoesInline = [];
+    if (!isCasa && isPrefeito && p.id) {
+      acoesInline.push({
+        label: 'Mover',
+        icon: 'fa-right-left',
+        cls: 'bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-300',
+        exec: () => {
+          fecharBuscaGlobal();
+          if (typeof abrirModalRealocar === 'function') {
+            abrirModalRealocar(p.id, p.nome_completo, p.bloco_nome, p.quarto_numero, p.numero_cama);
+          }
+        }
+      });
+    }
+    if (!isCasa) {
+      acoesInline.push({
+        label: 'Lista',
+        icon: 'fa-list',
+        cls: 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300',
+        exec: () => {
+          fecharBuscaGlobal();
+          if (typeof switchTab === 'function') switchTab('alojados');
+          setTimeout(() => {
+            const inp = document.getElementById('filtroAlojadosBusca');
+            if (inp) inp.value = p.nome_completo;
+            if (typeof carregarAlojados === 'function') carregarAlojados();
+          }, 90);
+        }
+      });
+    }
+
+    resultados.alojados.push({
+      categoria: 'alojados',
+      score: Number(scoreCustom ?? p.score ?? 100),
+      icon: isCasa ? 'fa-house-user' : 'fa-user-check',
+      iconCls: isCasa ? 'bg-violet-100 text-violet-700 border-violet-200' : 'bg-emerald-100 text-emerald-700 border-emerald-200',
+      titulo: p.nome_completo,
+      subtitulo: detalhes,
+      badge: isCasa ? 'Casa Cidade' : `Q.${p.quarto_numero}`,
+      badgeCls: isCasa ? 'bg-violet-100 text-violet-800 border-violet-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      acoesInline,
+      exec: () => {
+        salvarRecenteBuscaGlobal(termoBruto);
+        fecharBuscaGlobal();
+        if (isCasa && p.casa_id) {
+          if (typeof switchTab === 'function') switchTab('casas_cidade');
+          setTimeout(() => { if (typeof abrirModalCasaDetalhes === 'function') abrirModalCasaDetalhes(p.casa_id); }, 110);
+        } else if (p.quarto_id && typeof abrirModalQuartoDetalhes === 'function') {
+          abrirModalQuartoDetalhes(p.quarto_id);
+        } else {
+          if (typeof switchTab === 'function') switchTab('alojados');
+          setTimeout(() => {
+            const inp = document.getElementById('filtroAlojadosBusca');
+            if (inp) inp.value = p.nome_completo;
+            if (typeof carregarAlojados === 'function') carregarAlojados();
+          }, 90);
+        }
+      }
+    });
+  };
+
+  if (typeof buscarColaboradoresInteligente === 'function') {
+    const pessoas = buscarColaboradoresInteligente(termoBruto, { incluirInativos: false }).slice(0, 12);
+    for (const p of pessoas) adicionarPessoaResultado(p);
+  }
+
+  // Fallback inteligente por função, empresa ou nome parcial curto
+  if (qNorm.length >= 3 && typeof coletarTodasPessoasSistema === 'function' && resultados.alojados.length < 12) {
+    const todasPessoas = coletarTodasPessoasSistema({ incluirInativos: false });
+    for (const p of todasPessoas) {
+      if (resultados.alojados.length >= 12) break;
+      const empFunc = normalizarBuscaGlobal(`${p.empresa_nome || ''} ${p.funcao || ''}`);
+      if (empFunc && qTokens.every(t => empFunc.includes(t))) {
+        adicionarPessoaResultado(p, 92);
+      }
+    }
+  }
+
+  // 2. QUARTOS & VAGAS LIVRES
+  const quartos = obterQuartosAtuaisBuscaGlobal();
+  const querVagaLivre = /(vaga|livre|disponivel|vazio|sobrando)/.test(qNorm);
+  const querLotado = /(lotado|cheio|completo)/.test(qNorm);
+  const qNumLimpo = qNorm.replace(/^(quarto|q\.?|apt\.?|sala)\s*/i, '').replace(/^0+(?=\d)/, '');
+
+  for (const q of quartos) {
+    const numStr = String(q.numero || '').trim();
+    const numNorm = normalizarBuscaGlobal(numStr).replace(/^0+(?=\d)/, '');
+    const blocoNorm = normalizarBuscaGlobal(q.bloco_nome || '');
+    const obsNorm = normalizarBuscaGlobal(q.observacoes || '');
+    const cap = Number(q.capacidade || (Array.isArray(q.vagas) ? q.vagas.length : 0) || 0);
+    const vagasArr = Array.isArray(q.vagas) ? q.vagas : [];
+    const ocupadas = vagasArr.filter(v => v && (v.status === 'ocupada' || v.alojado_id || v.nome_completo));
+    const livres = Math.max(0, cap - ocupadas.length);
+
+    let score = 0;
+    if (qNumLimpo && numNorm === qNumLimpo) score += 260;
+    else if (qNumLimpo && qNumLimpo.length >= 2 && numNorm.includes(qNumLimpo)) score += 150;
+    if (blocoNorm && qTokens.some(t => t.length >= 2 && blocoNorm.includes(t))) score += 85;
+    if (obsNorm && qTokens.some(t => t.length >= 3 && obsNorm.includes(t))) score += 55;
+    if (querVagaLivre && livres > 0) score += 110 + (livres * 8);
+    if (querLotado && cap > 0 && livres === 0) score += 105;
+
+    // Se digitou algo como "bloco 4 203"
+    const textoQuarto = `quarto ${numNorm} ${blocoNorm} ${obsNorm}`;
+    if (qTokens.length >= 2 && qTokens.every(t => textoQuarto.includes(t) || (querVagaLivre && livres > 0))) {
+      score += 120;
+    }
+
+    if (score <= 0) continue;
+
+    const nomesOcup = ocupadas.map(v => v.nome_completo || (v.alojado && v.alojado.nome_completo)).filter(Boolean).slice(0, 3);
+    const previewMoradores = nomesOcup.length > 0 ? ` • ${nomesOcup.join(', ')}${ocupadas.length > 3 ? '...' : ''}` : ' • Quarto vazio';
+
+    resultados.quartos.push({
+      categoria: 'quartos',
+      score,
+      icon: 'fa-door-open',
+      iconCls: livres > 0 ? 'bg-sky-100 text-sky-700 border-sky-200' : 'bg-amber-100 text-amber-800 border-amber-200',
+      titulo: `Quarto ${numStr} — ${q.bloco_nome || 'Bloco'}`,
+      subtitulo: `${ocupadas.length}/${cap} ocupadas${previewMoradores}`,
+      badge: livres > 0 ? `${livres} livre${livres > 1 ? 's' : ''}` : 'LOTADO',
+      badgeCls: livres > 0 ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-rose-100 text-rose-800 border-rose-200',
+      acoesInline: [],
+      exec: () => {
+        salvarRecenteBuscaGlobal(termoBruto);
+        fecharBuscaGlobal();
+        if (q.id && typeof abrirModalQuartoDetalhes === 'function') {
+          abrirModalQuartoDetalhes(q.id);
+        } else if (typeof switchTab === 'function') {
+          switchTab('blocos');
+          setTimeout(() => {
+            const inp = document.getElementById('filtroQuartoBusca');
+            if (inp) inp.value = numStr;
+            if (typeof aplicarFiltrosQuartos === 'function') aplicarFiltrosQuartos();
+          }, 90);
+        }
+      }
+    });
+  }
+  resultados.quartos.sort((a, b) => b.score - a.score);
+  resultados.quartos = resultados.quartos.slice(0, 10);
+
+  // 3. CHAMADOS DE MANUTENÇÃO
+  const chamados = (typeof listaChamados !== 'undefined' && Array.isArray(listaChamados)) ? listaChamados : [];
+  for (const c of chamados) {
+    if (!c) continue;
+    const statusNorm = normalizarBuscaGlobal(c.status || 'pendente');
+    const localStr = c.casa_nome || [c.bloco, c.quarto ? `Quarto ${c.quarto}` : ''].filter(Boolean).join(' • ') || 'Canteiro';
+    const blob = normalizarBuscaGlobal(`${c.protocolo || ''} ${c.categoria || ''} ${c.descricao || ''} ${localStr} ${c.solicitante || ''} ${statusNorm}`);
+    let score = 0;
+    if (c.protocolo && normalizarBuscaGlobal(c.protocolo).includes(qNorm)) score += 220;
+    if (qTokens.every(t => blob.includes(t))) score += 120;
+    else if (qTokens.some(t => t.length >= 3 && blob.includes(t))) score += 65;
+    if (/(aberto|pendente|chamado|manutencao)/.test(qNorm) && (statusNorm === 'pendente' || statusNorm === 'em_andamento')) {
+      score += 75;
+    }
+    if (score <= 0) continue;
+
+    if (statusNorm === 'pendente') score += 25;
+    const isConcluido = statusNorm === 'concluido';
+    const isAndamento = statusNorm === 'em_andamento';
+    const badgeTxt = isConcluido ? 'Concluído' : (isAndamento ? 'Em Andamento' : 'Pendente');
+    const badgeCls = isConcluido
+      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+      : (isAndamento ? 'bg-sky-100 text-sky-800 border-sky-200' : 'bg-rose-100 text-rose-800 border-rose-200');
+
+    resultados.chamados.push({
+      categoria: 'chamados',
+      score,
+      icon: 'fa-screwdriver-wrench',
+      iconCls: isConcluido ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-rose-100 text-rose-700 border-rose-200',
+      titulo: `${c.categoria || 'Manutenção'} • ${localStr}`,
+      subtitulo: `${c.protocolo ? `#${c.protocolo} • ` : ''}${String(c.descricao || 'Sem descrição').slice(0, 90)}`,
+      badge: badgeTxt,
+      badgeCls,
+      acoesInline: [],
+      exec: () => {
+        salvarRecenteBuscaGlobal(termoBruto);
+        fecharBuscaGlobal();
+        if (typeof switchTab === 'function') switchTab('chamados');
+        setTimeout(() => {
+          const stSel = document.getElementById('filtroStatusChamados');
+          const catSel = document.getElementById('filtroCategoriaChamados');
+          const locSel = document.getElementById('filtroLocalChamados');
+          const inp = document.getElementById('buscaChamadosInput');
+          if (stSel) stSel.value = 'todos';
+          if (catSel) catSel.value = 'todas';
+          if (locSel) locSel.value = 'todos';
+          if (inp) inp.value = c.protocolo || c.quarto || c.categoria || '';
+          if (typeof filtrarChamadosUI === 'function') filtrarChamadosUI();
+        }, 100);
+      }
+    });
+  }
+  resultados.chamados.sort((a, b) => b.score - a.score);
+  resultados.chamados = resultados.chamados.slice(0, 8);
+
+  // 4. CASAS NA CIDADE
+  const casas = (typeof listaCasasCidade !== 'undefined' && Array.isArray(listaCasasCidade)) ? listaCasasCidade : [];
+  for (const casa of casas) {
+    if (!casa) continue;
+    const blob = normalizarBuscaGlobal(`${casa.nome || ''} ${casa.endereco || ''} ${casa.bairro || ''} ${casa.proprietario || ''} ${casa.observacoes || ''} casa cidade`);
+    let score = 0;
+    if (normalizarBuscaGlobal(casa.nome || '').includes(qNorm)) score += 170;
+    else if (qTokens.every(t => blob.includes(t))) score += 110;
+    else if (qTokens.some(t => t.length >= 3 && blob.includes(t))) score += 60;
+    if (score <= 0) continue;
+
+    let camasLivres = 0;
+    let camasTotal = 0;
+    (casa.comodos || []).forEach(com => {
+      if (com && com.tipo === 'quarto' && Array.isArray(com.camas)) {
+        camasTotal += com.camas.length;
+        camasLivres += com.camas.filter(cm => !cm || !cm.morador || !cm.morador.nome).length;
+      }
+    });
+
+    resultados.casas.push({
+      categoria: 'casas',
+      score,
+      icon: 'fa-house-chimney',
+      iconCls: 'bg-violet-100 text-violet-700 border-violet-200',
+      titulo: casa.nome || 'Casa na Cidade',
+      subtitulo: [casa.endereco, casa.bairro, `${camasTotal - camasLivres}/${camasTotal} ocupadas`].filter(Boolean).join(' • '),
+      badge: camasLivres > 0 ? `${camasLivres} vaga${camasLivres > 1 ? 's' : ''}` : 'Lotada',
+      badgeCls: camasLivres > 0 ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200',
+      acoesInline: [],
+      exec: () => {
+        salvarRecenteBuscaGlobal(termoBruto);
+        fecharBuscaGlobal();
+        if (typeof switchTab === 'function') switchTab('casas_cidade');
+        setTimeout(() => { if (typeof abrirModalCasaDetalhes === 'function') abrirModalCasaDetalhes(casa.id); }, 110);
+      }
+    });
+  }
+  resultados.casas.sort((a, b) => b.score - a.score);
+  resultados.casas = resultados.casas.slice(0, 6);
+
+  // 5. ESTOQUE & PATRIMÔNIO
+  const itensEst = (typeof listaEstoqueItens !== 'undefined' && Array.isArray(listaEstoqueItens)) ? listaEstoqueItens : [];
+  const querCritico = /(critico|baixo|faltando|acabando|estoque)/.test(qNorm);
+  for (const item of itensEst) {
+    if (!item) continue;
+    const qtd = Number(item.quantidade || 0);
+    const min = Number(item.qtd_minima || 0);
+    const critico = min > 0 && qtd <= min;
+    const blob = normalizarBuscaGlobal(`${item.nome || ''} ${item.marca || ''} ${item.patrimonio || ''} ${item.categoria || ''} ${item.local || ''} ${item.empresa || ''}`);
+    let score = 0;
+    if (item.patrimonio && qCompact.length >= 2 && normalizarBuscaGlobal(item.patrimonio).replace(/[^a-z0-9]/g, '').includes(qCompact)) score += 210;
+    if (normalizarBuscaGlobal(item.nome || '').includes(qNorm)) score += 150;
+    else if (qTokens.every(t => blob.includes(t))) score += 105;
+    else if (qTokens.some(t => t.length >= 3 && blob.includes(t))) score += 55;
+    if (querCritico && critico) score += 90;
+    if (score <= 0) continue;
+
+    resultados.estoque.push({
+      categoria: 'estoque',
+      score,
+      icon: 'fa-box-open',
+      iconCls: critico ? 'bg-rose-100 text-rose-700 border-rose-200' : 'bg-teal-100 text-teal-700 border-teal-200',
+      titulo: `${item.nome || 'Item'}${item.marca ? ` (${item.marca})` : ''}`,
+      subtitulo: [item.local, item.categoria, item.patrimonio ? `Pat. ${item.patrimonio}` : ''].filter(Boolean).join(' • '),
+      badge: critico ? `Crítico: ${qtd} un` : `${qtd} un`,
+      badgeCls: critico ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-teal-100 text-teal-800 border-teal-200',
+      acoesInline: [],
+      exec: () => {
+        salvarRecenteBuscaGlobal(termoBruto);
+        fecharBuscaGlobal();
+        if (typeof switchTab === 'function') switchTab('estoque');
+        setTimeout(() => {
+          const lSel = document.getElementById('filtroEstoqueLocal');
+          const cSel = document.getElementById('filtroEstoqueCategoria');
+          const sSel = document.getElementById('filtroEstoqueStatus');
+          const inp = document.getElementById('buscaEstoqueInput');
+          if (lSel) lSel.value = 'todos';
+          if (cSel) cSel.value = 'todas';
+          if (sSel) sSel.value = 'todos';
+          if (inp) inp.value = item.patrimonio || item.nome || '';
+          if (typeof filtrarEstoqueUI === 'function') filtrarEstoqueUI();
+        }, 100);
+      }
+    });
+  }
+  resultados.estoque.sort((a, b) => b.score - a.score);
+  resultados.estoque = resultados.estoque.slice(0, 8);
+
+  // 6. ABAS & AÇÕES RÁPIDAS DO SISTEMA
+  const acoesExtras = [
+    ...(isPrefeito ? [{
+      titulo: 'Cadastrar Novo Alojado',
+      subtitulo: 'Abrir formulário de entrada de novo colaborador no alojamento',
+      icon: 'fa-user-plus',
+      keywords: 'novo alojado cadastrar entrada check in check-in adicionar funcionario',
+      exec: () => { fecharBuscaGlobal(); if (typeof openModalNovoAlojado === 'function') openModalNovoAlojado(); }
+    }] : []),
+    {
+      titulo: 'Exportar Planilha Oficial (Excel)',
+      subtitulo: 'Baixar planilha oficial atualizada no modelo padrão GEL',
+      icon: 'fa-file-excel',
+      keywords: 'exportar planilha excel xlsx baixar download relatorio oficial',
+      exec: () => { fecharBuscaGlobal(); if (typeof exportarPlanilhaOficial === 'function') exportarPlanilhaOficial(); }
+    },
+    {
+      titulo: 'Sincronizar com a Nuvem agora',
+      subtitulo: 'Forçar sincronização imediata entre Firebase, celular e PC',
+      icon: 'fa-cloud-arrow-down',
+      keywords: 'sincronizar nuvem atualizar firebase sync recarregar',
+      exec: () => { fecharBuscaGlobal(); if (typeof sincronizarComNuvemHeader === 'function') sincronizarComNuvemHeader(); }
+    },
+    {
+      titulo: 'Configurar Voz de Entrada & Narração das Abas',
+      subtitulo: 'Ativar, desativar ou ajustar frequência da voz nas configurações',
+      icon: 'fa-volume-high',
+      keywords: 'voz narracao audio som desativar ativar boas vindas silenciar mudo',
+      exec: () => {
+        fecharBuscaGlobal();
+        if (typeof switchTab === 'function') switchTab('configuracoes');
+        setTimeout(() => { if (typeof selecionarSubAbaConfiguracoes === 'function') selecionarSubAbaConfiguracoes('voz'); }, 80);
+      }
+    }
+  ];
+
+  for (const ac of acoesExtras) {
+    const blob = normalizarBuscaGlobal(`${ac.titulo} ${ac.subtitulo} ${ac.keywords}`);
+    let score = 0;
+    if (qTokens.every(t => blob.includes(t))) score += 130;
+    else if (qTokens.some(t => t.length >= 3 && blob.includes(t))) score += 60;
+    if (score <= 0) continue;
+    resultados.acoes.push({
+      categoria: 'acoes',
+      score,
+      icon: ac.icon,
+      iconCls: 'bg-amber-100 text-amber-800 border-amber-300',
+      titulo: ac.titulo,
+      subtitulo: ac.subtitulo,
+      badge: 'Ação Rápida',
+      badgeCls: 'bg-amber-100 text-amber-900 border-amber-300',
+      acoesInline: [],
+      exec: () => { salvarRecenteBuscaGlobal(termoBruto); ac.exec(); }
+    });
+  }
+
+  for (const aba of BUSCA_GLOBAL_ABAS_CATALOGO) {
+    const blob = normalizarBuscaGlobal(`${aba.titulo} ${aba.subtitulo} ${aba.keywords} ${aba.tabId}`);
+    let score = 0;
+    if (normalizarBuscaGlobal(aba.titulo).includes(qNorm)) score += 120;
+    else if (qTokens.every(t => blob.includes(t))) score += 95;
+    else if (qTokens.some(t => t.length >= 3 && blob.includes(t))) score += 45;
+    if (score <= 0) continue;
+    resultados.acoes.push({
+      categoria: 'acoes',
+      score,
+      icon: aba.icon,
+      iconCls: 'bg-slate-100 text-slate-700 border-slate-300',
+      titulo: aba.titulo,
+      subtitulo: aba.subtitulo,
+      badge: 'Aba',
+      badgeCls: 'bg-slate-100 text-slate-700 border-slate-300',
+      acoesInline: [],
+      exec: () => {
+        salvarRecenteBuscaGlobal(termoBruto);
+        fecharBuscaGlobal();
+        if (typeof switchTab === 'function') switchTab(aba.tabId);
+      }
+    });
+  }
+  resultados.acoes.sort((a, b) => b.score - a.score);
+  resultados.acoes = resultados.acoes.slice(0, 6);
+
+  return resultados;
+}
+
+function renderizarFiltrosBuscaGlobal(contagens, temBusca) {
+  const bar = document.getElementById('buscaGlobalFiltrosBar');
+  if (!bar) return;
+
+  bar.innerHTML = BUSCA_GLOBAL_CATEGORIAS.map(cat => {
+    const ativo = buscaGlobalCategoriaAtiva === cat.id;
+    const qtd = cat.id === 'todos'
+      ? Object.values(contagens).reduce((s, n) => s + n, 0)
+      : (contagens[cat.id] || 0);
+    const badge = temBusca
+      ? `<span class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${ativo ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 text-slate-700'}">${qtd}</span>`
+      : '';
+    const cls = ativo
+      ? 'bg-slate-900 text-amber-300 border-slate-900 shadow-xs'
+      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900';
+
+    return `
+      <button type="button" onclick="selecionarCategoriaBuscaGlobal('${cat.id}')" class="px-2 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1 whitespace-nowrap transition cursor-pointer ${cls}">
+        <i class="fa-solid ${cat.icon} text-[10px]"></i>
+        <span>${cat.label}</span>
+        ${badge}
+      </button>
+    `;
+  }).join('');
+}
+
+function executarBuscaGlobal() {
+  const t0 = performance.now();
+  const input = document.getElementById('inputBuscaGlobal');
+  const container = document.getElementById('buscaGlobalResultados');
+  const resumoEl = document.getElementById('buscaGlobalResumoObra');
+  const statsEl = document.getElementById('buscaGlobalStatsFooter');
+  if (!container) return;
+
+  const termoBruto = (input ? input.value : '').trim();
+  const temBusca = termoBruto.length > 0;
+  if (resumoEl) resumoEl.classList.toggle('hidden', temBusca);
+
+  if (!temBusca) {
+    renderizarFiltrosBuscaGlobal({}, false);
+    const isPrefeito = (typeof currentUserRole !== 'undefined' && currentUserRole === 'prefeito');
+    const recentes = carregarRecentesBuscaGlobal();
+    const acoesPadrao = [
+      ...(isPrefeito ? [{
+        titulo: 'Cadastrar Novo Alojado',
+        subtitulo: 'Adicionar colaborador diretamente em uma vaga livre',
+        icon: 'fa-user-plus',
+        iconCls: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+        badge: 'Ação',
+        badgeCls: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        acoesInline: [],
+        exec: () => { fecharBuscaGlobal(); if (typeof openModalNovoAlojado === 'function') openModalNovoAlojado(); }
+      }] : []),
+      {
+        titulo: 'Ver Quartos com Vagas Livres',
+        subtitulo: 'Listar agora todos os quartos com camas disponíveis',
+        icon: 'fa-bed',
+        iconCls: 'bg-sky-100 text-sky-700 border-sky-200',
+        badge: 'Filtro',
+        badgeCls: 'bg-sky-100 text-sky-800 border-sky-200',
+        acoesInline: [],
+        exec: () => pesquisarTermoDiretoBuscaGlobal('vaga livre')
+      },
+      {
+        titulo: 'Chamados de Manutenção Pendentes',
+        subtitulo: 'Ver chamados abertos que aguardam atendimento',
+        icon: 'fa-wrench',
+        iconCls: 'bg-rose-100 text-rose-700 border-rose-200',
+        badge: 'Alerta',
+        badgeCls: 'bg-rose-100 text-rose-800 border-rose-200',
+        acoesInline: [],
+        exec: () => pesquisarTermoDiretoBuscaGlobal('pendente')
+      },
+      {
+        titulo: 'Configurações de Voz & Narração das Abas',
+        subtitulo: 'Ativar, desativar ou ajustar frequência da narração',
+        icon: 'fa-volume-high',
+        iconCls: 'bg-amber-100 text-amber-800 border-amber-300',
+        badge: 'Voz',
+        badgeCls: 'bg-amber-100 text-amber-900 border-amber-300',
+        acoesInline: [],
+        exec: () => {
+          fecharBuscaGlobal();
+          if (typeof switchTab === 'function') switchTab('configuracoes');
+          setTimeout(() => { if (typeof selecionarSubAbaConfiguracoes === 'function') selecionarSubAbaConfiguracoes('voz'); }, 80);
+        }
+      },
+      {
+        titulo: 'Mapa de Blocos & Quartos',
+        subtitulo: 'Abrir mapa visual completo de todos os pavilhões',
+        icon: 'fa-building',
+        iconCls: 'bg-slate-100 text-slate-700 border-slate-300',
+        badge: 'Aba',
+        badgeCls: 'bg-slate-100 text-slate-700 border-slate-300',
+        acoesInline: [],
+        exec: () => aplicarAtalhoBuscaGlobal('blocos')
+      },
+      {
+        titulo: 'Exportar Planilha Oficial (Excel)',
+        subtitulo: 'Gerar arquivo atualizado no formato padrão GEL',
+        icon: 'fa-file-excel',
+        iconCls: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+        badge: 'Excel',
+        badgeCls: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        acoesInline: [],
+        exec: () => { fecharBuscaGlobal(); if (typeof exportarPlanilhaOficial === 'function') exportarPlanilhaOficial(); }
+      }
+    ];
+
+    buscaGlobalItensRenderizados = acoesPadrao;
+    if (buscaGlobalIndiceAtivo >= acoesPadrao.length) buscaGlobalIndiceAtivo = 0;
+
+    let html = '';
+    if (recentes.length > 0) {
+      html += `
+        <div class="px-1.5 pb-2 mb-1 border-b border-slate-100">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Buscas Recentes</span>
+            <button type="button" onclick="limparRecentesBuscaGlobal()" class="text-[10px] font-bold text-slate-400 hover:text-rose-600 transition cursor-pointer">Limpar</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${recentes.map(r => `
+              <button type="button" onclick="pesquisarTermoDiretoBuscaGlobal('${escapeHTML(r).replace(/'/g, '&#39;')}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-slate-950 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid fa-clock-rotate-left text-[10px] text-slate-400"></i>
+                <span>${escapeHTML(r)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    html += `<div class="px-1.5 pt-1 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Ações Rápidas do Prefeito</div>`;
+    html += acoesPadrao.map((item, idx) => renderizarLinhaResultadoBuscaGlobal(item, idx, '')).join('');
+    container.innerHTML = html;
+    if (statsEl) statsEl.textContent = 'Digite nome, matrícula, quarto, chamado ou item';
+    return;
+  }
+
+  const grupos = coletarResultadosBuscaGlobal(termoBruto);
+  const contagens = {
+    alojados: grupos.alojados.length,
+    quartos: grupos.quartos.length,
+    chamados: grupos.chamados.length,
+    casas: grupos.casas.length,
+    estoque: grupos.estoque.length,
+    acoes: grupos.acoes.length
+  };
+  renderizarFiltrosBuscaGlobal(contagens, true);
+
+  let listaFinal = [];
+  if (buscaGlobalCategoriaAtiva === 'todos') {
+    listaFinal = [
+      ...grupos.alojados,
+      ...grupos.quartos,
+      ...grupos.chamados,
+      ...grupos.casas,
+      ...grupos.estoque,
+      ...grupos.acoes
+    ].sort((a, b) => b.score - a.score).slice(0, 28);
+  } else {
+    listaFinal = (grupos[buscaGlobalCategoriaAtiva] || []).slice(0, 25);
+  }
+
+  buscaGlobalItensRenderizados = listaFinal;
+  if (buscaGlobalIndiceAtivo >= listaFinal.length) buscaGlobalIndiceAtivo = 0;
+
+  const elapsed = Math.max(1, Math.round(performance.now() - t0));
+  if (statsEl) {
+    statsEl.textContent = `${listaFinal.length} resultado${listaFinal.length === 1 ? '' : 's'} em ${elapsed} ms`;
+  }
+
+  if (listaFinal.length === 0) {
+    container.innerHTML = `
+      <div class="py-10 px-4 text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-xl">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </div>
+        <p class="text-sm font-bold text-slate-700">Nenhum resultado encontrado para "${escapeHTML(termoBruto)}"</p>
+        <p class="text-xs text-slate-500">Tente buscar pelo sobrenome, número do quarto (ex.: 203), "vaga livre", protocolo do chamado ou nome de uma aba.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = listaFinal.map((item, idx) => renderizarLinhaResultadoBuscaGlobal(item, idx, termoBruto)).join('');
+}
+
+function renderizarLinhaResultadoBuscaGlobal(item, idx, termoBruto) {
+  const ativo = idx === buscaGlobalIndiceAtivo;
+  const rowCls = ativo
+    ? 'bg-amber-50 border-amber-400/80 ring-1 ring-amber-400/40'
+    : 'bg-white border-slate-100 hover:bg-slate-50 hover:border-slate-200';
+  const acoesHtml = (item.acoesInline || []).map((ac, aIdx) => `
+    <button type="button" onclick="event.stopPropagation(); executarAcaoInlineBuscaGlobal(${idx}, ${aIdx})" class="px-2 py-1 rounded-lg border text-[10px] font-extrabold inline-flex items-center gap-1 transition cursor-pointer ${ac.cls}">
+      <i class="fa-solid ${ac.icon} text-[9px]"></i>
+      <span>${escapeHTML(ac.label)}</span>
+    </button>
+  `).join('');
+
+  return `
+    <div
+      data-busca-idx="${idx}"
+      onclick="executarItemBuscaGlobal(${idx})"
+      onmouseenter="destacarIndiceBuscaGlobal(${idx})"
+      class="group p-2.5 rounded-xl border transition cursor-pointer flex items-center gap-3 ${rowCls}"
+    >
+      <div class="w-9 h-9 rounded-xl border flex items-center justify-center flex-shrink-0 text-sm ${item.iconCls}">
+        <i class="fa-solid ${item.icon}"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${destacarTermoBuscaGlobal(item.titulo, termoBruto)}</span>
+          <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold whitespace-nowrap flex-shrink-0 ${item.badgeCls}">${escapeHTML(item.badge)}</span>
+        </div>
+        <p class="text-[11px] text-slate-500 truncate mt-0.5">${destacarTermoBuscaGlobal(item.subtitulo, termoBruto)}</p>
+      </div>
+      <div class="flex items-center gap-1.5 flex-shrink-0">
+        ${acoesHtml}
+        <span data-busca-enter="1" class="hidden sm:inline-flex items-center justify-center w-6 h-6 rounded-lg text-[10px] font-bold ${ativo ? 'bg-amber-400 text-slate-950' : 'text-slate-300 group-hover:text-slate-500'}">↵</span>
+      </div>
+    </div>
+  `;
+}
+
+function destacarIndiceBuscaGlobal(novoIdx) {
+  if (novoIdx < 0 || novoIdx >= buscaGlobalItensRenderizados.length) return;
+  if (novoIdx === buscaGlobalIndiceAtivo) return;
+  const antigo = document.querySelector(`#buscaGlobalResultados [data-busca-idx="${buscaGlobalIndiceAtivo}"]`);
+  const novo = document.querySelector(`#buscaGlobalResultados [data-busca-idx="${novoIdx}"]`);
+  if (antigo) {
+    antigo.classList.remove('bg-amber-50', 'border-amber-400/80', 'ring-1', 'ring-amber-400/40');
+    antigo.classList.add('bg-white', 'border-slate-100');
+    const ent = antigo.querySelector('[data-busca-enter]');
+    if (ent) {
+      ent.classList.remove('bg-amber-400', 'text-slate-950');
+      ent.classList.add('text-slate-300');
+    }
+  }
+  if (novo) {
+    novo.classList.remove('bg-white', 'border-slate-100');
+    novo.classList.add('bg-amber-50', 'border-amber-400/80', 'ring-1', 'ring-amber-400/40');
+    const ent = novo.querySelector('[data-busca-enter]');
+    if (ent) {
+      ent.classList.remove('text-slate-300');
+      ent.classList.add('bg-amber-400', 'text-slate-950');
+    }
+  }
+  buscaGlobalIndiceAtivo = novoIdx;
+}
+
+function tratarTeclaBuscaGlobal(e) {
+  const total = buscaGlobalItensRenderizados.length;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (total === 0) return;
+    const prox = (buscaGlobalIndiceAtivo + 1) % total;
+    destacarIndiceBuscaGlobal(prox);
+    const el = document.querySelector(`#buscaGlobalResultados [data-busca-idx="${prox}"]`);
+    if (el) el.scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (total === 0) return;
+    const ant = (buscaGlobalIndiceAtivo - 1 + total) % total;
+    destacarIndiceBuscaGlobal(ant);
+    const el = document.querySelector(`#buscaGlobalResultados [data-busca-idx="${ant}"]`);
+    if (el) el.scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (total > 0) executarItemBuscaGlobal(buscaGlobalIndiceAtivo);
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    fecharBuscaGlobal();
+  }
+}
+
+function executarItemBuscaGlobal(idx) {
+  const item = buscaGlobalItensRenderizados[idx];
+  if (item && typeof item.exec === 'function') {
+    item.exec();
+  }
+}
+
+function executarAcaoInlineBuscaGlobal(idx, acaoIdx) {
+  const item = buscaGlobalItensRenderizados[idx];
+  const acao = item && item.acoesInline && item.acoesInline[acaoIdx];
+  if (acao && typeof acao.exec === 'function') {
+    acao.exec();
+  }
+}
+
+window.abrirBuscaGlobal = abrirBuscaGlobal;
+window.fecharBuscaGlobal = fecharBuscaGlobal;
+window.fecharBuscaGlobalBackdrop = fecharBuscaGlobalBackdrop;
+window.alternarBuscaGlobal = alternarBuscaGlobal;
+window.limparInputBuscaGlobal = limparInputBuscaGlobal;
+window.selecionarCategoriaBuscaGlobal = selecionarCategoriaBuscaGlobal;
+window.agendarBuscaGlobal = agendarBuscaGlobal;
+window.executarBuscaGlobal = executarBuscaGlobal;
+window.pesquisarTermoDiretoBuscaGlobal = pesquisarTermoDiretoBuscaGlobal;
+window.aplicarAtalhoBuscaGlobal = aplicarAtalhoBuscaGlobal;
+window.limparRecentesBuscaGlobal = limparRecentesBuscaGlobal;
+window.destacarIndiceBuscaGlobal = destacarIndiceBuscaGlobal;
+window.tratarTeclaBuscaGlobal = tratarTeclaBuscaGlobal;
+window.executarItemBuscaGlobal = executarItemBuscaGlobal;
+window.executarAcaoInlineBuscaGlobal = executarAcaoInlineBuscaGlobal;

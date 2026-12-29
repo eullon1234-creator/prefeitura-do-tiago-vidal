@@ -919,6 +919,16 @@
 
       <!-- Right: User info, mode switch & fast actions -->
       <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+        <!-- Botão Busca Global Instantânea (Ctrl+K) — Desktop e Mobile -->
+        <button type="button" id="btnBuscaGlobalHeader" onclick="abrirBuscaGlobal()" title="Busca Global Instantânea: Alojados, Quartos, Chamados, Casas e Estoque [Ctrl+K]" aria-label="Abrir Busca Global (Ctrl+K)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-xl bg-slate-800/95 hover:bg-slate-700/95 border border-slate-700 hover:border-amber-400/60 text-slate-200 hover:text-white transition shadow-xs active:scale-95 cursor-pointer flex-shrink-0">
+          <i class="fa-solid fa-magnifying-glass text-amber-400 text-xs sm:text-sm"></i>
+          <span class="hidden md:inline text-xs font-medium text-slate-300">
+            <span class="hidden 2xl:inline">Buscar no sistema...</span>
+            <span class="2xl:hidden">Buscar</span>
+          </span>
+          <kbd class="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[10px] font-mono font-bold text-amber-300">Ctrl K</kbd>
+        </button>
+
         <!-- Firebase Status Badge (Telas Grandes) -->
         <button onclick="switchTab('configuracoes')" title="Firebase Firestore Conectado" class="hidden items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700  text-xs transition" style="display: none !important;">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" id="firebaseDot"></span>
@@ -1003,6 +1013,13 @@
                   <span>Voz de Boas-Vindas</span>
                 </span>
                 <span id="dropdownVozStatus" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ON</span>
+              </button>
+              <button type="button" onclick="alternarNarracaoAbas()" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-amber-300 transition text-left">
+                <span class="flex items-center gap-2.5">
+                  <i id="dropdownNarracaoAbasIcon" class="fa-solid fa-bullhorn text-emerald-400 w-4 text-center"></i>
+                  <span>Narração das Abas</span>
+                </span>
+                <span id="dropdownNarracaoAbasStatus" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ON</span>
               </button>
               <button type="button" onclick="PrefeituraAuth.fecharDropdownUsuario(); tocarSaudacaoBoasVindas(true);" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-sky-300 transition text-left">
                 <i class="fa-solid fa-play text-sky-400 w-4 text-center"></i>
@@ -3021,7 +3038,7 @@
               <h1 class="text-xl md:text-2xl font-bold text-slate-900">Configurações do Sistema & Nuvem</h1>
               <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-200">Painel do Prefeito</span>
             </div>
-            <p class="text-sm text-slate-500">Personalize o tamanho das letras, gerencie a integração do Firebase e visualize os padrões das instalações.</p>
+            <p class="text-sm text-slate-500">Organizado por categorias para configurar voz, aparência, operação da obra e nuvem com rapidez.</p>
           </div>
           <div class="flex items-center gap-2">
             <button onclick="exportarPlanilhaOficial()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs flex items-center gap-2 transition shadow-sm">
@@ -3030,9 +3047,92 @@
           </div>
         </div>
 
+        <!-- BARRA DE SUB-ABAS ORGANIZADA DE CONFIGURAÇÕES -->
+        <div class="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-1.5 overflow-x-auto">
+          <button type="button" onclick="selecionarSubAbaConfiguracoes('voz')" data-cfg-tab="voz" class="cfg-subtab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition bg-slate-900 text-amber-400 shadow-sm cursor-pointer">
+            <i class="fa-solid fa-volume-high"></i>
+            <span>Voz &amp; Som</span>
+          </button>
+          <button type="button" onclick="selecionarSubAbaConfiguracoes('aparencia')" data-cfg-tab="aparencia" class="cfg-subtab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition text-slate-600 hover:bg-slate-100 cursor-pointer">
+            <i class="fa-solid fa-palette"></i>
+            <span>Aparência &amp; App</span>
+          </button>
+          <button type="button" onclick="selecionarSubAbaConfiguracoes('operacao')" data-cfg-tab="operacao" class="cfg-subtab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition text-slate-600 hover:bg-slate-100 cursor-pointer">
+            <i class="fa-solid fa-building-shield"></i>
+            <span>Operação &amp; QR</span>
+          </button>
+          <button type="button" onclick="selecionarSubAbaConfiguracoes('nuvem')" data-cfg-tab="nuvem" class="cfg-subtab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition text-slate-600 hover:bg-slate-100 cursor-pointer">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <span>Backup &amp; Nuvem</span>
+          </button>
+          <button type="button" onclick="selecionarSubAbaConfiguracoes('todas')" data-cfg-tab="todas" class="cfg-subtab-btn ml-auto px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition text-slate-500 hover:bg-slate-100 cursor-pointer">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>Ver Tudo</span>
+          </button>
+        </div>
+
+        <!-- CARD NOVO: CONTROLE MESTRE DE VOZ DE ENTRADA & NARRAÇÃO DAS ABAS -->
+        <div id="cardConfigVozSistema" data-cfg-group="voz" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 flex items-center justify-center text-lg flex-shrink-0">
+                <i class="fa-solid fa-bullhorn"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-slate-900 text-base">Voz de Entrada &amp; Narração das Abas</h3>
+                <p class="text-xs text-slate-500">Ative ou desative quando quiser a saudação inicial e a fala automática ao abrir cada tela. Preferência salva neste aparelho.</p>
+              </div>
+            </div>
+            <button type="button" onclick="silenciarTodasVozesSistema()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer self-start sm:self-center">
+              <i class="fa-solid fa-volume-xmark"></i>
+              <span>Desativar Todas as Vozes</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Controle 1: Voz de Boas-Vindas -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <h4 class="text-sm font-bold text-slate-900">Saudação de Boas-Vindas</h4>
+                  <span id="cfgBadgeVozBoasVindas" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold">ATIVADA</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Fala "Olá, Thiago Vidal..." uma vez ao abrir o aplicativo.</p>
+                <button type="button" onclick="tocarSaudacaoBoasVindas(true)" class="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:text-sky-900 cursor-pointer">
+                  <i class="fa-solid fa-play text-[10px]"></i> Testar entrada agora
+                </button>
+              </div>
+              <button type="button" id="cfgBtnToggleVozBoasVindas" onclick="alternarVozBoasVindas()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex-shrink-0 cursor-pointer">
+                Desativar
+              </button>
+            </div>
+
+            <!-- Controle 2: Narração Automática das Abas -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <h4 class="text-sm font-bold text-slate-900">Narração ao Trocar de Aba</h4>
+                  <span id="cfgBadgeNarracaoAbas" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold">ATIVADA</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Anuncia o resumo da aba aberta (nunca fala por cima da entrada nem do Modo Live).</p>
+                <div class="mt-2 flex items-center gap-2">
+                  <label for="cfgModoNarracaoAbas" class="text-[11px] font-semibold text-slate-600">Frequência:</label>
+                  <select id="cfgModoNarracaoAbas" onchange="alterarModoNarracaoAbas(this.value)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-semibold text-slate-800 outline-none focus:border-amber-500">
+                    <option value="sessao">1x por aba na sessão (não repete)</option>
+                    <option value="sempre">Sempre que trocar de aba</option>
+                  </select>
+                </div>
+              </div>
+              <button type="button" id="cfgBtnToggleNarracaoAbas" onclick="alternarNarracaoAbas()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex-shrink-0 cursor-pointer">
+                Desativar
+              </button>
+            </div>
+          </div>
+        </div>
+
         
         <!-- CARD OFICIAL DE INSTALAÇÃO DO APP (PWA) EM CONFIGURAÇÕES -->
-        <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-5 sm:p-6 rounded-2xl border border-slate-700 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div data-cfg-group="aparencia" class="hidden bg-gradient-to-r from-slate-900 to-slate-800 text-white p-5 sm:p-6 rounded-2xl border border-slate-700 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3.5">
             <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center text-2xl flex-shrink-0">
               <i class="fa-solid fa-mobile-screen-button"></i>
@@ -3054,7 +3154,7 @@
         </div>
 
         <!-- CARD DISCRETO: ASSISTENTE IA VIDALZINHO (EM DESENVOLVIMENTO — ATIVAÇÃO POR SENHA) -->
-        <div id="cardConfigVidalzinhoDev" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div id="cardConfigVidalzinhoDev" data-cfg-group="voz" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 border border-amber-500/30 flex items-center justify-center text-lg flex-shrink-0">
@@ -3096,7 +3196,7 @@
         </div>
 
         <!-- SEÇÃO: BACKUP COMPLETO & RESTAURAÇÃO SEGURA (1 CLIQUE) -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+        <div data-cfg-group="nuvem" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-lg font-bold flex-shrink-0">
@@ -3172,7 +3272,7 @@
 
         
         <!-- SEÇÃO: CENTRAL DE NOTIFICAÇÕES & TOQUES SONOROS DO PREFEITO -->
-        <div id="secaoConfigNotificacoes" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+        <div id="secaoConfigNotificacoes" data-cfg-group="voz" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center text-lg font-bold flex-shrink-0">
@@ -3374,7 +3474,7 @@
         </div>
 
         <!-- SEÇÃO: CONFIGURAÇÃO DAS PLAQUINHAS DE MANUTENÇÃO (AR-CONDICIONADO & BEBEDOUROS) -->
-        <div id="secaoConfigPlaquinhasManutencao" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+        <div id="secaoConfigPlaquinhasManutencao" data-cfg-group="operacao" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center text-lg font-bold flex-shrink-0">
@@ -3507,7 +3607,7 @@
         </div>
 
         <!-- SEÇÃO: IDENTIDADE VISUAL & EMPRESA -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+        <div data-cfg-group="aparencia" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center text-lg font-bold flex-shrink-0">
@@ -3593,7 +3693,7 @@
         </div>
 
         <!-- SEÇÃO: WHATSAPP DO PREFEITO & QR CODE DOS ALOJAMENTOS -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div data-cfg-group="operacao" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-lg font-bold">
@@ -3662,7 +3762,7 @@
         </div>
 
         <!-- SEÇÃO 1: TAMANHO DAS LETRAS / TIPOGRAFIA -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div data-cfg-group="aparencia" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center text-lg font-bold">
@@ -3740,7 +3840,7 @@
         </div>
 
         <!-- SEÇÃO 2: INTEGRAÇÃO FIREBASE & ARQUITETURA DE DADOS -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+        <div data-cfg-group="nuvem" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-xl">
@@ -3899,7 +3999,7 @@ service cloud.firestore {
         </div>
 
         <!-- SEÇÃO: HOSPEDAGEM IMGBB & CACHE LOCAL NO CELULAR E PC -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+        <div data-cfg-group="nuvem" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center text-xl">
@@ -3974,7 +4074,7 @@ service cloud.firestore {
         </div>
 
         <!-- SEÇÃO 3: PADRÃO DE MÓVEIS DOS QUARTOS -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div data-cfg-group="operacao" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center text-lg">
               <i class="fa-solid fa-couch"></i>
@@ -11053,7 +11153,7 @@ service cloud.firestore {
 
   <!-- Scripts da Aplicação e Sistema de Autenticação (RBAC) -->
   <script src="auth.js?v=6.5"></script>
-  <script src="app.js?v=7.2"></script>
+  <script src="app.js?v=7.3"></script>
 
   <!-- MODAL DE CHECK-IN RÁPIDO EM LOTE (FASE 2) -->
   <div id="modalCheckinLote" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
@@ -11536,6 +11636,60 @@ service cloud.firestore {
         <i class="fa-solid fa-paper-plane text-xs"></i>
       </button>
     </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: BUSCA GLOBAL INSTANTÂNEA (COMMAND PALETTE CTRL+K)  -->
+  <!-- ========================================================= -->
+  <div id="modalBuscaGlobal" onclick="fecharBuscaGlobalBackdrop(event)" class="hidden fixed inset-0 z-[80] bg-slate-950/75 backdrop-blur-xs flex items-start justify-center pt-6 sm:pt-14 px-3 sm:px-4 pb-6 no-print" role="dialog" aria-modal="true" aria-labelledby="buscaGlobalTituloSr">
+    <span id="buscaGlobalTituloSr" class="sr-only">Busca Global Instantânea do Sistema</span>
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-700/30 overflow-hidden flex flex-col max-h-[85vh]">
+      <!-- Barra de Pesquisa Dark Executiva -->
+      <div class="bg-slate-900 px-4 py-3.5 flex items-center gap-3 border-b border-slate-800">
+        <i class="fa-solid fa-magnifying-glass text-amber-400 text-base flex-shrink-0"></i>
+        <input
+          type="text"
+          id="inputBuscaGlobal"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Buscar colaborador, matrícula, quarto, vaga livre, chamado, casa ou estoque..."
+          oninput="agendarBuscaGlobal()"
+          onkeydown="tratarTeclaBuscaGlobal(event)"
+          class="flex-1 bg-transparent text-white placeholder-slate-400 text-sm sm:text-base font-medium outline-none min-w-0"
+        >
+        <button type="button" id="btnLimparBuscaGlobal" onclick="limparInputBuscaGlobal()" title="Limpar busca" class="hidden w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer flex-shrink-0">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+        <button type="button" id="btnFecharBuscaGlobal" onclick="fecharBuscaGlobal()" title="Fechar (Esc)" aria-label="Fechar busca global" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/90 border border-slate-700 hover:border-rose-500 text-[11px] font-mono font-bold text-slate-200 hover:text-white transition cursor-pointer flex-shrink-0">
+          ✕ ESC
+        </button>
+      </div>
+
+      <!-- Barra de Filtros por Categoria -->
+      <div id="buscaGlobalFiltrosBar" class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-1.5 flex-shrink-0">
+        <!-- Pílulas renderizadas dinamicamente via JS -->
+      </div>
+
+      <!-- Resumo Executivo Ao Vivo (visível quando busca está vazia) -->
+      <div id="buscaGlobalResumoObra" class="px-4 py-2.5 bg-amber-50/70 border-b border-amber-200/70 flex flex-wrap items-center gap-2 text-[11px] flex-shrink-0">
+        <!-- Preenchido ao vivo via JS -->
+      </div>
+
+      <!-- Lista de Resultados / Recentes / Ações Rápidas -->
+      <div id="buscaGlobalResultados" class="flex-1 overflow-y-auto p-2.5 sm:p-3 space-y-1.5 bg-white custom-scrollbar">
+        <!-- Renderizado dinamicamente via JS -->
+      </div>
+
+      <!-- Rodapé de Atalhos e Telemetria -->
+      <div class="px-4 py-2 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 flex-shrink-0">
+        <div class="flex items-center gap-3 flex-wrap">
+          <span class="inline-flex items-center gap-1"><kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-mono text-[10px] font-bold text-slate-700">↑↓</kbd> Navegar</span>
+          <span class="inline-flex items-center gap-1"><kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-mono text-[10px] font-bold text-slate-700">↵</kbd> Abrir</span>
+          <span class="inline-flex items-center gap-1"><kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-mono text-[10px] font-bold text-slate-700">Esc</kbd> Fechar</span>
+        </div>
+        <span id="buscaGlobalStatsFooter" class="font-semibold text-slate-600">Busca Instantânea • Fonética PT-BR</span>
+      </div>
     </div>
   </div>
 </body>
